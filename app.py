@@ -46,7 +46,7 @@ NEWS_CATEGORIES = {"お知らせ": ("📣", "info"), "大会情報": ("🏆", "e
 
 SHEETS = {
     "members": ["id", "name", "pin_hash", "family_of", "source", "referrer", "created_at"],
-    "events": ["id", "date", "title", "tag", "time", "place", "capacity", "fee", "description"],
+    "events": ["id", "date", "title", "tag", "time", "place", "capacity", "fee", "description", "kind"],
     "attendance": ["id", "event_id", "member_id", "status", "updated_at"],
     "news": ["id", "date", "category", "title", "body"],
     # 写真・動画（Instagram などのリンク）。start/end は掲載期間（空欄なら制限なし）
@@ -605,6 +605,12 @@ button.pk-save { width: 100%; padding: 12px; border-radius: 999px; border: 2.5px
   color: var(--ink); font-weight: 900; font-size: 1rem; box-shadow: 3px 4px 0 var(--ink); cursor: pointer; font-family: inherit; }
 button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }
 .pk-save-st { font-size: .85rem; color: #555; margin-top: 4px; font-weight: 700; }
+.ev-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 14px 0; padding: 8px 12px;
+  border-radius: 14px; border: 2px solid var(--ink); font-size: .85rem; font-weight: 800; line-height: 1.45; }
+.ev-kind b { font-weight: 900; font-size: .95rem; }
+.ev-kind.enjoy { background: #E3F8E8; } .ev-kind.gachi { background: #FFE1E1; } .ev-kind.mix { background: #FFF1DE; }
+.ev-watch { margin-top: 8px; font-size: .85rem; font-weight: 800; color: #555; }
+.cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
   font-size: .88rem; font-weight: 700; line-height: 1.6; margin: -4px 8px 16px 0; }
 .pk-join-tip b { font-weight: 900; }
@@ -1574,6 +1580,9 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> N
     full = bool(cap) and len(going) >= cap
 
     tag = f'<span class="ev-tag">⚡ {esc(ev["tag"])}</span>' if ev.get("tag") else ""
+    k_icon, k_name, k_desc, k_cls = kind_of(ev)
+    kind_html = (f'<div class="ev-kind {k_cls}"><b>{k_icon} {k_name}</b><span>{k_desc}</span></div>' if k_name else "")
+    watchers = [members[a["member_id"]] for a in event_rows(data, ev["id"], "watch") if a["member_id"] in members]
     info = [f'🕘 {esc(ev["time"])}　📍 {esc(ev["place"])}' if ev.get("time") or ev.get("place") else "",
             f"👥 定員{cap}名" if cap else "",
             f'💰 参加費 {esc(ev["fee"])}' if ev.get("fee") else "",
@@ -1586,6 +1595,8 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> N
         chip = '<span class="ev-chip yes">✓ 参加予定</span>'
     elif me and my == "absent":
         chip = '<span class="ev-chip no">不参加</span>'
+    elif me and my == "watch":
+        chip = '<span class="ev-chip yes">👀 見学予定</span>'
     elif full:
         chip = '<span class="ev-chip full">満員</span>'
     elif me:
@@ -1596,6 +1607,8 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> N
 
     roster = ("".join(pill(data, m, ev, me) for m in going) if going
               else '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>')
+    watch_html = (f'<div class="ev-watch">👀 見学 {len(watchers)}人：' + "、".join(esc(m["name"]) for m in watchers) + "</div>"
+                  if watchers else "")
     notes = ""
     if n_first:
         notes += '<div class="ev-note">🔴 赤いお名前 ＝ 今回が初参加の方です。みんなで歓迎しましょう！</div>'
@@ -1604,11 +1617,11 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> N
         md(f"""<div class="ev-top">
   <div class="ev-date"><div class="m">{d.month}月</div><div class="d">{d.day}</div><div class="w">{WEEKDAYS[d.weekday()]}</div></div>
   <div class="ev-info"><div class="ev-title">{esc(ev['title'])}{tag}</div>{"".join(f"<div>{x}</div>" for x in info if x)}</div>
-</div>
+</div>{kind_html}
 <div class="ev-body">
   <div class="ev-count"><span><span class="n">{len(going)}</span><span class="of"> / {cap}人 参加</span></span>{chip}{first_txt}</div>
   <div class="pk-roster">{roster}</div>
-  {notes}
+  {notes}{watch_html}
 </div>""")
         if not past:
             people = [me] + family_of(data, me["id"]) if me else [None]
@@ -1622,19 +1635,28 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
     s = status_of(data, ev["id"], pid) if person else None
     if show_name:
         md(f'<div class="ev-who">👤 {esc(person["name"])}</div>')
-    # ボタンは1つだけ。押すたびに「参加」⇔「不参加」が切り替わる
-    with st.container(key=f"evbtn_{ev['id']}_{pid}"):
+    # 「参加する」と「見学する」。押すたびに切り替わる（もう一度押すと取り消し）
+    with st.container(key=f"evbtn_{ev['id']}_{pid}", horizontal=True, gap="small"):
         if s == "attending":
             go = st.button("✅ 参加予定", key=f"go_on_{ev['id']}_{pid}", width="content")
         else:
             go = st.button("満員です" if full else "🏓 参加する", key=f"go_{ev['id']}_{pid}",
                            type="primary", width="content", disabled=full)
+        watch = st.button("👀 見学予定" if s == "watch" else "👀 見学する", key=f"watch_{ev['id']}_{pid}",
+                          width="content", help="試合や練習を見に行くだけ（参加費・定員には入りません）")
     if s == "attending":
         md('<div class="ev-hint">もう一度押すと不参加になります</div>')
-    if not go:
+    elif s == "watch":
+        md('<div class="ev-hint">見学で登録中です。もう一度押すと取り消せます</div>')
+    if not (go or watch):
         return
     if person is None:
         st.session_state["flash_warn"] = "まずは上の「お名前と好きな数字を登録」からログインしてください 🙏"
+        st.rerun()
+    if watch:
+        set_status(ev["id"], pid, None if s == "watch" else "watch")
+        st.session_state["flash"] = (f"{person['name']} さんの見学を取り消しました。" if s == "watch"
+                                     else f"{person['name']} さんの見学を登録しました！👀")
         st.rerun()
     res = set_status(ev["id"], pid, "absent" if s == "attending" else "attending")
     if res == "full":
@@ -1644,6 +1666,20 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
     else:
         st.session_state["flash"] = f"{person['name']} さんの参加を登録しました！🏓"
     st.rerun()
+
+
+# 練習会の種類（案1〜3）。(アイコン, 名前, ひとこと説明, 色のクラス)
+EVENT_KINDS = {
+    "": ("", "", "", ""),
+    "enjoy": ("🌱", "エンジョイDAY", "はじめての方・初心者向け。基本から楽しく", "enjoy"),
+    "gachi": ("🔥", "ガチDAY", "試合形式中心・経験者向け。見学だけでもOK", "gachi"),
+    "split_time": ("⏱", "エンジョイ＋試合練習", "前半はみんなでエンジョイ、後半は希望者で試合練習", "mix"),
+    "split_court": ("🎾", "コート分け", "初心者コートと試合コートに分かれて練習", "mix"),
+}
+
+
+def kind_of(ev: dict) -> tuple[str, str, str, str]:
+    return EVENT_KINDS.get(ev.get("kind") or "", EVENT_KINDS[""])
 
 
 def is_done(ev: dict) -> bool:
@@ -1732,9 +1768,11 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
         else:
             chip = f'<span class="cal-chip">残り{cap - n}席</span>' if cap else ""
         place = f'　📍{esc(e["place"])}' if e.get("place") else ""
+        ki, kn, _, kc = kind_of(e)
+        kchip = f'<span class="cal-chip k-{kc}">{ki} {kn}</span>' if kn else ""
         md(f"""<div class="cal-list"><div class="cal-row">
   <div class="cal-row-date">{d.month}/{d.day}<span>（{"月火水木金土日"[d.weekday()]}）</span></div>
-  <div class="cal-row-body"><b>{esc(e["title"])}</b>{chip}<br>
+  <div class="cal-row-body"><b>{esc(e["title"])}</b>{chip}{kchip}<br>
   <span class="cal-row-sub">🕘 {esc(e["time"])}{place}　<span class="nw">👥 {n}/{cap}人</span></span></div>
 </div></div>""")
 
@@ -2056,6 +2094,10 @@ def event_form(key: str, ev: dict | None, base: dict) -> None:
     with st.form(key):
         d = st.date_input("日付", value=date.fromisoformat(ev["date"]) if ev else now().date())
         title = st.text_input("タイトル", value=base.get("title", "エンジョイDAY"))
+        kinds = list(EVENT_KINDS)
+        kind = st.selectbox("練習会の種類", kinds, index=kinds.index(base.get("kind", "") if base.get("kind", "") in kinds else ""),
+                            format_func=lambda k: f"{EVENT_KINDS[k][0]} {EVENT_KINDS[k][1]}（{EVENT_KINDS[k][2]}）" if k else "（指定しない）",
+                            help="カードに種類と説明が出ます。時間分けの具体的な時間は「ひとこと」に書いてください（例：19:30〜試合練習）")
         tag = st.text_input("タグ（任意・例: 経験者メイン）", value=base.get("tag", ""))
         start0, end0 = split_time(base.get("time", ""))
         # 30分おき以外の時刻が登録済みでも、そのまま選べるように加える
@@ -2079,7 +2121,7 @@ def event_form(key: str, ev: dict | None, base: dict) -> None:
             st.warning("終了時刻は開始時刻より後にしてください。")
             return
         values = {"date": d.isoformat(), "title": title.strip() or "練習会", "tag": tag.strip(), "time": f"{start}〜{end}",
-                  "place": place, "capacity": int(cap), "fee": fee, "description": desc}
+                  "place": place, "capacity": int(cap), "fee": fee, "description": desc, "kind": kind}
         if ev:
             _update("events", ev["id"], values)
             close_row("adm_ev")
@@ -3100,7 +3142,8 @@ def admin_attendance(data: dict) -> None:
         if not m:
             continue
         c1, c2, c3 = st.columns([3, 2, 1])
-        c1.write(f"{'🟠' if a['status'] == 'attending' else '⚪'} {m['name']}")
+        c1.write(f"{ {'attending': '🟠', 'watch': '👀'}.get(a['status'], '⚪') } {m['name']}"
+                 + ("（見学）" if a["status"] == "watch" else ""))
         other = "absent" if a["status"] == "attending" else "attending"
         if c2.button("不参加にする" if other == "absent" else "参加にする", key=f"adm_flip_{a['id']}"):
             if set_status(sel, m["id"], other, by="管理者が変更") == "full":
@@ -3198,7 +3241,7 @@ def admin_csv(data: dict) -> None:
     for a in sorted(data["attendance"], key=lambda a: (events.get(a["event_id"], {}).get("date", ""), a["updated_at"])):
         e, m = events.get(a["event_id"]), members.get(a["member_id"])
         if e and m:
-            w.writerow([e["date"], e["title"], m["name"], "参加" if a["status"] == "attending" else "不参加",
+            w.writerow([e["date"], e["title"], m["name"], {"attending": "参加", "watch": "見学"}.get(a["status"], "不参加"),
                         "○" if a["status"] == "attending" and is_first_time(data, m["id"], e) else "",
                         m["source"], m["referrer"], a["updated_at"]])
     st.download_button("📥 出欠一覧（CSV）", buf.getvalue().encode("utf-8-sig"),
