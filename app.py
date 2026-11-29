@@ -873,7 +873,11 @@ a.pk-voice-jump span { font-size: .8rem; }
   background: repeating-linear-gradient(-30deg, transparent 0 26px, rgba(200,162,74,.07) 26px 28px); }
 .pk-kyouka > * { position: relative; }
 .pk-kyouka-t { font-weight: 900; font-size: 1.05rem; letter-spacing: .04em; color: #E8C978; }
-.pk-kyouka-s { font-size: .85rem; font-weight: 800; color: #cfcfcf; margin: 6px 0 14px; line-height: 1.55; }
+.pk-kyouka-s { font-size: .85rem; font-weight: 800; color: #cfcfcf; margin: 6px 0 12px; line-height: 1.55; }
+.pk-kyouka-l { list-style: none; margin: 0 0 16px !important; padding: 0 !important; text-align: left; display: flex; flex-direction: column; gap: 8px; }
+.pk-kyouka-l li { margin: 0 !important; background: rgba(255,255,255,.06); border: 1px solid rgba(200,162,74,.45); border-radius: 14px; padding: 9px 12px; }
+.pk-kyouka-l b { display: block; color: #E8C978; font-weight: 900; font-size: .92rem; }
+.pk-kyouka-l span { display: block; color: #ddd; font-weight: 700; font-size: .8rem; line-height: 1.5; margin-top: 2px; }
 a.pk-kyouka-b { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 16px; border-radius: 999px;
   background: #06C755; color: #fff !important; font-weight: 900; text-decoration: none !important;
   border: 2px solid #C8A24A; box-shadow: 0 4px 0 #000; }
@@ -3242,7 +3246,12 @@ def render_kyouka_line(data: dict, me: dict | None) -> None:
         return
     md(f'''<div class="pk-kyouka">
   <div class="pk-kyouka-t">💪 YAME PICK ステップアップメンバー</div>
-  <div class="pk-kyouka-s">ステップアップDAYに参加した方へのご案内です。上達・試合を目指す仲間のグループLINEはこちら。</div>
+  <div class="pk-kyouka-s">ステップアップDAYに参加した方へのご案内です。<br>上達・試合を目指す仲間のグループLINEで、こんな情報をお届けします。</div>
+  <ul class="pk-kyouka-l">
+    <li><b>🤝 合同練習・合同試合</b><span>他のクラブとの練習会や交流試合のお知らせ</span></li>
+    <li><b>⚡ 急な練習日のお知らせ</b><span>当日決まった練習など、急な日程もいち早く</span></li>
+    <li><b>🏆 参加できる大会・試合</b><span>エントリーできる大会や試合のご案内</span></li>
+  </ul>
   <a class="pk-kyouka-b" href="{esc(url)}" target="_blank" rel="noopener"><span>LINE</span>グループに参加する</a>
 </div>''')
 
