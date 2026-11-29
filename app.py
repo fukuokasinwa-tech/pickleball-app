@@ -867,7 +867,7 @@ a.pk-voice-jump span { font-size: .8rem; }
 
 /* ---- YAME PICK ステップアップメンバーのグループLINE（ステップアップDAYの参加者だけ） ---- */
 .pk-kyouka { background: linear-gradient(135deg, #FFF3B0, #FFE1E1); border: 3px solid var(--ink); border-radius: 22px;
-  box-shadow: 6px 7px 0 #E60012; padding: 14px 16px 16px; margin: 0 8px 20px 0; text-align: center; }
+  box-shadow: 6px 7px 0 #E60012; padding: 14px 16px 16px; margin: 6px 0 22px; text-align: center; }
 .pk-kyouka-t { font-weight: 900; font-size: 1.05rem; }
 .pk-kyouka-s { font-size: .85rem; font-weight: 800; color: #444; margin: 4px 0 12px; line-height: 1.5; }
 a.pk-kyouka-b { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 16px; border-radius: 999px;
@@ -3207,20 +3207,27 @@ def joined_label(created_at: str) -> str:
 
 
 KYOUKA_LINE_KEY = "kyouka_line_url"
+# YAME PICK ステップアップメンバーのグループLINE（管理者メニューで別のリンクを保存すると、そちらを使う）
+KYOUKA_LINE_DEFAULT = "https://line.me/ti/g/gWB_5UZ4px"
 
 
 def kyouka_line_url(data: dict) -> str:
     row = find(data["settings"], KYOUKA_LINE_KEY)
-    return (row["value"] if row else "").strip()
+    return ((row["value"] if row else "").strip()) or KYOUKA_LINE_DEFAULT
+
+
+def is_stepup_event(ev: dict) -> bool:
+    """ステップアップDAY（種類で選んだもの、またはタイトルに「ステップアップ」「ガチ」と入っているもの）。"""
+    return ev.get("kind") == "gachi" or any(w in (ev.get("title") or "") for w in ("ステップアップ", "ガチ"))
 
 
 def can_see_kyouka_line(data: dict, me: dict | None) -> bool:
     """YAME PICK ステップアップメンバーのグループLINEを見せる人：ステップアップDAYに「参加する」を押したことがある人（と管理者）。"""
+    if st.session_state.get("is_admin") or (me and me["id"] in admin_member_ids(data)):
+        return True  # 管理者（👑 管理者、または管理者パスワードで入った人）にはいつも見せる
     if not me:
         return False
-    if me["id"] in admin_member_ids(data) or st.session_state.get("is_admin"):
-        return True  # 管理者（👑 管理者、または管理者パスワードで入った人）にはいつも見せる
-    stepup = {e["id"] for e in data["events"] if e.get("kind") == "gachi"}
+    stepup = {e["id"] for e in data["events"] if is_stepup_event(e)}
     return any(a["member_id"] == me["id"] and a["status"] == "attending" and a["event_id"] in stepup
                for a in data["attendance"])
 
@@ -3249,11 +3256,11 @@ def admin_kyouka_line(data: dict) -> None:
                 st.warning("LINEの招待リンク（https://line.me/ で始まるアドレス）を貼ってください。")
             else:
                 save_setting(data, KYOUKA_LINE_KEY, url)
-                st.session_state["flash"] = "YAME PICK ステップアップメンバーのグループLINEのリンクを保存しました。" if url else "リンクを消しました。"
+                st.session_state["flash"] = "YAME PICK ステップアップメンバーのグループLINEのリンクを保存しました。" if url else "最初のリンクに戻しました。"
                 st.rerun()
-        if cur and c2.button("リンクを消す", key="adm_kyouka_del", width="stretch"):
+        if cur != KYOUKA_LINE_DEFAULT and c2.button("最初のリンクに戻す", key="adm_kyouka_del", width="stretch"):
             save_setting(data, KYOUKA_LINE_KEY, "")
-            st.session_state["flash"] = "リンクを消しました。"
+            st.session_state["flash"] = "最初のリンクに戻しました。"
             st.rerun()
         n = sum(can_see_kyouka_line(data, m) for m in data["members"] if not m["family_of"])
         st.caption(f"今このボタンが見える人：{n}人")
@@ -3412,13 +3419,13 @@ def render_page(data: dict) -> None:
     if not me:
         render_login()
     render_inquiry_alert(data, me)
-    render_kyouka_line(data, me)
     render_replies(data, me)
     render_news(data)
     live_section(me)
     render_access(data)
     render_gallery(data)
     render_line()
+    render_kyouka_line(data, me)  # オープンチャットのすぐ下（ステップアップDAYに参加した人と管理者だけ）
     render_contact(data, me)
     md(f'<div class="pk-insta-row pk-insta-bottom">{instagram_link("Instagram でもっと見る")}</div>')  # いちばん下
     render_admin(data, me)
