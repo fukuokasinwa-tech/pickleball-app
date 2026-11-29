@@ -3218,8 +3218,8 @@ def can_see_kyouka_line(data: dict, me: dict | None) -> bool:
     """YAME PICK ステップアップメンバーのグループLINEを見せる人：ステップアップDAYに「参加する」を押したことがある人（と管理者）。"""
     if not me:
         return False
-    if me["id"] in admin_member_ids(data):
-        return True
+    if me["id"] in admin_member_ids(data) or st.session_state.get("is_admin"):
+        return True  # 管理者（👑 管理者、または管理者パスワードで入った人）にはいつも見せる
     stepup = {e["id"] for e in data["events"] if e.get("kind") == "gachi"}
     return any(a["member_id"] == me["id"] and a["status"] == "attending" and a["event_id"] in stepup
                for a in data["attendance"])
