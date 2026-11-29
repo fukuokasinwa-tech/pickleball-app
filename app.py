@@ -1680,7 +1680,7 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
 EVENT_KINDS = {
     "": ("", "", "", ""),
     "enjoy": ("🌱", "エンジョイDAY", "はじめての方・初心者向け。基本から楽しく", "enjoy"),
-    "gachi": ("🔥", "ガチDAY", "試合形式中心・経験者向け。見学（無料）だけでもOK", "gachi"),
+    "gachi": ("💪", "ステップアップDAY", "最初の1時間は練習、そのあと2時間は試合。見学（無料）だけでもOK", "gachi"),
     "split_time": ("⏱", "エンジョイ＋試合練習", "前半はみんなでエンジョイ、後半は希望者で試合練習", "mix"),
     "split_court": ("🎾", "コート分け", "初心者コートと試合コートに分かれて練習", "mix"),
 }
