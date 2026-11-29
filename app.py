@@ -1596,7 +1596,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> N
     elif me and my == "absent":
         chip = '<span class="ev-chip no">不参加</span>'
     elif me and my == "watch":
-        chip = '<span class="ev-chip yes">👀 見学予定</span>'
+        chip = '<span class="ev-chip yes">👀 見学予定（無料）</span>'
     elif full:
         chip = '<span class="ev-chip full">満員</span>'
     elif me:
@@ -1607,7 +1607,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> N
 
     roster = ("".join(pill(data, m, ev, me) for m in going) if going
               else '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>')
-    watch_html = (f'<div class="ev-watch">👀 見学 {len(watchers)}人：' + "、".join(esc(m["name"]) for m in watchers) + "</div>"
+    watch_html = (f'<div class="ev-watch">👀 見学（無料） {len(watchers)}人：' + "、".join(esc(m["name"]) for m in watchers) + "</div>"
                   if watchers else "")
     notes = ""
     if n_first:
@@ -1642,8 +1642,8 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
         else:
             go = st.button("満員です" if full else "🏓 参加する", key=f"go_{ev['id']}_{pid}",
                            type="primary", width="content", disabled=full)
-        watch = st.button("👀 見学予定" if s == "watch" else "👀 見学する", key=f"watch_{ev['id']}_{pid}",
-                          width="content", help="試合や練習を見に行くだけ（参加費・定員には入りません）")
+        watch = st.button("👀 見学予定（無料）" if s == "watch" else "👀 見学する（無料）", key=f"watch_{ev['id']}_{pid}",
+                          width="content", help="試合や練習を見に行くだけ。見学は無料です（定員にも入りません）")
     if s == "attending":
         md('<div class="ev-hint">もう一度押すと不参加になります</div>')
     elif s == "watch":
@@ -1656,7 +1656,7 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
     if watch:
         set_status(ev["id"], pid, None if s == "watch" else "watch")
         st.session_state["flash"] = (f"{person['name']} さんの見学を取り消しました。" if s == "watch"
-                                     else f"{person['name']} さんの見学を登録しました！👀")
+                                     else f"{person['name']} さんの見学（無料）を登録しました！👀")
         st.rerun()
     res = set_status(ev["id"], pid, "absent" if s == "attending" else "attending")
     if res == "full":
@@ -1672,7 +1672,7 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
 EVENT_KINDS = {
     "": ("", "", "", ""),
     "enjoy": ("🌱", "エンジョイDAY", "はじめての方・初心者向け。基本から楽しく", "enjoy"),
-    "gachi": ("🔥", "ガチDAY", "試合形式中心・経験者向け。見学だけでもOK", "gachi"),
+    "gachi": ("🔥", "ガチDAY", "試合形式中心・経験者向け。見学（無料）だけでもOK", "gachi"),
     "split_time": ("⏱", "エンジョイ＋試合練習", "前半はみんなでエンジョイ、後半は希望者で試合練習", "mix"),
     "split_court": ("🎾", "コート分け", "初心者コートと試合コートに分かれて練習", "mix"),
 }
