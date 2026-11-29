@@ -2205,26 +2205,43 @@ def admin_share() -> None:
 
 
 def admin_events(data: dict) -> None:
-    md("**登録済みの練習会**")
-    if not data["events"]:
-        st.caption("まだ練習会はありません。")
-    for e in sorted(data["events"], key=lambda e: e["date"], reverse=True):
-        d = date.fromisoformat(e["date"])
-        n = len(event_rows(data, e["id"], "attending"))
-        past = "（終了）" if e["date"] < today() else ""
-        admin_row(
-            "adm_ev", e["id"],
-            f"**{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）** {e['title']}　参加{n}人{past}",
-            lambda e=e: event_form(f"adm_ev_form_{e['id']}", e, e),
-            f"この練習会と、出欠データ（{n}人分）を削除します。元に戻せません。",
-            lambda eid=e["id"]: delete_event(eid),
-            f"{d.month}/{d.day} {e['title']} を削除しました。")
+    events = sorted(data["events"], key=lambda e: e["date"])
+    upcoming = [e for e in events if not is_done(e)]
+    done = [e for e in events if is_done(e)][::-1]
+    # 登録済みの練習会は、たたんだ枠の中で「これから」「終了」のタブに分けてまとめる（開いた状態は key で保つ）
+    with st.expander(f"📋 登録済みの練習会（これから {len(upcoming)}件・終了 {len(done)}件）", key="adm_ev_list"):
+        if not events:
+            st.caption("まだ練習会はありません。")
+        t_up, t_done = st.tabs([f"🏓 これから（{len(upcoming)}）", f"✅ 終了（{len(done)}）"])
+        with t_up:
+            if not upcoming:
+                st.caption("これからの練習会はありません。下の「＋ 新しい練習会を作る」で作成してください。")
+            for e in upcoming:
+                admin_event_row(data, e)
+        with t_done:
+            if not done:
+                st.caption("終了した練習会はありません。")
+            for e in done:
+                admin_event_row(data, e)
     st.divider()
     md("**＋ 新しい練習会を作る**")
     st.caption("直近の練習会の内容を初期値にしています。")
     # 新規作成時は直近の練習会の内容を初期値にする
     latest = max(data["events"], key=lambda e: e["date"]) if data["events"] else {}
     event_form("adm_ev_form_new", None, latest)
+
+
+def admin_event_row(data: dict, e: dict) -> None:
+    d = date.fromisoformat(e["date"])
+    n = len(event_rows(data, e["id"], "attending"))
+    past = "（終了）" if is_done(e) else ""
+    admin_row(
+        "adm_ev", e["id"],
+        f"**{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）** {e['title']}　参加{n}人{past}",
+        lambda e=e: event_form(f"adm_ev_form_{e['id']}", e, e),
+        f"この練習会と、出欠データ（{n}人分）を削除します。元に戻せません。",
+        lambda eid=e["id"]: delete_event(eid),
+        f"{d.month}/{d.day} {e['title']} を削除しました。")
 
 
 def admin_news(data: dict) -> None:
