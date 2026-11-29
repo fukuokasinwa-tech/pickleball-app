@@ -56,6 +56,8 @@ SHEETS = {
     # reply = 主催者からの返信、seen = 本人が返信を見たら "1"
     # 練習会の感想。kind = "stamp"（value はスタンプの種類・1人1つ）か "comment"（value はひとこと）
     "feedback": ["id", "event_id", "member_id", "kind", "value", "created_at"],
+    # 自分ノート（本人だけが見る「意識すること」メモ）。done = できるようになったら "1"
+    "notes": ["id", "member_id", "body", "done", "created_at"],
     "inquiries": ["id", "created_at", "member_id", "name", "body", "done", "reply", "replied_at", "seen"],
     # アップロードした写真。1枚＝1行で、JPEG を base64 にして d1〜d20 のマスに分けて入れる
     # （1マス5万字までのため）。重いので、ふだんの一括読み込みには含めない
@@ -882,6 +884,28 @@ a.pk-kyouka-b { display: flex; align-items: center; justify-content: center; gap
   background: #06C755; color: #fff !important; font-weight: 900; text-decoration: none !important;
   border: 2px solid #C8A24A; box-shadow: 0 4px 0 #000; }
 a.pk-kyouka-b span { background: #fff; color: #06C755; border-radius: 8px; padding: 1px 7px; font-size: .78rem; }
+
+/* ---- マイページ（自分の参加回数・自分ノート） ---- */
+.st-key-mypage { background: #fff; border: 3px solid var(--ink); border-radius: 22px; padding: 14px 16px 8px;
+  box-shadow: 5px 7px 0 0 var(--brand), 5px 7px 0 3px var(--ink); margin: 0 8px 22px 0; }
+.pk-my-head { font-weight: 900; font-size: 1.05rem; }
+.pk-my-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
+.pk-my-s { background: #FFF1DE; border: 2px solid var(--ink); border-radius: 16px; padding: 8px 4px; text-align: center; }
+.pk-my-s b { font-size: 1.9rem; font-weight: 900; line-height: 1; font-variant-numeric: tabular-nums; }
+.pk-my-s span { font-weight: 900; font-size: .85rem; margin-left: 2px; }
+.pk-my-s small { display: block; font-size: .72rem; font-weight: 800; color: #555; margin-top: 4px; }
+.pk-my-s:nth-child(3) { background: #222; color: #E8C978; border-color: #C8A24A; }
+.pk-my-s:nth-child(3) small { color: #ccc; }
+.pk-my-next { margin-top: 10px; font-size: .88rem; font-weight: 800; }
+.st-key-my_notes [data-testid="stFormSubmitButton"] button { background: var(--brand) !important; color: var(--ink) !important;
+  border: 2px solid var(--ink) !important; font-weight: 900 !important; }
+.pk-my-empty { font-size: .85rem; font-weight: 700; color: #777; line-height: 1.7; margin-bottom: 6px; }
+[class*="st-key-noterow_"] { background: #FFF8EE; border-radius: 14px; padding: 6px 8px; margin-bottom: 4px; }
+[class*="st-key-noterow_"] > div:first-child { flex: 1 1 auto !important; min-width: 0 !important; }
+[class*="st-key-noterow_"] label p { font-weight: 800 !important; line-height: 1.5; white-space: normal; }
+[class*="st-key-noterow_ok_"] label p { color: #999; text-decoration: line-through; }
+[class*="st-key-note_del_"] button { border: none !important; background: transparent !important;
+  padding: 0 4px !important; min-height: 0 !important; font-size: 1.1rem !important; }
 
 /* ---- LINE オープンチャット ---- */
 .pk-line-box { background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 6px 7px 0 #06C755;
@@ -3408,6 +3432,73 @@ def live_section(me: dict | None) -> None:
     render_feedback(data, me)
 
 
+NOTE_MAX = 60  # 1項目の最大文字数
+NOTE_EXAMPLES = ["サーブは手の角度90度", "ボレーは振り抜かずに前に押す", "ショットは前方で打つ", "真ん中を意識して打つ"]
+
+
+def my_stats(data: dict, me: dict) -> dict:
+    """自分の参加回数（終わった練習会）・今月・次の予定。"""
+    events = {e["id"]: e for e in data["events"]}
+    mine = [events[a["event_id"]] for a in data["attendance"]
+            if a["member_id"] == me["id"] and a["status"] == "attending" and a["event_id"] in events]
+    done = [e for e in mine if is_done(e)]
+    month = today()[:7]
+    nxt = sorted((e for e in mine if not is_done(e)), key=lambda e: e["date"])
+    stepup = sum(is_stepup_event(e) for e in done)
+    return {"total": len(done), "month": sum(e["date"][:7] == month for e in done), "stepup": stepup,
+            "next": nxt[0] if nxt else None, "upcoming": len(nxt)}
+
+
+def render_my_page(data: dict, me: dict | None) -> None:
+    """トップの「マイページ」：自分の参加回数と、自分ノート（意識すること）。本人にだけ表示。"""
+    if not me:
+        return
+    stt = my_stats(data, me)
+    if stt["next"]:
+        d = date.fromisoformat(stt["next"]["date"])
+        nxt = f'{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）{esc(stt["next"]["title"])}'
+    else:
+        nxt = "まだありません"
+    with st.container(key="mypage"):
+        md(f"""<div class="pk-my-head">📒 {esc(me['name'])} さんのマイページ</div>
+<div class="pk-my-stats">
+  <div class="pk-my-s"><b>{stt['total']}</b><span>回</span><small>これまでの参加</small></div>
+  <div class="pk-my-s"><b>{stt['month']}</b><span>回</span><small>今月の参加</small></div>
+  <div class="pk-my-s"><b>{stt['stepup']}</b><span>回</span><small>ステップアップDAY</small></div>
+</div>
+<div class="pk-my-next">🗓 次の参加予定：<b>{nxt}</b>{f'（ほか {stt["upcoming"] - 1}回）' if stt['upcoming'] > 1 else ''}</div>""")
+        notes = sorted((n for n in data["notes"] if n["member_id"] == me["id"]), key=lambda n: (n["done"] == "1", n["created_at"]))
+        open_n = sum(n["done"] != "1" for n in notes)
+        # 見出しは固定（文字が変わると開いた状態がリセットされるため）。数は中に出す
+        with st.expander("✍️ 自分ノート（意識すること）", key="my_notes", on_change="rerun"):
+            st.caption(f"意識中 {open_n}個・できた {len(notes) - open_n}個。練習や試合で意識したいことをメモしておけます。"
+                       "自分にしか見えません。できるようになったらチェックを入れよう ✅")
+            if not notes:
+                md('<div class="pk-my-empty">まだメモはありません。たとえば…<br>' +
+                   "".join(f"・{esc(x)}<br>" for x in NOTE_EXAMPLES[:3]) + "</div>")
+            for n in notes:
+                done = n["done"] == "1"
+                # できた項目は「✓」＋取り消し線。チェックボックスで切り替え、🗑 で消す
+                row = st.container(horizontal=True, gap="small", wrap=False, vertical_alignment="center",
+                                   key=f"noterow_{'ok' if done else 'go'}_{n['id']}")
+                checked = row.checkbox(n["body"], value=done, key=f"note_done_{n['id']}")
+                if checked != done:
+                    _update("notes", n["id"], {"done": "1" if checked else ""})
+                    st.rerun()
+                if row.button("🗑", key=f"note_del_{n['id']}", help="このメモを消す"):
+                    _delete("notes", {n["id"]})
+                    st.rerun()
+            with st.form("note_add", clear_on_submit=True, border=False):
+                c1, c2 = st.columns([4, 1], vertical_alignment="bottom")
+                body = c1.text_input("意識すること", max_chars=NOTE_MAX, label_visibility="collapsed",
+                                     placeholder="例：サーブは手の角度90度")
+                add = c2.form_submit_button("＋ 追加", width="stretch")
+            if add and body.strip():
+                _append("notes", {"id": new_id(), "member_id": me["id"], "body": body.strip(), "done": "",
+                                  "created_at": now().isoformat(timespec="seconds")})
+                st.rerun()
+
+
 def render_page(data: dict) -> None:
     me = current_member(data)
     if me and not me["pin_hash"] and not me["family_of"]:
@@ -3419,6 +3510,7 @@ def render_page(data: dict) -> None:
     remember_login(me)
     pull_to_refresh()
     render_hero(data, me)
+    render_my_page(data, me)
     if any(is_done(e) for e in data["events"]):  # 感想の欄へ飛ぶ目立つボタン
         md('<a class="pk-voice-jump" href="#sec-voice">🎉 参加した感想をぜひ教えてください <span>▼</span></a>')
     if not me:  # 使い方は、はじめて名前を登録する人（ログイン前）にだけ見せる
