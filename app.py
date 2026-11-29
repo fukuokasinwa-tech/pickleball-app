@@ -1664,14 +1664,14 @@ def start_time(text: str) -> str:
 
 
 def default_calendar_month(data: dict) -> str:
-    """最初に表示する月（YYYY-MM）。今月の練習会が全部終わっていたら次の月にする。
+    """最初に表示する月（YYYY-MM）。今月の練習会が全部終わったら（最後の日は終わりの時刻を過ぎたら）次の月にする。
 
     今月に練習会がまだ1件も登録されていないときは、今月のまま（これから登録されるかもしれないため）。
     """
-    t = today()
-    this_month = t[:7]
-    dates = [e["date"] for e in data["events"] if e["date"][:7] == this_month]
-    if not dates or max(dates) >= t:
+    this_month = today()[:7]
+    month_events = [e for e in data["events"] if e["date"][:7] == this_month]
+    # 今月の最後の練習会が終わったら（当日も終わりの時刻を過ぎたら）次の月を出す
+    if not month_events or not all(is_done(e) for e in month_events):
         return this_month
     y, m = map(int, this_month.split("-"))
     return f"{y + (m == 12)}-{m % 12 + 1:02d}"
