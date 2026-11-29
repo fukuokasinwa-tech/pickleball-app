@@ -866,13 +866,17 @@ a.pk-voice-jump span { font-size: .8rem; }
 .st-key-inq_alert { border-color: #E60012 !important; box-shadow: 5px 7px 0 0 #E60012, 5px 7px 0 3px var(--ink) !important; }
 
 /* ---- YAME PICK ステップアップメンバーのグループLINE（ステップアップDAYの参加者だけ） ---- */
-.pk-kyouka { background: linear-gradient(135deg, #FFF3B0, #FFE1E1); border: 3px solid var(--ink); border-radius: 22px;
-  box-shadow: 6px 7px 0 #E60012; padding: 14px 16px 16px; margin: 6px 0 22px; text-align: center; }
-.pk-kyouka-t { font-weight: 900; font-size: 1.05rem; }
-.pk-kyouka-s { font-size: .85rem; font-weight: 800; color: #444; margin: 4px 0 12px; line-height: 1.5; }
+.pk-kyouka { background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 60%, #241708 100%); color: #fff;
+  border: 2px solid #C8A24A; border-radius: 22px; box-shadow: 0 10px 24px rgba(0,0,0,.28), inset 0 0 0 1px rgba(255,255,255,.06);
+  padding: 16px 18px 18px; margin: 6px 0 22px; text-align: center; position: relative; overflow: hidden; }
+.pk-kyouka::before { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(-30deg, transparent 0 26px, rgba(200,162,74,.07) 26px 28px); }
+.pk-kyouka > * { position: relative; }
+.pk-kyouka-t { font-weight: 900; font-size: 1.05rem; letter-spacing: .04em; color: #E8C978; }
+.pk-kyouka-s { font-size: .85rem; font-weight: 800; color: #cfcfcf; margin: 6px 0 14px; line-height: 1.55; }
 a.pk-kyouka-b { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 16px; border-radius: 999px;
   background: #06C755; color: #fff !important; font-weight: 900; text-decoration: none !important;
-  border: 2.5px solid var(--ink); box-shadow: 3px 4px 0 var(--ink); }
+  border: 2px solid #C8A24A; box-shadow: 0 4px 0 #000; }
 a.pk-kyouka-b span { background: #fff; color: #06C755; border-radius: 8px; padding: 1px 7px; font-size: .78rem; }
 
 /* ---- LINE オープンチャット ---- */
