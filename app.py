@@ -865,6 +865,16 @@ a.pk-voice-jump span { font-size: .8rem; }
 /* ---- 管理者向け：未対応のお問い合わせ ---- */
 .st-key-inq_alert { border-color: #E60012 !important; box-shadow: 5px 7px 0 0 #E60012, 5px 7px 0 3px var(--ink) !important; }
 
+/* ---- 強化メンバー用グループLINE（ステップアップDAYの参加者だけ） ---- */
+.pk-kyouka { background: linear-gradient(135deg, #FFF3B0, #FFE1E1); border: 3px solid var(--ink); border-radius: 22px;
+  box-shadow: 6px 7px 0 #E60012; padding: 14px 16px 16px; margin: 0 8px 20px 0; text-align: center; }
+.pk-kyouka-t { font-weight: 900; font-size: 1.05rem; }
+.pk-kyouka-s { font-size: .85rem; font-weight: 800; color: #444; margin: 4px 0 12px; line-height: 1.5; }
+a.pk-kyouka-b { display: flex; align-items: center; justify-content: center; gap: 10px; padding: 11px 16px; border-radius: 999px;
+  background: #06C755; color: #fff !important; font-weight: 900; text-decoration: none !important;
+  border: 2.5px solid var(--ink); box-shadow: 3px 4px 0 var(--ink); }
+a.pk-kyouka-b span { background: #fff; color: #06C755; border-radius: 8px; padding: 1px 7px; font-size: .78rem; }
+
 /* ---- LINE オープンチャット ---- */
 .pk-line-box { background: #fff; border: 3px solid var(--ink); border-radius: 22px; box-shadow: 6px 7px 0 #06C755;
                padding: 14px 16px 16px; margin: 6px 0 18px; text-align: center; }
@@ -3196,7 +3206,61 @@ def joined_label(created_at: str) -> str:
     return f"{d:%Y/%m/%d}（{WEEKDAYS[d.weekday()][0]}）登録"
 
 
+KYOUKA_LINE_KEY = "kyouka_line_url"
+
+
+def kyouka_line_url(data: dict) -> str:
+    row = find(data["settings"], KYOUKA_LINE_KEY)
+    return (row["value"] if row else "").strip()
+
+
+def can_see_kyouka_line(data: dict, me: dict | None) -> bool:
+    """強化メンバー用グループLINEを見せる人：ステップアップDAYに「参加する」を押したことがある人（と管理者）。"""
+    if not me:
+        return False
+    if me["id"] in admin_member_ids(data):
+        return True
+    stepup = {e["id"] for e in data["events"] if e.get("kind") == "gachi"}
+    return any(a["member_id"] == me["id"] and a["status"] == "attending" and a["event_id"] in stepup
+               for a in data["attendance"])
+
+
+def render_kyouka_line(data: dict, me: dict | None) -> None:
+    url = kyouka_line_url(data)
+    if not url or not can_see_kyouka_line(data, me):
+        return
+    md(f'''<div class="pk-kyouka">
+  <div class="pk-kyouka-t">💪 強化メンバー用グループLINE</div>
+  <div class="pk-kyouka-s">ステップアップDAYに参加した方へのご案内です。上達・試合を目指す仲間の連絡はこちら。</div>
+  <a class="pk-kyouka-b" href="{esc(url)}" target="_blank" rel="noopener"><span>LINE</span>グループに参加する</a>
+</div>''')
+
+
+def admin_kyouka_line(data: dict) -> None:
+    with st.expander("💪 強化メンバー用グループLINEのリンク", key="adm_kyouka"):
+        st.caption("ステップアップDAYに「参加する」を押したことがある人（と管理者）のトップページに、参加ボタンが出ます。"
+                   "LINEのグループ →「≡」→「招待」→「リンクで招待」→「コピー」で出てくるアドレスを貼ってください。")
+        cur = kyouka_line_url(data)
+        url = st.text_input("招待リンク", value=cur, key="adm_kyouka_url", placeholder="https://line.me/R/ti/g/...")
+        c1, c2 = st.columns(2)
+        if c1.button("保存", type="primary", key="adm_kyouka_save", width="stretch"):
+            url = url.strip()
+            if url and not url.startswith("https://line.me/"):
+                st.warning("LINEの招待リンク（https://line.me/ で始まるアドレス）を貼ってください。")
+            else:
+                save_setting(data, KYOUKA_LINE_KEY, url)
+                st.session_state["flash"] = "強化メンバー用グループLINEのリンクを保存しました。" if url else "リンクを消しました。"
+                st.rerun()
+        if cur and c2.button("リンクを消す", key="adm_kyouka_del", width="stretch"):
+            save_setting(data, KYOUKA_LINE_KEY, "")
+            st.session_state["flash"] = "リンクを消しました。"
+            st.rerun()
+        n = sum(can_see_kyouka_line(data, m) for m in data["members"] if not m["family_of"])
+        st.caption(f"今このボタンが見える人：{n}人")
+
+
 def admin_members(data: dict) -> None:
+    admin_kyouka_line(data)
     st.caption("👑 管理者にした人がログインしているときだけ、画面下に管理者メニューが表示されます"
                "（管理者が1人もいないときは全員に表示）。")
     st.caption("好きな数字を忘れた方は「数字をリセット」してください。次にログインするときに新しい数字を設定できます。")
@@ -3348,6 +3412,7 @@ def render_page(data: dict) -> None:
     if not me:
         render_login()
     render_inquiry_alert(data, me)
+    render_kyouka_line(data, me)
     render_replies(data, me)
     render_news(data)
     live_section(me)
