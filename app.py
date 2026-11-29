@@ -865,7 +865,7 @@ a.pk-voice-jump span { font-size: .8rem; }
 /* ---- 管理者向け：未対応のお問い合わせ ---- */
 .st-key-inq_alert { border-color: #E60012 !important; box-shadow: 5px 7px 0 0 #E60012, 5px 7px 0 3px var(--ink) !important; }
 
-/* ---- 強化メンバー用グループLINE（ステップアップDAYの参加者だけ） ---- */
+/* ---- やめピック ステップアップメンバーのグループLINE（ステップアップDAYの参加者だけ） ---- */
 .pk-kyouka { background: linear-gradient(135deg, #FFF3B0, #FFE1E1); border: 3px solid var(--ink); border-radius: 22px;
   box-shadow: 6px 7px 0 #E60012; padding: 14px 16px 16px; margin: 0 8px 20px 0; text-align: center; }
 .pk-kyouka-t { font-weight: 900; font-size: 1.05rem; }
@@ -3215,7 +3215,7 @@ def kyouka_line_url(data: dict) -> str:
 
 
 def can_see_kyouka_line(data: dict, me: dict | None) -> bool:
-    """強化メンバー用グループLINEを見せる人：ステップアップDAYに「参加する」を押したことがある人（と管理者）。"""
+    """やめピック ステップアップメンバーのグループLINEを見せる人：ステップアップDAYに「参加する」を押したことがある人（と管理者）。"""
     if not me:
         return False
     if me["id"] in admin_member_ids(data):
@@ -3230,14 +3230,14 @@ def render_kyouka_line(data: dict, me: dict | None) -> None:
     if not url or not can_see_kyouka_line(data, me):
         return
     md(f'''<div class="pk-kyouka">
-  <div class="pk-kyouka-t">💪 強化メンバー用グループLINE</div>
-  <div class="pk-kyouka-s">ステップアップDAYに参加した方へのご案内です。上達・試合を目指す仲間の連絡はこちら。</div>
+  <div class="pk-kyouka-t">💪 やめピック ステップアップメンバー</div>
+  <div class="pk-kyouka-s">ステップアップDAYに参加した方へのご案内です。上達・試合を目指す仲間のグループLINEはこちら。</div>
   <a class="pk-kyouka-b" href="{esc(url)}" target="_blank" rel="noopener"><span>LINE</span>グループに参加する</a>
 </div>''')
 
 
 def admin_kyouka_line(data: dict) -> None:
-    with st.expander("💪 強化メンバー用グループLINEのリンク", key="adm_kyouka"):
+    with st.expander("💪 やめピック ステップアップメンバー（グループLINEのリンク）", key="adm_kyouka"):
         st.caption("ステップアップDAYに「参加する」を押したことがある人（と管理者）のトップページに、参加ボタンが出ます。"
                    "LINEのグループ →「≡」→「招待」→「リンクで招待」→「コピー」で出てくるアドレスを貼ってください。")
         cur = kyouka_line_url(data)
@@ -3249,7 +3249,7 @@ def admin_kyouka_line(data: dict) -> None:
                 st.warning("LINEの招待リンク（https://line.me/ で始まるアドレス）を貼ってください。")
             else:
                 save_setting(data, KYOUKA_LINE_KEY, url)
-                st.session_state["flash"] = "強化メンバー用グループLINEのリンクを保存しました。" if url else "リンクを消しました。"
+                st.session_state["flash"] = "やめピック ステップアップメンバーのグループLINEのリンクを保存しました。" if url else "リンクを消しました。"
                 st.rerun()
         if cur and c2.button("リンクを消す", key="adm_kyouka_del", width="stretch"):
             save_setting(data, KYOUKA_LINE_KEY, "")
