@@ -609,6 +609,9 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   border-radius: 14px; border: 2px solid var(--ink); font-size: .85rem; font-weight: 800; line-height: 1.45; }
 .ev-kind b { font-weight: 900; font-size: .95rem; }
 .ev-kind.enjoy { background: #E3F8E8; } .ev-kind.gachi { background: #FFE1E1; } .ev-kind.mix { background: #FFF1DE; }
+.ev-watch-note { margin: 6px 14px 12px; padding: 8px 12px; border-radius: 12px; background: #EEF6FF; border: 1.5px dashed #6FA8DC;
+  font-size: .82rem; font-weight: 700; line-height: 1.55; color: #333; }
+.ev-watch-note b { font-weight: 900; }
 .ev-watch { margin-top: 8px; font-size: .85rem; font-weight: 800; color: #555; }
 .cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
@@ -1648,6 +1651,11 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
         md('<div class="ev-hint">もう一度押すと不参加になります</div>')
     elif s == "watch":
         md('<div class="ev-hint">見学で登録中です。もう一度押すと取り消せます</div>')
+    t = esc(ev.get("time") or "")
+    md(f'<div style="padding-bottom:12px"><div class="ev-watch-note">👀 <b>見学（無料）</b>は、練習の時間内（{t}）なら<b>いつ来ても、いつ帰ってもOK</b>です。'
+       'ちょっとのぞくだけでも大歓迎！</div></div>' if t else
+       '<div style="padding-bottom:12px"><div class="ev-watch-note">👀 <b>見学（無料）</b>は、練習の時間内なら<b>いつ来ても、いつ帰ってもOK</b>です。'
+       'ちょっとのぞくだけでも大歓迎！</div></div>')
     if not (go or watch):
         return
     if person is None:
