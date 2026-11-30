@@ -897,8 +897,15 @@ a.pk-kyouka-b { display: flex; align-items: center; justify-content: center; gap
 a.pk-kyouka-b span { background: #fff; color: #06C755; border-radius: 8px; padding: 1px 7px; font-size: .78rem; }
 
 /* ---- マイページ（自分の参加回数・自分ノート） ---- */
+/* 自分ノート：オープンチャットと同じ LINE の緑 */
 .st-key-mypage { background: #fff; border: 3px solid var(--ink); border-radius: 22px; padding: 8px 10px;
-  box-shadow: 5px 7px 0 0 var(--brand), 5px 7px 0 3px var(--ink); margin: 0 8px 22px 0; }
+  box-shadow: 6px 7px 0 #06C755; margin: 0 8px 22px 0; }
+.st-key-mypage details { border: none !important; }
+.st-key-mypage summary { background: #06C755 !important; color: #fff !important; border-radius: 14px !important; }
+.st-key-mypage summary p, .st-key-mypage summary span { color: #fff !important; font-weight: 900 !important; }
+.st-key-mypage summary svg { fill: #fff !important; color: #fff !important; }
+.st-key-mypage [class*="st-key-noterow_"] { background: #EAF9EF; }
+.st-key-mypage summary { border-bottom: none !important; }
 .pk-my-head { font-weight: 900; font-size: 1.05rem; }
 .pk-my-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
 .pk-my-s { background: #FFF1DE; border: 2px solid var(--ink); border-radius: 16px; padding: 8px 4px; text-align: center; }
@@ -908,10 +915,10 @@ a.pk-kyouka-b span { background: #fff; color: #06C755; border-radius: 8px; paddi
 .pk-my-s:nth-child(3) { background: #222; color: #E8C978; border-color: #C8A24A; }
 .pk-my-s:nth-child(3) small { color: #ccc; }
 .pk-my-next { margin-top: 10px; font-size: .88rem; font-weight: 800; }
-.st-key-my_notes [data-testid="stFormSubmitButton"] button { background: var(--brand) !important; color: var(--ink) !important;
+.st-key-my_notes [data-testid="stFormSubmitButton"] button { background: #06C755 !important; color: #fff !important;
   border: 2px solid var(--ink) !important; font-weight: 900 !important; }
 .pk-my-empty { font-size: .85rem; font-weight: 700; color: #777; line-height: 1.7; margin-bottom: 6px; }
-[class*="st-key-noterow_"] { background: #FFF8EE; border-radius: 14px; padding: 6px 8px; margin-bottom: 4px; }
+[class*="st-key-noterow_"] { background: #EAF9EF; border-radius: 14px; padding: 6px 8px; margin-bottom: 4px; }
 [class*="st-key-noterow_"] > div:first-child { flex: 1 1 auto !important; min-width: 0 !important; }
 [class*="st-key-noterow_"] label p { font-weight: 800 !important; line-height: 1.5; white-space: normal; }
 [class*="st-key-noterow_ok_"] label p { color: #999; text-decoration: line-through; }
