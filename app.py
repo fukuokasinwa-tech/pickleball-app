@@ -692,15 +692,19 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-note { color: var(--sub); font-weight: 700; line-height: 1.7; margin: 8px 0; }
 .ev-empty { color: #888; font-weight: 700; margin: 14px 0; }
 .ev-who { font-weight: 900; margin: 8px 18px 0; }
-[class*="st-key-evbtn_"] { padding: 6px 18px 12px; }
+[class*="st-key-evbtn_"] { padding: 6px 14px 12px; }
 /* 参加ボタン（参加する／参加予定／満員です）は文字が収まる大きさにして中央に置く */
-[class*="st-key-evbtn_"] > div { flex: 0 0 auto !important; margin: 0 auto; }
+/* 参加と見学は横に2つ並べる（同じ幅で半分ずつ） */
+[class*="st-key-evbtn_"] { justify-content: center; }
+[class*="st-key-evbtn_"] > div { flex: 1 1 0 !important; min-width: 0 !important; }
+[class*="st-key-evbtn_"] > div button { width: 100% !important; }
+[class*="st-key-evbtn_"] button p { white-space: nowrap !important; }
 [class*="st-key-evbtn_"] button {
-  min-height: 0 !important; padding: 6px 22px !important; border-radius: 999px !important;
+  min-height: 0 !important; padding: 8px 6px !important; border-radius: 999px !important;
   border: 3px solid var(--ink) !important; box-shadow: 3px 4px 0 var(--ink);
   font-weight: 900 !important; background: #fff !important; color: var(--ink) !important;
 }
-[class*="st-key-evbtn_"] button p { font-size: 1rem !important; font-weight: 900 !important; }
+[class*="st-key-evbtn_"] button p { font-size: .95rem !important; font-weight: 900 !important; }
 [class*="st-key-evbtn_"] button[kind="primary"] { background: var(--brand) !important; }
 [class*="st-key-go_on_"] button { background: var(--ink) !important; color: var(--brand) !important; }
 [class*="st-key-evbtn_"] button:disabled { background: #e6e6e6 !important; color: #999 !important; box-shadow: none; }
@@ -1738,13 +1742,13 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
     if show_name:
         md(f'<div class="ev-who">👤 {esc(person["name"])}</div>')
     # 「参加する」と「見学する」。押すたびに切り替わる（もう一度押すと取り消し）
-    with st.container(key=f"evbtn_{ev['id']}_{pid}", horizontal=True, gap="small"):
+    with st.container(key=f"evbtn_{ev['id']}_{pid}", horizontal=True, gap="small", wrap=False):
         if s == "attending":
             go = st.button("✅ 参加予定", key=f"go_on_{ev['id']}_{pid}", width="content")
         else:
             go = st.button("満員です" if full else "🏓 参加する", key=f"go_{ev['id']}_{pid}",
                            type="primary", width="content", disabled=full)
-        watch = st.button("👀 見学予定（無料）" if s == "watch" else "👀 見学する（無料）", key=f"watch_{ev['id']}_{pid}",
+        watch = st.button("👀 見学予定" if s == "watch" else "👀 見学（無料）", key=f"watch_{ev['id']}_{pid}",
                           width="content", help="試合や練習を見に行くだけ。見学は無料です（定員にも入りません）")
     if s == "attending":
         md('<div class="ev-hint">もう一度押すと不参加になります</div>')
