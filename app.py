@@ -611,6 +611,15 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   border-radius: 14px; border: 2px solid var(--ink); font-size: .85rem; font-weight: 800; line-height: 1.45; }
 .ev-kind b { font-weight: 900; font-size: .95rem; }
 .ev-kind.enjoy { background: #E3F8E8; } .ev-kind.gachi { background: #FFE1E1; } .ev-kind.mix { background: #FFF1DE; }
+[class*="st-key-famx_"] { margin: 0 14px 10px; }
+[class*="st-key-famx_"] summary p { font-weight: 900 !important; font-size: .9rem !important; }
+[class*="st-key-famrow_"] { border-bottom: 1px dashed #ddd; padding: 4px 0; }
+[class*="st-key-famrow_"] > div:first-child { flex: 1 1 auto !important; min-width: 0 !important; }
+.fam-name { font-weight: 900; font-size: .95rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+[class*="st-key-fgo_"] button[kind="primary"] { background: var(--brand) !important; color: var(--ink) !important; }
+[class*="st-key-fwatch_"] button[kind="primary"] { background: #111 !important; color: #E8C978 !important; border-color: #C8A24A !important; }
+[class*="st-key-fgo_"] button, [class*="st-key-fwatch_"] button { min-height: 0 !important; padding: 4px 12px !important;
+  border-radius: 999px !important; font-size: .82rem !important; font-weight: 900 !important; border: 2px solid var(--ink) !important; }
 .ev-watch-note { position: relative; margin: 14px 14px 12px; padding: 18px 14px 12px; border-radius: 18px;
   background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 65%, #24180a 100%); border: 2px solid #C8A24A;
   font-size: .86rem; font-weight: 800; line-height: 1.5; color: #e9e9e9; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
@@ -1687,10 +1696,40 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> N
   {notes}{watch_html}
 </div>""")
         if not past:
-            people = [me] + family_of(data, me["id"]) if me else [None]
-            for p in people:
-                render_buttons(data, ev, p, show_name=len(people) > 1, full=full)
+            # 自分はいつもの大きなボタン。家族・知り合いは、たたんだ枠の中に1人1行で小さく並べる（スクロールを短く）
+            render_buttons(data, ev, me, show_name=False, full=full)
+            if me and (fam := family_of(data, me["id"])):
+                render_family_compact(data, ev, fam, full)
         md('<div class="ev-spacer"></div>')
+
+
+def render_family_compact(data: dict, ev: dict, fam: list[dict], full: bool) -> None:
+    """家族・知り合いの出欠：1人1行（名前＋「参加」「見学」の小さなボタン）。ふだんはたたんで、人数だけ見せる。"""
+    stat = {f["id"]: status_of(data, ev["id"], f["id"]) for f in fam}
+    n_go = sum(v == "attending" for v in stat.values())
+    n_w = sum(v == "watch" for v in stat.values())
+    summary = f"参加 {n_go}人" + (f"・見学 {n_w}人" if n_w else "")
+    with st.expander(f"👨‍👩‍👧 家族・知り合いの出欠（{len(fam)}人中 {summary}）", key=f"famx_{ev['id']}"):
+        for f in fam:
+            s = stat[f["id"]]
+            row = st.container(horizontal=True, gap="small", wrap=False, vertical_alignment="center",
+                               key=f"famrow_{ev['id']}_{f['id']}")
+            row.markdown(f"<div class='fam-name'>{esc(f['name'])}</div>", unsafe_allow_html=True)
+            go = row.button("✅ 参加" if s == "attending" else "参加", key=f"fgo_{ev['id']}_{f['id']}",
+                            type="primary" if s == "attending" else "secondary",
+                            disabled=full and s != "attending")
+            watch = row.button("👀 見学" if s == "watch" else "見学", key=f"fwatch_{ev['id']}_{f['id']}",
+                               type="primary" if s == "watch" else "secondary")
+            if go:
+                res = set_status(ev["id"], f["id"], "absent" if s == "attending" else "attending")
+                st.session_state["flash_warn" if res == "full" else "flash"] = (
+                    "タッチの差で満員になりました…🙏" if res == "full" else
+                    f"{f['name']} さんを{'不参加にしました' if s == 'attending' else 'の参加を登録しました！🏓'}")
+                st.rerun()
+            if watch:
+                set_status(ev["id"], f["id"], None if s == "watch" else "watch")
+                st.session_state["flash"] = f"{f['name']} さんの見学を{'取り消しました' if s == 'watch' else '登録しました！👀'}"
+                st.rerun()
 
 
 def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, full: bool) -> None:
