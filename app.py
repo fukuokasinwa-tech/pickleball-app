@@ -611,7 +611,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   border-radius: 14px; border: 2px solid var(--ink); font-size: .85rem; font-weight: 800; line-height: 1.45; }
 .ev-kind b { font-weight: 900; font-size: .95rem; }
 .ev-kind.enjoy { background: #E3F8E8; } .ev-kind.gachi { background: #FFE1E1; } .ev-kind.mix { background: #FFF1DE; }
-.ev-watch-note { position: relative; margin: 14px 14px 12px; padding: 18px 16px 12px; border-radius: 18px;
+.ev-watch-note { position: relative; margin: 14px 14px 12px; padding: 18px 14px 12px; border-radius: 18px;
   background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 65%, #24180a 100%); border: 2px solid #C8A24A;
   font-size: .86rem; font-weight: 800; line-height: 1.5; color: #e9e9e9; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
 .ev-watch-note::before { content: ""; position: absolute; top: -9px; left: 50%; width: 16px; height: 16px; transform: translateX(-50%) rotate(45deg);
@@ -623,7 +623,8 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-watch-note .wn-row:last-child { border-bottom: none; }
 .ev-watch-note .wn-ic { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid #C8A24A;
   display: grid; place-items: center; font-size: .82rem; }
-.ev-watch-note .wn-row b { font-weight: 900; color: #E8C978; }
+.ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #E8C978; }
+.ev-watch-note .wn-one { text-align: center; line-height: 1.6; white-space: nowrap; font-size: .9rem; }
 .ev-watch { margin-top: 8px; font-size: .85rem; font-weight: 800; color: #555; }
 .cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
@@ -1704,13 +1705,11 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
     elif s == "watch":
         md('<div class="ev-hint">見学で登録中です。もう一度押すと取り消せます</div>')
     t = esc(ev.get("time") or "")
-    when = f"{t} の間" if t else "練習の時間内"
+    when = f"{t}の間" if t else "練習の時間内"
     # 見学の案内：吹き出し風のかわいいカード
     md(f'''<div style="padding-bottom:12px"><div class="ev-watch-note">
   <div class="wn-badge">👀 見学は<b>無料</b></div>
-  <div class="wn-row"><span class="wn-ic">🕒</span><span><b>{when}</b>なら</span></div>
-  <div class="wn-row"><span class="wn-ic">🚪</span><span><b>いつ来ても・いつ帰っても</b>OK</span></div>
-  <div class="wn-row"><span class="wn-ic">👍</span><span>ちょっとのぞくだけでも大歓迎！</span></div>
+  <div class="wn-one">🕒 <b>{when}</b>なら<b>出入り自由</b>！</div>
 </div></div>''')
     if not (go or watch):
         return
