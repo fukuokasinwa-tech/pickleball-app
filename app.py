@@ -886,7 +886,7 @@ a.pk-kyouka-b { display: flex; align-items: center; justify-content: center; gap
 a.pk-kyouka-b span { background: #fff; color: #06C755; border-radius: 8px; padding: 1px 7px; font-size: .78rem; }
 
 /* ---- マイページ（自分の参加回数・自分ノート） ---- */
-.st-key-mypage { background: #fff; border: 3px solid var(--ink); border-radius: 22px; padding: 14px 16px 8px;
+.st-key-mypage { background: #fff; border: 3px solid var(--ink); border-radius: 22px; padding: 8px 10px;
   box-shadow: 5px 7px 0 0 var(--brand), 5px 7px 0 3px var(--ink); margin: 0 8px 22px 0; }
 .pk-my-head { font-weight: 900; font-size: 1.05rem; }
 .pk-my-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 10px; }
@@ -3436,41 +3436,15 @@ NOTE_MAX = 60  # 1項目の最大文字数
 NOTE_EXAMPLES = ["サーブは手の角度90度", "ボレーは振り抜かずに前に押す", "ショットは前方で打つ", "真ん中を意識して打つ"]
 
 
-def my_stats(data: dict, me: dict) -> dict:
-    """自分の参加回数（終わった練習会）・今月・次の予定。"""
-    events = {e["id"]: e for e in data["events"]}
-    mine = [events[a["event_id"]] for a in data["attendance"]
-            if a["member_id"] == me["id"] and a["status"] == "attending" and a["event_id"] in events]
-    done = [e for e in mine if is_done(e)]
-    month = today()[:7]
-    nxt = sorted((e for e in mine if not is_done(e)), key=lambda e: e["date"])
-    stepup = sum(is_stepup_event(e) for e in done)
-    return {"total": len(done), "month": sum(e["date"][:7] == month for e in done), "stepup": stepup,
-            "next": nxt[0] if nxt else None, "upcoming": len(nxt)}
-
-
 def render_my_page(data: dict, me: dict | None) -> None:
-    """トップの「マイページ」：自分の参加回数と、自分ノート（意識すること）。本人にだけ表示。"""
+    """トップの「自分ノート」：練習や試合で意識することのメモ。本人にだけ表示。"""
     if not me:
         return
-    stt = my_stats(data, me)
-    if stt["next"]:
-        d = date.fromisoformat(stt["next"]["date"])
-        nxt = f'{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）{esc(stt["next"]["title"])}'
-    else:
-        nxt = "まだありません"
     with st.container(key="mypage"):
-        md(f"""<div class="pk-my-head">📒 {esc(me['name'])} さんのマイページ</div>
-<div class="pk-my-stats">
-  <div class="pk-my-s"><b>{stt['total']}</b><span>回</span><small>これまでの参加</small></div>
-  <div class="pk-my-s"><b>{stt['month']}</b><span>回</span><small>今月の参加</small></div>
-  <div class="pk-my-s"><b>{stt['stepup']}</b><span>回</span><small>ステップアップDAY</small></div>
-</div>
-<div class="pk-my-next">🗓 次の参加予定：<b>{nxt}</b>{f'（ほか {stt["upcoming"] - 1}回）' if stt['upcoming'] > 1 else ''}</div>""")
         notes = sorted((n for n in data["notes"] if n["member_id"] == me["id"]), key=lambda n: (n["done"] == "1", n["created_at"]))
         open_n = sum(n["done"] != "1" for n in notes)
         # 見出しは固定（文字が変わると開いた状態がリセットされるため）。数は中に出す
-        with st.expander("✍️ 自分ノート（意識すること）", key="my_notes", on_change="rerun"):
+        with st.expander(f"✍️ {me['name']} さんの自分ノート（意識すること）", key="my_notes", on_change="rerun"):
             st.caption(f"意識中 {open_n}個・できた {len(notes) - open_n}個。練習や試合で意識したいことをメモしておけます。"
                        "自分にしか見えません。できるようになったらチェックを入れよう ✅")
             if not notes:
