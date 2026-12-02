@@ -658,6 +658,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #E8C978; }
 .ev-watch-note .wn-one { text-align: center; line-height: 1.6; white-space: nowrap; font-size: .9rem; }
 .ev-watch { margin-top: 8px; font-size: .85rem; font-weight: 800; color: #555; }
+.cal-chip.part { background: #111; color: #FFE14D; border-color: #111; }
 .cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
   font-size: .88rem; font-weight: 700; line-height: 1.6; margin: -4px 8px 16px 0; }
@@ -677,6 +678,20 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .pk-news-title { color: var(--brand); font-weight: 900; font-size: 1.35rem; line-height: 1.45; margin: 12px 0 10px; }
 .pk-news-body { white-space: pre-wrap; line-height: 1.85; font-size: 1rem; }
 .pk-news-date { color: #999; margin-top: 12px; font-weight: 700; }
+
+/* ---- 同じ日の練習会をまとめたカード ---- */
+[class*="st-key-daygrp_"] { background: #fff; border: 3px solid var(--ink); border-radius: 24px; overflow: hidden;
+  box-shadow: 5px 7px 0 0 var(--brand), 5px 7px 0 3px var(--ink); margin: 0 8px 30px 0; gap: 0 !important; }
+.dg-head { display: flex; align-items: center; gap: 14px; background: var(--brand); border-bottom: 3px solid var(--ink); padding: 12px 16px; }
+.dg-date { font-size: 2.2rem; font-weight: 900; line-height: 1; white-space: nowrap; }
+.dg-date span { font-size: 1rem; }
+.dg-note { font-size: .85rem; font-weight: 800; line-height: 1.5; }
+.dg-note b { font-weight: 900; }
+[class*="st-key-daygrp_"] [class*="st-key-evcard_"] { border: none; border-radius: 0; box-shadow: none; margin: 0;
+  border-bottom: 3px dashed var(--ink); }
+[class*="st-key-daygrp_"] [class*="st-key-evcard_"]:last-child { border-bottom: none; }
+.ev-date.ev-slot { background: #111; color: var(--brand); }
+.ev-date.ev-slot .d { font-size: 2.6rem; }
 
 /* ---- 練習会カード ---- */
 [class*="st-key-evcard_"] {
@@ -759,7 +774,10 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   font-size: .62rem; font-weight: 800; line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all;
 }
+.cal-ev.k-enjoy { background: #BFEFC9; } .cal-ev.k-gachi { background: #FFC9C9; } .cal-ev.k-mix { background: #FFE0B5; }
 .cal-ev.past { background: #ddd; color: #777; }
+.cal-multi { display: inline-block; margin-top: 2px; background: var(--ink); color: #FFE14D; border-radius: 4px; padding: 0 4px;
+  font-size: .58rem; font-weight: 900; line-height: 1.4; }
 .cal-list { margin: 0 8px 10px 0; }
 .cal-row {
   display: flex; gap: 12px; align-items: center; background: #fff; border: 2.5px solid var(--ink);
@@ -1683,7 +1701,8 @@ def pill(data: dict, m: dict, ev: dict, me: dict | None) -> str:
     return f'<span class="pk-pill{" me" if mine else ""}">{esc(m["name"])}</span>'
 
 
-def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> None:
+def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot: int = 0) -> None:
+    """練習会のカード。slot（1, 2, …）を渡すと、同じ日のまとめカードの中の「第○部」として、日付の欄を小さくして出す。"""
     d = date.fromisoformat(ev["date"])
     members = {m["id"]: m for m in data["members"]}
     going = [members[a["member_id"]] for a in event_rows(data, ev["id"], "attending") if a["member_id"] in members]
@@ -1727,7 +1746,8 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> N
 
     with st.container(key=f"evcard_{ev['id']}"):
         md(f"""<div class="ev-top">
-  <div class="ev-date"><div class="m">{d.month}月</div><div class="d">{d.day}</div><div class="w">{WEEKDAYS[d.weekday()]}</div></div>
+  {f'<div class="ev-date ev-slot"><div class="m">第</div><div class="d">{slot}</div><div class="w">部</div></div>' if slot else
+     f'<div class="ev-date"><div class="m">{d.month}月</div><div class="d">{d.day}</div><div class="w">{WEEKDAYS[d.weekday()]}</div></div>'}
   <div class="ev-info"><div class="ev-title">{esc(ev['title'])}{tag}</div>{"".join(f"<div>{x}</div>" for x in info if x)}</div>
 </div>{kind_html}
 <div class="ev-body">
@@ -1895,10 +1915,13 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
             if by_day.get(iso):
                 cls.append("has")
             wd = {6: "sun", 5: "sat"}.get(d.weekday(), "")
-            evs = "".join(
-                f'<div class="cal-ev{" past" if iso < t else ""}">'
+            day_evs = sorted(by_day.get(iso, []), key=lambda e: split_time(e.get("time", ""))[0])
+            evs = ('<div class="cal-multi">2部制</div>' if len(day_evs) == 2 else
+                   f'<div class="cal-multi">{len(day_evs)}部制</div>' if len(day_evs) > 2 else "")
+            evs += "".join(
+                f'<div class="cal-ev{" past" if iso < t else ""} k-{kind_of(e)[3] or "none"}">'
                 f'{esc(start_time(e["time"]))} {esc(e["title"])}</div>'
-                for e in by_day.get(iso, []))
+                for e in day_evs)
             cells.append(f'<div class="{" ".join(cls)}"><div class="cal-num {wd}">{d.day}</div>{evs}</div>')
     md(f'<div class="cal-grid">{head}{"".join(cells)}</div>')
 
@@ -1919,6 +1942,11 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
         place = f'　📍{esc(e["place"])}' if e.get("place") else ""
         ki, kn, _, kc = kind_of(e)
         kchip = f'<span class="cal-chip k-{kc}">{ki} {kn}</span>' if kn else ""
+        # 同じ日に2つ以上あるときは「第1部・第2部」を付ける（時間の早い順）
+        same = sorted((x for x in month_events if x["date"] == e["date"] and not is_done(x)),
+                      key=lambda x: split_time(x.get("time", ""))[0])
+        if len(same) > 1:
+            kchip = f'<span class="cal-chip part">第{same.index(e) + 1}部</span>' + kchip
         md(f"""<div class="cal-list"><div class="cal-row">
   <div class="cal-row-date">{d.month}/{d.day}<span>（{"月火水木金土日"[d.weekday()]}）</span></div>
   <div class="cal-row-body"><b>{esc(e["title"])}</b>{chip}{kchip}<br>
@@ -1932,8 +1960,21 @@ def render_events(data: dict, me: dict | None) -> None:
     md('<div class="pk-h" id="sec-schedule">SCHEDULE</div>')
     if not upcoming:
         md('<div class="ev-empty">次の練習会はまだ決まっていません。お楽しみに！</div>')
+    by_day: dict[str, list[dict]] = {}
     for ev in upcoming:
-        render_event(data, ev, me)
+        by_day.setdefault(ev["date"], []).append(ev)
+    for day, evs in by_day.items():
+        if len(evs) == 1:
+            render_event(data, evs[0], me)
+            continue
+        # 同じ日に2つ以上：1枚にまとめて、日付は上に1回だけ。時間の早い順に「第1部・第2部…」
+        evs = sorted(evs, key=lambda e: split_time(e.get("time", ""))[0])
+        d = date.fromisoformat(day)
+        with st.container(key=f"daygrp_{day}"):
+            md(f'''<div class="dg-head"><div class="dg-date">{d.month}/{d.day}<span>（{WEEKDAYS[d.weekday()][0]}）</span></div>
+<div class="dg-note"><b>この日は第1部・第2部の{len(evs)}部制</b>です。<br>どちらか好きな方だけでも、続けて両方参加もOK！</div></div>''')
+            for i, ev in enumerate(evs, 1):
+                render_event(data, ev, me, slot=i)
     # 終了した練習会は管理者だけに見せる（👑 管理者としてログイン中、または管理者メニューにログイン中）
     is_admin = (me is not None and me["id"] in admin_member_ids(data)) or st.session_state.get("is_admin")
     if past and is_admin:
