@@ -682,14 +682,18 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 /* ---- 同じ日の練習会をまとめたカード ---- */
 [class*="st-key-daygrp_"] { background: #fff; border: 3px solid var(--ink); border-radius: 24px; overflow: hidden;
   box-shadow: 5px 7px 0 0 var(--brand), 5px 7px 0 3px var(--ink); margin: 0 8px 30px 0; gap: 0 !important; }
-.dg-head { display: flex; align-items: center; gap: 14px; background: var(--brand); border-bottom: 3px solid var(--ink); padding: 12px 16px; }
+.dg-head { display: flex; align-items: center; gap: 14px; background: var(--brand); padding: 12px 16px; }
 .dg-date { font-size: 2.2rem; font-weight: 900; line-height: 1; white-space: nowrap; }
 .dg-date span { font-size: 1rem; }
 .dg-note { font-size: .85rem; font-weight: 800; line-height: 1.5; }
 .dg-note b { font-weight: 900; }
-[class*="st-key-daygrp_"] [class*="st-key-evcard_"] { border: none; border-radius: 0; box-shadow: none; margin: 0;
-  border-bottom: 3px dashed var(--ink); }
-[class*="st-key-daygrp_"] [class*="st-key-evcard_"]:last-child { border-bottom: none; }
+/* 第1部・第2部それぞれの上に、まっすぐな黒線を引く（見出しとの境目・部と部の境目） */
+[class*="st-key-daygrp_"] [class*="st-key-evcard_"] { border: none !important; border-top: 3px solid var(--ink) !important;
+  border-radius: 0 !important; box-shadow: none !important; margin: 0 !important; }
+[class*="st-key-daygrp_"] > div { margin: 0 !important; }
+/* 見出しの高さがはみ出して下の部に重ならないよう、見出しの入れ物を中身の高さに合わせる */
+[class*="st-key-daygrp_"] > div:first-child, [class*="st-key-daygrp_"] > div:first-child * { margin-bottom: 0 !important; }
+[class*="st-key-daygrp_"] > div:first-child { height: auto !important; overflow: hidden; }
 .ev-date.ev-slot { background: #FFE14D; color: #111; }
 .ev-date.ev-slot .d { font-size: 2.6rem; }
 
