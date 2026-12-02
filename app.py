@@ -433,6 +433,25 @@ def notify_new_member(m: dict, how: str) -> None:
                      daemon=True).start()
 
 
+def update_profile(member_id: str, name: str, referrer: str) -> str:
+    """お名前と「紹介してくれた人」を直す。ログインは登録IDと好きな数字で結びついているので、名前を変えてもそのまま使える。
+    うまくいったら ""、だめなときは理由の文を返す。"""
+    name, referrer = name.strip(), referrer.strip()
+    data = _fresh_data()
+    m = find(data["members"], member_id)
+    if m is None:
+        return "メンバーが見つかりませんでした。"
+    if not name:
+        return "お名前を入力してください。"
+    if any(norm(o["name"]) == norm(name) and o["id"] != member_id for o in data["members"]):
+        return f"「{name}」はほかの方が使っています。「{name}（八女）」のように少し変えてください。"
+    changes = {"name": name, "referrer": referrer}
+    if referrer and not m.get("source"):
+        changes["source"] = "友人・知人の紹介"
+    _update("members", member_id, changes)
+    return ""
+
+
 def add_member(name: str, family_of: str = "", source: str = "", referrer: str = "") -> str | None:
     """家族・代理登録用。名前が重複したら None。"""
     if any(norm(m["name"]) == norm(name) for m in _fresh_data()["members"]):
@@ -1195,6 +1214,19 @@ def render_hero(data: dict, me: dict | None) -> None:
         with st.container(key="hero_actions", horizontal=True, gap="small"):
             with st.popover(f"🟠 {me['name']} 変更"):
                 st.write(f"**{me['name']}** さんでログイン中")
+                with st.form("self_profile", border=False):
+                    md("**✏️ 登録内容を直す**")
+                    new_ref = st.text_input("紹介してくれた人（いれば）", value=me.get("referrer", ""), max_chars=20,
+                                            key="self_ref", placeholder="例：かおり")
+                    new_name = st.text_input("自分のお名前（表示名）", value=me["name"], max_chars=20, key="self_name")
+                    st.caption("好きな数字はそのままです。別のスマホでは、新しいお名前と同じ数字でログインできます。")
+                    if st.form_submit_button("保存する", type="primary", width="stretch"):
+                        err = update_profile(me["id"], new_name, new_ref)
+                        if err:
+                            st.session_state["flash_warn"] = err
+                        else:
+                            st.session_state["flash"] = "登録内容を直しました！"
+                        st.rerun()
                 st.caption("別の人に切り替えるときはログアウトしてください。")
                 if st.button("ログアウト", key="logout"):
                     sign_out()
@@ -3381,7 +3413,32 @@ def admin_members(data: dict) -> None:
         crown = "👑 " if m["id"] in admins else ""
         c1.write(f"{crown}{m['name']}{fam}　参加{play_count(data, m['id'])}回{pin_note}")
         if joined := joined_label(m.get("created_at", "")):
-            c1.caption(f"📅 {joined}")
+            src = m.get("source", "") + (f"（紹介：{m['referrer']}）" if m.get("referrer") else "")
+            c1.caption(f"📅 {joined}" + (f"　🗣 {src}" if src else ""))
+        if st.session_state.get("adm_edit_member") == m["id"]:
+            with st.form(f"adm_prof_{m['id']}", border=True):
+                md(f"**✏️ {esc(m['name'])} さんの紹介者・お名前を直す**")
+                nr = st.text_input("紹介してくれた人", value=m.get("referrer", ""), max_chars=20, key=f"adm_ref_{m['id']}")
+                nn = st.text_input("お名前（表示名）", value=m["name"], max_chars=20, key=f"adm_name_{m['id']}")
+                b1, b2 = st.columns(2)
+                ok = b1.form_submit_button("保存", type="primary", width="stretch")
+                ng = b2.form_submit_button("やめる", width="stretch")
+            if ok:
+                err = update_profile(m["id"], nn, nr)
+                if err:
+                    st.warning(err)
+                else:
+                    st.session_state.pop("adm_edit_member", None)
+                    st.session_state["flash"] = f"{nn.strip()} さんの登録内容を直しました。"
+                    st.rerun()
+            if ng:
+                st.session_state.pop("adm_edit_member", None)
+                st.rerun()
+        elif c1.button("✏️ 紹介者・名前を直す", key=f"adm_edit_{m['id']}"):
+            st.session_state["adm_edit_member"] = m["id"]
+            for k in (f"adm_ref_{m['id']}", f"adm_name_{m['id']}"):
+                st.session_state.pop(k, None)  # 開くたびに今の登録内容から始める
+            st.rerun()
         # アプリの記録では初めてでも、実際は前に参加したことがある人は「参加経験あり」にして 🔰初 マークを消す
         exp = experienced_ids(data)
         if m["id"] in exp:
