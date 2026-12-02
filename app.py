@@ -658,7 +658,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #E8C978; }
 .ev-watch-note .wn-one { text-align: center; line-height: 1.6; white-space: nowrap; font-size: .9rem; }
 .ev-watch { margin-top: 8px; font-size: .85rem; font-weight: 800; color: #555; }
-.cal-chip.part { background: #111; color: #FFE14D; border-color: #111; }
+.cal-chip.part { background: #FFE14D; color: #111; border-color: #111; }
 .cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
   font-size: .88rem; font-weight: 700; line-height: 1.6; margin: -4px 8px 16px 0; }
@@ -690,7 +690,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="st-key-daygrp_"] [class*="st-key-evcard_"] { border: none; border-radius: 0; box-shadow: none; margin: 0;
   border-bottom: 3px dashed var(--ink); }
 [class*="st-key-daygrp_"] [class*="st-key-evcard_"]:last-child { border-bottom: none; }
-.ev-date.ev-slot { background: #111; color: var(--brand); }
+.ev-date.ev-slot { background: #FFE14D; color: #111; }
 .ev-date.ev-slot .d { font-size: 2.6rem; }
 
 /* ---- 練習会カード ---- */
@@ -776,7 +776,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 }
 .cal-ev.k-enjoy { background: #BFEFC9; } .cal-ev.k-gachi { background: #FFC9C9; } .cal-ev.k-mix { background: #FFE0B5; }
 .cal-ev.past { background: #ddd; color: #777; }
-.cal-multi { display: inline-block; margin-top: 2px; background: var(--ink); color: #FFE14D; border-radius: 4px; padding: 0 4px;
+.cal-multi { display: inline-block; margin-top: 2px; background: #FFE14D; color: #111; border: 1px solid #111; border-radius: 4px; padding: 0 4px;
   font-size: .58rem; font-weight: 900; line-height: 1.4; }
 .cal-list { margin: 0 8px 10px 0; }
 .cal-row {
