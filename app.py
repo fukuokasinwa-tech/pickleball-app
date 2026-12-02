@@ -513,7 +513,7 @@ def set_status(event_id: str, member_id: str, status: str | None, by: str = "本
 
 CSS = """
 <style>
-@import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@400;700;800;900&family=Noto+Sans+JP:wght@900&display=swap');
 :root { --ink:#111; --brand:#FE971A; --brand-light:#FEDC5C; --red:#E60012; --bg:#F2F2EE; --pill:#F1F1EC; --sub:#555; }
 .stApp, .stApp button, .stApp input, .stApp textarea, .stApp label {
   font-family: 'M PLUS Rounded 1c', 'Hiragino Maru Gothic ProN', sans-serif !important;
@@ -639,7 +639,10 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="st-key-fwatch_"] button[kind="primary"] { background: #111 !important; color: #E8C978 !important; border-color: #C8A24A !important; }
 [class*="st-key-fgo_"] button, [class*="st-key-fwatch_"] button { min-height: 0 !important; padding: 4px 12px !important;
   border-radius: 999px !important; font-size: .82rem !important; font-weight: 900 !important; border: 2px solid var(--ink) !important; }
-.ev-time { color: #E60012; font-weight: 900; }
+/* 時間は角ばった太い字（丸ゴシックではなく）で、赤く目立たせる */
+.ev-time { color: #E60012; font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif !important;
+  font-weight: 900 !important; font-size: 1.12em; letter-spacing: .01em; font-variant-numeric: tabular-nums;
+  -webkit-text-stroke: .3px #E60012; }
 .ev-watch-note { position: relative; margin: 14px 14px 12px; padding: 18px 14px 12px; border-radius: 18px;
   background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 65%, #24180a 100%); border: 2px solid #C8A24A;
   font-size: .86rem; font-weight: 800; line-height: 1.5; color: #e9e9e9; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
