@@ -1217,7 +1217,7 @@ def render_hero(data: dict, me: dict | None) -> None:
                 with st.form("self_profile", border=False):
                     md("**✏️ 登録内容を直す**")
                     new_ref = st.text_input("紹介してくれた人（いれば）", value=me.get("referrer", ""), max_chars=20,
-                                            key="self_ref", placeholder="例：かおり")
+                                            key="self_ref", placeholder="例：のり")
                     new_name = st.text_input("自分のお名前（表示名）", value=me["name"], max_chars=20, key="self_name")
                     st.caption("好きな数字はそのままです。別のスマホでは、新しいお名前と同じ数字でログインできます。")
                     if st.form_submit_button("保存する", type="primary", width="stretch"):
