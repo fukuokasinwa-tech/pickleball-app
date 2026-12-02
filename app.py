@@ -639,6 +639,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="st-key-fwatch_"] button[kind="primary"] { background: #111 !important; color: #E8C978 !important; border-color: #C8A24A !important; }
 [class*="st-key-fgo_"] button, [class*="st-key-fwatch_"] button { min-height: 0 !important; padding: 4px 12px !important;
   border-radius: 999px !important; font-size: .82rem !important; font-weight: 900 !important; border: 2px solid var(--ink) !important; }
+.ev-time { color: #E60012; font-weight: 900; }
 .ev-watch-note { position: relative; margin: 14px 14px 12px; padding: 18px 14px 12px; border-radius: 18px;
   background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 65%, #24180a 100%); border: 2px solid #C8A24A;
   font-size: .86rem; font-weight: 800; line-height: 1.5; color: #e9e9e9; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
@@ -1691,7 +1692,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False) -> N
     k_icon, k_name, k_desc, k_cls = kind_of(ev)
     kind_html = (f'<div class="ev-kind {k_cls}"><b>{k_icon} {k_name}</b><span>{k_desc}</span></div>' if k_name else "")
     watchers = [members[a["member_id"]] for a in event_rows(data, ev["id"], "watch") if a["member_id"] in members]
-    info = [f'🕘 {esc(ev["time"])}　📍 {esc(ev["place"])}' if ev.get("time") or ev.get("place") else "",
+    info = [f'🕘 <span class="ev-time">{esc(ev["time"])}</span>　📍 {esc(ev["place"])}' if ev.get("time") or ev.get("place") else "",
             f"👥 定員{cap}名" if cap else "",
             f'💰 参加費 {esc(ev["fee"])}' if ev.get("fee") else "",
             f'<div class="ev-desc">💬 {esc(ev["description"])}</div>' if ev.get("description") else ""]
@@ -1918,7 +1919,7 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
         md(f"""<div class="cal-list"><div class="cal-row">
   <div class="cal-row-date">{d.month}/{d.day}<span>（{"月火水木金土日"[d.weekday()]}）</span></div>
   <div class="cal-row-body"><b>{esc(e["title"])}</b>{chip}{kchip}<br>
-  <span class="cal-row-sub">🕘 {esc(e["time"])}{place}　<span class="nw">👥 {n}/{cap}人</span></span></div>
+  <span class="cal-row-sub">🕘 <span class="ev-time">{esc(e["time"])}</span>{place}　<span class="nw">👥 {n}/{cap}人</span></span></div>
 </div></div>""")
 
 
