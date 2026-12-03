@@ -231,7 +231,8 @@ def _fresh_data() -> dict:
             e["capacity"] = int(float(e.get("capacity") or 0))
         except ValueError:
             e["capacity"] = 0
-    data["events"].sort(key=lambda e: e["date"])
+    # 日付の順。同じ日は開始時刻の早い順（第1部 → 第2部）
+    data["events"].sort(key=lambda e: (e["date"], split_time(e.get("time", ""))[0]))
     data["news"].sort(key=lambda n: n["date"], reverse=True)
     data["gallery"].sort(key=lambda g: g["date"], reverse=True)
     return data
