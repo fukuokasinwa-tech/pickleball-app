@@ -886,6 +886,13 @@ a.pk-voice-jump { display: flex; align-items: center; justify-content: center; g
   background: linear-gradient(120deg, #FE971A 0%, #FF6FA8 55%, #A66CFF 100%); text-shadow: 0 1px 0 rgba(0,0,0,.2); }
 a.pk-voice-jump:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }
 a.pk-voice-jump span { font-size: .8rem; }
+[class*="st-key-fbwho_"] details { background: #fff !important; border: 2px solid #111 !important; border-radius: 14px !important; }
+[class*="st-key-fbwho_"] summary p { font-weight: 900 !important; font-size: .85rem !important; }
+.fb-who { display: flex; flex-direction: column; gap: 6px; }
+.fb-who-row { display: flex; gap: 10px; align-items: baseline; border-bottom: 1px dashed #ddd; padding-bottom: 5px; }
+.fb-who-row:last-child { border-bottom: none; }
+.fb-who-st { flex: none; width: 9.5em; font-weight: 900; font-size: .85rem; }
+.fb-who-n { font-weight: 800; font-size: .85rem; color: #333; line-height: 1.5; }
 .pk-fb-banner { margin: -4px 8px 18px 0; padding: 14px 16px; border-radius: 22px; text-align: center; color: #fff;
   background: linear-gradient(120deg, #FE971A 0%, #FF6FA8 55%, #A66CFF 100%); border: 3px solid var(--ink);
   box-shadow: 5px 7px 0 0 var(--ink); }
@@ -2063,6 +2070,16 @@ def feedback_card(data: dict, ev: dict, me: dict | None) -> None:
                     _append("feedback", {"id": new_id(), "event_id": eid, "member_id": me["id"], "kind": "stamp",
                                          "value": code, "created_at": now().isoformat(timespec="seconds")})
                 st.rerun()
+        if is_admin and stamps:
+            # 管理者だけに見せる：どのスタンプを誰が押したか
+            nm = lambda mid: esc(members[mid]["name"]) if mid in members else "（退会した方）"
+            lines = "".join(
+                f'<div class="fb-who-row"><span class="fb-who-st">{emoji} {label}</span>'
+                f'<span class="fb-who-n">{"、".join(nm(f["member_id"]) for f in stamps if f["value"] == code) or "—"}</span></div>'
+                for code, emoji, label in FEEDBACK_STAMPS)
+            with st.expander(f"🔒 誰がどのスタンプを押したか（管理者のみ・{len({f['member_id'] for f in stamps})}人）",
+                             key=f"fbwho_{eid}"):
+                md(f'<div class="fb-who">{lines}</div>')
         comments = sorted((f for f in rows if f["kind"] == "comment"), key=lambda f: f["created_at"])
         feedback_comments(data, ev, me, comments, members, is_admin)
 
