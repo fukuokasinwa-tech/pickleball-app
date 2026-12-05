@@ -398,7 +398,7 @@ def login_or_register(name: str, pin: str, source: str, referrer: str) -> tuple[
         return ("ok", m) if m["pin_hash"] == pin_hash(m["id"], pin) else ("badpin", None)
     mid = new_id()
     m = {"id": mid, "name": name.strip(), "pin_hash": pin_hash(mid, pin), "family_of": "",
-         "source": source, "referrer": referrer.strip() if source == "友人・知人の紹介" else "",
+         "source": source, "referrer": referrer.strip() if source in ("友人・知人の紹介", "家族") else "",
          "created_at": now().isoformat(timespec="seconds")}
     _append("members", m)
     notify_new_member(m, "本人がアプリで登録")
@@ -425,13 +425,21 @@ def _send_mail(subject: str, body: str) -> None:
 
 def notify_new_member(m: dict, how: str) -> None:
     """新しいメンバーが入ったことを、決めた人にメールで知らせる（画面を待たせないよう裏で送る）。"""
-    src = m.get("source", "") + (f"（紹介：{m['referrer']}）" if m.get("referrer") else "")
+    src = source_label(m)
     body = (f"YAME PICK 参加確認アプリに新しいメンバーが登録されました。\n\n"
             f"お名前：{m['name']}\n登録のしかた：{how}\n"
             f"知ったきっかけ：{src or '（未回答）'}\n登録日時：{now():%Y/%m/%d %H:%M}\n\n"
             f"アプリ：{secret('app_url', 'https://pickleball-app-4vdhbkkfrztdscguvjgqja.streamlit.app')}\n")
     threading.Thread(target=_send_mail, args=(f"【やめピック】新しいメンバー：{m['name']} さん", body),
                      daemon=True).start()
+
+
+def source_label(m: dict) -> str:
+    """知ったきっかけの表示（例：友人・知人の紹介（紹介：のり）／家族（のりさんの家族））。"""
+    src, ref = m.get("source", ""), m.get("referrer", "")
+    if not ref:
+        return src
+    return f"{src}（{ref}さんの家族）" if src == "家族" else f"{src}（紹介：{ref}）"
 
 
 def update_profile(member_id: str, name: str, referrer: str) -> str:
@@ -1300,7 +1308,13 @@ def render_login() -> None:
                             help="同じ名前の人と見分けるための数字です。忘れたときは管理者がリセットできます。")
         with st.expander("はじめての方はこちらも教えてください"):
             source = st.selectbox("YAME PICKを知ったきっかけ", ["（選択しない）"] + SOURCES, index=0, key="login_source")
-            referrer = st.text_input("紹介してくれた人", max_chars=20) if source == "友人・知人の紹介" else ""
+            if source == "友人・知人の紹介":
+                referrer = st.text_input("紹介してくれた人", max_chars=20)
+            elif source == "家族":
+                referrer = st.text_input("誰のご家族ですか？（お名前）", max_chars=20, key="login_family_of",
+                                         placeholder="例：のり")
+            else:
+                referrer = ""
             # 「その他」は空欄から自分で書いてもらう
             other = (st.text_input("きっかけを教えてください", value="", max_chars=40, key="login_source_other",
                                    placeholder="例：体育館で見かけた")
@@ -3480,7 +3494,7 @@ def admin_members(data: dict) -> None:
         crown = "👑 " if m["id"] in admins else ""
         c1.write(f"{crown}{m['name']}{fam}　参加{play_count(data, m['id'])}回{pin_note}")
         if joined := joined_label(m.get("created_at", "")):
-            src = m.get("source", "") + (f"（紹介：{m['referrer']}）" if m.get("referrer") else "")
+            src = source_label(m)
             c1.caption(f"📅 {joined}" + (f"　🗣 {src}" if src else ""))
         if st.session_state.get("adm_edit_member") == m["id"]:
             with st.form(f"adm_prof_{m['id']}", border=True):
