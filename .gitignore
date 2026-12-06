@@ -4,3 +4,5 @@
 __pycache__/
 pickleball.db
 flyer/flyer.html
+flyer/flyer_eco.html
+flyer/flyer_color.html
