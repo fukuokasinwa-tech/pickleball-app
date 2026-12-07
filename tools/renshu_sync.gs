@@ -4,16 +4,14 @@
  * 使い方（大元のスプレッドシートで1回だけ）
  *  1. スプレッドシートを開く →「拡張機能」→「Apps Script」
  *  2. 最初から入っている文字を全部消して、このファイルの中身を全部貼り付ける
- *  3. 下の EDIT_PASSWORD を、編集する人だけが知っている合言葉に書きかえる
- *  4. 右上「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」
+ *  3. 右上「デプロイ」→「新しいデプロイ」→ 種類「ウェブアプリ」
  *       次のユーザーとして実行：自分 ／ アクセスできるユーザー：全員
- *  5. 「デプロイ」→ 許可を求められたら自分のアカウントで許可
- *  6. 表示された「ウェブアプリのURL」（…/exec で終わる）をコピーして知らせる
+ *  4. 「デプロイ」→ 許可を求められたら自分のアカウントで許可
+ *  5. 表示された「ウェブアプリのURL」（…/exec で終わる）をコピーして知らせる
  *
- * 読み込みは誰でもでき、書き込みは合言葉を知っている人だけができます。
+ * 合言葉なしで、URLを知っている端末から読み込み・書き込みができます（管理者だけで使う前提）。
  * 書き込みのたびに「renshu_log」シートに中身をそのまま残すので、前の内容に戻すこともできます。
  */
-const EDIT_PASSWORD = "ここを合言葉に書きかえる";
 const SHEET = "renshu";
 const LOG_SHEET = "renshu_log";
 
@@ -36,11 +34,10 @@ function doGet() {
   return json_({ok: true, rows: rows});
 }
 
-// 書き込み：合言葉が合っているときだけ記録する
+// 書き込み：送られてきた内容を記録する
 function doPost(e) {
   let body;
   try { body = JSON.parse(e.postData.contents); } catch (err) { return json_({ok: false, error: "bad"}); }
-  if (body.pass !== EDIT_PASSWORD) return json_({ok: false, error: "pass"});
   if (body.check) return json_({ok: true});
   const lock = LockService.getScriptLock();
   lock.waitLock(20000);

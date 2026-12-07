@@ -294,12 +294,8 @@ body { padding-bottom:80px !important; }
 
 <details class="card sync" id="syncBox"><summary>☁️ 練習メニューの記録（スプレッドシート） <span id="syncSum"></span></summary>
   <div class="note" id="syncMsg" style="margin:8px 0"></div>
-  <div id="syncEdit">
-    <label>🔑 編集する人の合言葉（入れたスマホ・パソコンで変えた内容が、みんなに届きます）</label>
-    <div class="syncrow"><input id="syncPass" type="password" placeholder="合言葉"><button class="btn" id="syncPassBtn">登録</button></div>
-  </div>
-  <div id="syncEditor" class="hidden"><div class="note">✅ このスマホ（パソコン）は<b>編集する人</b>として登録されています。練習の追加・変更・順番・時間・保存した練習は、ネットがつながると自動でスプレッドシートに記録されます。</div>
-    <div class="ebtns"><button class="btn" id="syncNow">🔄 今すぐ記録・読み込み</button><button class="btn" id="syncOff">登録を外す</button></div></div>
+  <div class="note">このスマホ（パソコン）で変えた練習の追加・変更・順番・時間・保存した練習は、ネットがつながると自動でスプレッドシートに記録され、ほかのスマホ・パソコンにも届きます。</div>
+  <button class="btn" id="syncNow" style="margin-top:8px;font-size:14px;padding:9px 4px">🔄 今すぐ記録・読み込み</button>
 </details>
 <details class="aset card" id="aset">
     <summary>🔔 アラームの設定 <span id="aSum"></span></summary>
@@ -702,7 +698,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-37", VERSION_LABEL = "No.37";
+const VERSION = "renshu-2026-12-07-38", VERSION_LABEL = "No.38";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
@@ -727,6 +723,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("../taisen/sw
 const SYNC_URL = window.TEST_SYNC_URL || "";
 let SY = {pulled: {}, snap: {}, savedNames: [], savedSnap: "", pass: "", last: 0};
 try { Object.assign(SY, JSON.parse(localStorage.getItem("yp_sync") || "{}")); } catch(e){}
+SY.pass = "open"; // 合言葉なし：どの端末からでも記録できる
 const saveSY = () => { try { localStorage.setItem("yp_sync", JSON.stringify(SY)); } catch(e){} };
 const strip = d => { const { on, ...x } = d; return x; };
 const content = lv => JSON.stringify(menus[lv].map(strip));
@@ -775,7 +772,7 @@ async function syncPush(){
   }
   if (!rows.length && !remove.length) return;
   const res = await fetch(SYNC_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({pass: SY.pass, rows, remove})});
-  const j = await res.json(); if (!j.ok) throw new Error(j.error === "pass" ? "合言葉がちがいます" : (j.error || "write"));
+  const j = await res.json(); if (!j.ok) throw new Error(j.error || "write");
   for (const r of rows) if (r.id.startsWith("menu_")) { const lv = r.id.slice(5); SY.snap[lv] = JSON.stringify(JSON.parse(r.value).items); SY.pulled[r.id] = j.updated; }
   SY.savedNames = saved.map(r => r.name); SY.savedSnap = savedContent(); SY.pulled.saved = j.updated;
 }
@@ -784,7 +781,7 @@ async function syncNow(byHand){
   if (!navigator.onLine) { syncErr = "offline"; drawSync(); return; }
   syncBusy = true; drawSync();
   try { await syncPush(); await syncPull(); SY.last = Date.now(); syncErr = ""; saveSY(); if (byHand) toast("☁️ 記録・読み込みしました"); }
-  catch(e){ syncErr = e.message || "error"; if (byHand) toast("⚠ " + (syncErr === "合言葉がちがいます" ? syncErr : "記録できませんでした（あとでもう一度ためします）")); }
+  catch(e){ syncErr = e.message || "error"; if (byHand) toast("⚠ 記録できませんでした（あとでもう一度ためします）"); }
   syncBusy = false; drawSync();
 }
 function drawSync(){
@@ -796,19 +793,10 @@ function drawSync(){
   else if (syncErr === "offline"){ sum = "📴 オフライン"; msg = "ネットがつながったら自動で記録・読み込みします。オフラインでもふつうに使えます。"; }
   else if (syncErr){ sum = "⚠ 失敗"; msg = "前回は記録できませんでした（" + esc(syncErr) + "）。「今すぐ記録」で、もう一度ためせます。"; }
   else if (SY.pass && pending()){ sum = "⏳ 未記録の変更あり"; msg = "変更があります。少しすると自動で記録します。"; }
-  else { sum = "✅ " + ts; msg = `最後の記録・読み込み：${ts}` + (SY.pass ? "" : "<br>このスマホで変えた内容は、このスマホだけに残ります（みんなのメニューが更新されると、それに入れかわります）。"); }
+  else { sum = "✅ " + ts; msg = `最後の記録・読み込み：${ts}`; }
   $("syncSum").textContent = sum; $("syncMsg").innerHTML = msg;
-  $("syncEdit").classList.toggle("hidden", !SYNC_URL || !!SY.pass); $("syncEditor").classList.toggle("hidden", !SYNC_URL || !SY.pass);
+  $("syncNow").classList.toggle("hidden", !SYNC_URL);
 }
-$("syncPassBtn").onclick = async () => {
-  const p = $("syncPass").value.trim(); if (!p) return;
-  if (!navigator.onLine) { toast("📴 ネットがつながっているときに登録してください"); return; }
-  try { const res = await fetch(SYNC_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({pass: p, check: true})}); const j = await res.json();
-    if (!j.ok) { toast("⚠ 合言葉がちがいます"); return; }
-    SY.pass = p; $("syncPass").value = ""; saveSY(); await syncPull(); syncNow(true); toast("🔑 編集する人として登録しました");
-  } catch(e){ toast("⚠ 登録できませんでした"); }
-};
-$("syncOff").onclick = () => { if (!confirm("このスマホ（パソコン）の編集登録を外しますか？")) return; SY.pass = ""; saveSY(); drawSync(); };
 $("syncNow").onclick = () => syncNow(true);
 addEventListener("online", () => syncNow()); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); });
 drawSync(); if (SYNC_URL) syncNow();
