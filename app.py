@@ -2202,6 +2202,7 @@ def render_admin(data: dict, me: dict | None) -> None:
                 st.error("パスワードが違います。")
             return
         admin_share()
+        admin_offline_links()
         t1, t14, t12, t13, t10, t11, t2, t8, t9, t6, t7, t3, t4, t5 = st.tabs(
             ["📅 練習会", inquiry_tab_label(data), "🎾 対戦表", "💴 売上表", "🖼 投稿画像", "📄 チラシ", "📣 お知らせ", "📸 ギャラリー", "📍 場所", "📖 使い方",
              "🎯 テーマ", "✅ 出欠", "👥 メンバー", "📊 CSV"])
@@ -2439,6 +2440,25 @@ def admin_share() -> None:
                     "初心者・未経験の方も大歓迎🙌 パドル無料貸出🆓\n"
                     "#ピックルボール #pickleball #ピックルボール好きと繋がりたい #ピックルボール初心者 #pickleballjapan",
                     language=None, wrap_lines=True)
+
+
+OFFLINE_PAGES = [
+    ("⚡ かんたん対戦表（オフライン）", "https://fukuokasinwa-tech.github.io/pickleball-app/taisen/"),
+    ("🏓 練習メニュー（オフライン）", "https://fukuokasinwa-tech.github.io/pickleball-app/renshu/"),
+]
+
+
+def admin_offline_links() -> None:
+    """ネットがなくても使える対戦表・練習メニューのページへのリンク。"""
+    with st.container(border=True):
+        md("**📴 オフラインで使えるページ**")
+        cols = st.columns(len(OFFLINE_PAGES))
+        for col, (label, url) in zip(cols, OFFLINE_PAGES):
+            with col:
+                st.link_button(label, url, use_container_width=True)
+                st.code(url, language=None, wrap_lines=True)
+        st.caption("一度ネットのある所で開いておくと、コートなどネットがない所でも使えます。"
+                   "2つのページは上のボタンで行き来できます。")
 
 
 def admin_events(data: dict) -> None:
