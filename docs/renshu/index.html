@@ -228,9 +228,10 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div class="lvbtns" id="lvbtns"></div>
   </div>
   <div class="card">
-    <label>② やる練習を決める（チェックを外すとやりません。▲▼で順番、時間・中身の変更や追加もできます）</label>
+    <label>② やる練習を決める（チェックを外した練習はかくれます。▲▼で順番、時間・中身の変更や追加もできます）</label>
     <div id="picks"></div>
     <div class="total" id="total"></div>
+    <button class="btn hidden" id="offBtn" style="margin-top:8px;font-size:14px;padding:9px 4px"></button>
     <div class="ebtns"><button class="btn" id="addBtn">＋ 練習を追加</button><button class="btn" id="resetMenu">↺ 最初の内容に戻す</button></div>
     <button class="btn go copy" id="startBtn">▶ この練習で始める</button>
   </div>
@@ -315,24 +316,32 @@ function drawLevels(){
     `<button class="lvb${k === level ? " on" : ""}" data-k="${k}"><span class="i">${v.icon}</span>${v.name}<small>${v.desc}</small></button>`).join("");
   $("lvbtns").querySelectorAll("button").forEach(b => b.onclick = () => { level = b.dataset.k; drawLevels(); drawPicks(); save(); });
 }
+let showOff = false; // チェックを外した練習も表示するか
 function drawPicks(){
-  const M = menus[level];
-  $("picks").innerHTML = M.map((d, n) => `<div class="pick${d.on ? "" : " off"}">
+  const M = menus[level], vis = M.map((d, n) => n).filter(n => showOff || M[n].on), offN = M.length - M.filter(x => x.on).length;
+  let k = 0; const num = M.map(d => d.on ? ++k : 0);
+  $("picks").innerHTML = vis.map((n, v) => { const d = M[n]; return `<div class="pick${d.on ? "" : " off"}" data-n="${n}">
     <input type="checkbox" data-n="${n}"${d.on ? " checked" : ""}>
-    <div><div class="pt">${n + 1}. ${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div><div class="prow"><button class="mv" data-n="${n}" data-d="-1"${n === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${n === M.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div></div>
-    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div></div>`).join("")
-    || `<div class="note">練習がありません。下の「＋ 練習を追加」で作ってください。</div>`;
-  $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => { M[+c.dataset.n].on = c.checked; drawPicks(); save(); });
+    <div><div class="pt">${d.on ? num[n] + ". " : "（外した）"}${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div><div class="prow"><button class="mv" data-n="${n}" data-d="-1"${v === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${v === vis.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div></div>
+    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div></div>`; }).join("")
+    || `<div class="note">${M.length ? "表示する練習がありません。下の「外した練習を表示」で戻せます。" : "練習がありません。下の「＋ 練習を追加」で作ってください。"}</div>`;
+  $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => {
+    const d = M[+c.dataset.n]; d.on = c.checked; save(); drawPicks();
+    if (!d.on && !showOff) toast("🙈 かくしました");
+  });
   $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; d.min = Math.min(60, Math.max(1, d.min + (+b.dataset.d))); drawPicks(); save(); });
   $("picks").querySelectorAll(".editd").forEach(b => b.onclick = () => openEdit(+b.dataset.n));
   $("picks").querySelectorAll(".mv").forEach(b => b.onclick = () => {
-    const i = +b.dataset.n, j = i + (+b.dataset.d); if (j < 0 || j >= M.length) return;
-    [M[i], M[j]] = [M[j], M[i]]; save(); drawPicks();
-    const row = $("picks").children[j]; row.classList.add("moved"); setTimeout(() => row.classList.remove("moved"), 600);
+    // 見えている練習の1つ上（下）へ動かす。隠れている練習は飛ばす
+    const i = +b.dataset.n, p = vis.indexOf(i) + (+b.dataset.d); if (p < 0 || p >= vis.length) return;
+    const j = vis[p], d = M.splice(i, 1)[0]; M.splice(j, 0, d); save(); drawPicks();
+    const row = $("picks").querySelector(`.pick[data-n="${M.indexOf(d)}"]`); if (row){ row.classList.add("moved"); setTimeout(() => row.classList.remove("moved"), 600); }
   });
   const on = M.filter(x => x.on), sum = on.reduce((a, x) => a + x.min, 0);
   $("total").textContent = `${on.length}メニュー・合計 約${sum}分`;
   $("startBtn").disabled = !on.length;
+  const sb = $("offBtn"); sb.classList.toggle("hidden", !offN);
+  sb.textContent = showOff ? "🙈 外した練習をかくす" : `👁 外した練習を表示（${offN}つ）`;
 }
 // ---- 練習の追加・変更（スマホに保存。ネットなしでもOK） ----
 let editN = -1;
@@ -356,6 +365,7 @@ $("eDel").onclick = () => { if (!confirm("「" + menus[level][editN].t + "」を
 const move = dir => { const M = menus[level], j = editN + dir; if (j < 0 || j >= M.length) return; [M[editN], M[j]] = [M[j], M[editN]]; editN = j; save(); drawPicks(); toast(`↕ ${j + 1}番目にしました`); };
 $("eUp").onclick = () => move(-1); $("eDown").onclick = () => move(1);
 $("addBtn").onclick = () => openEdit(-1);
+$("offBtn").onclick = () => { showOff = !showOff; drawPicks(); };
 $("resetMenu").onclick = () => { if (!confirm(LEVELS[level].name + "の練習を、最初の内容に戻しますか？（追加・変更した分は消えます）")) return; menus[level] = baseMenu(level); save(); drawPicks(); toast("↺ 最初の内容に戻しました"); };
 
 $("startBtn").onclick = () => {
@@ -499,7 +509,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-11", VERSION_LABEL = "No.11";
+const VERSION = "renshu-2026-12-07-12", VERSION_LABEL = "No.12";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
