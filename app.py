@@ -31,9 +31,28 @@ from zoneinfo import ZoneInfo
 import gspread
 import streamlit as st
 
+import importlib
+
 import matchmaker
 import post_images
 import sales_report
+
+
+def _fresh(mod):
+    """アプリを更新したとき、サーバーに前の版の部品（matchmaker など）が残っていたら読み直す。"""
+    try:
+        mt = os.path.getmtime(mod.__file__)
+        if getattr(mod, "_loaded_mtime", None) != mt:
+            mod = importlib.reload(mod)
+            mod._loaded_mtime = mt
+    except Exception:
+        pass
+    return mod
+
+
+matchmaker = _fresh(matchmaker)
+post_images = _fresh(post_images)
+sales_report = _fresh(sales_report)
 
 JST = ZoneInfo("Asia/Tokyo")
 WEEKDAYS = ["月曜日", "火曜日", "水曜日", "木曜日", "金曜日", "土曜日", "日曜日"]
