@@ -229,6 +229,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div id="picks"></div>
     <div class="total" id="total"></div>
     <div class="ebtns"><button class="btn" id="addBtn">＋ 練習を追加</button><button class="btn" id="resetMenu">↺ 最初の内容に戻す</button></div>
+    <button class="btn" id="shareBtn" style="margin-top:8px;font-size:14px">📤 このメニューをほかのスマホに送る（LINEなど）</button>
     <button class="btn go copy" id="startBtn">▶ この練習で始める</button>
   </div>
 </div>
@@ -342,6 +343,44 @@ const move = dir => { const M = menus[level], j = editN + dir; if (j < 0 || j >=
 $("eUp").onclick = () => move(-1); $("eDown").onclick = () => move(1);
 $("addBtn").onclick = () => openEdit(-1);
 $("resetMenu").onclick = () => { if (!confirm(LEVELS[level].name + "の練習を、最初の内容に戻しますか？（追加・変更した分は消えます）")) return; menus[level] = baseMenu(level); save(); drawPicks(); toast("↺ 最初の内容に戻しました"); };
+
+// ---- ほかのスマホと共有：メニューをリンクに入れて送る（サーバーは使わない） ----
+const b64u = bytes => { let s = ""; bytes.forEach(c => s += String.fromCharCode(c)); return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); };
+const unb64u = str => { const s = atob(str.replace(/-/g, "+").replace(/_/g, "/")); return Uint8Array.from(s, c => c.charCodeAt(0)); };
+async function pipe(bytes, Stream){ return new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(Stream)).arrayBuffer()); }
+async function encodeMenus(){
+  const raw = new TextEncoder().encode(JSON.stringify(menus));
+  try { return "z" + b64u(await pipe(raw, new CompressionStream("deflate-raw"))); } catch(e){ return "j" + b64u(raw); }
+}
+async function decodeMenus(code){
+  let bytes = unb64u(code.slice(1));
+  if (code[0] === "z") bytes = await pipe(bytes, new DecompressionStream("deflate-raw"));
+  const m = JSON.parse(new TextDecoder().decode(bytes)), out = {};
+  const str = (x, n) => String(x == null ? "" : x).slice(0, n);
+  for (const k in LEVELS){
+    if (!Array.isArray(m[k])) { out[k] = menus[k]; continue; }
+    out[k] = m[k].slice(0, 30).filter(d => d && d.t).map(d => ({t: str(d.t, 30), goal: str(d.goal, 60),
+      p: (Array.isArray(d.p) ? d.p : []).slice(0, 12).map(x => str(x, 120)), min: Math.min(60, Math.max(1, Math.round(+d.min) || 8)), on: d.on !== false}));
+  }
+  return out;
+}
+$("shareBtn").onclick = async () => {
+  const url = location.origin + location.pathname + "#m=" + await encodeMenus();
+  const text = "YAME PICK の練習メニューです。リンクを開くと、このメニューが入ります。";
+  try { if (navigator.share) { await navigator.share({title: "YAME PICK 練習メニュー", text, url}); return; } } catch(e){ if (e.name === "AbortError") return; }
+  try { await navigator.clipboard.writeText(text + "\n" + url); toast("📋 リンクをコピーしました。LINEなどに貼って送ってください"); }
+  catch(e){ prompt("このリンクをコピーして送ってください", url); }
+};
+async function importFromLink(){
+  const h = location.hash; if (!h.startsWith("#m=")) return;
+  history.replaceState(null, "", location.pathname);
+  try {
+    const m = await decodeMenus(h.slice(3));
+    const info = Object.keys(LEVELS).map(k => `${LEVELS[k].name}：${m[k].length}つ`).join("、");
+    if (!confirm("送られてきた練習メニューを入れますか？\n（" + info + "）\n※いまこのスマホにあるメニューは置きかわります")) return;
+    menus = m; save(); drawPicks(); toast("📥 練習メニューを入れました");
+  } catch(e){ toast("⚠ リンクが読み取れませんでした"); }
+}
 
 $("startBtn").onclick = () => {
   if (run && run.items.some(x => x.done) && !confirm("いま進めている練習は消えて、最初から始めます。よろしいですか？")) return;
@@ -475,7 +514,7 @@ if (!menus || typeof menus !== "object") menus = {};
 for (const k in LEVELS) if (!Array.isArray(menus[k])) menus[k] = baseMenu(k);
 // 前の版で始めた練習の続き（番号で持っていた形）を、中身つきの形に直す
 if (run && LEVELS[run.level] && Array.isArray(run.items)) run.items = run.items.map(x => x.t ? x : {...LEVELS[run.level].drills[x.i], p: LEVELS[run.level].drills[x.i].p.map(toText), min: x.min, done: x.done});
-drawLevels(); drawPicks();
+drawLevels(); drawPicks(); importFromLink(); window.addEventListener("hashchange", importFromLink);
 if (run && LEVELS[run.level]) showRun(); else run = null;
 try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
   if (st && run) { extra = st.extra || 0; if (st.running && st.endAt > Date.now()) { tm = st; tick = setInterval(onTick, 250); } else timerReset(true); }
@@ -484,7 +523,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-3", VERSION_LABEL = "No.3";
+const VERSION = "renshu-2026-12-07-4", VERSION_LABEL = "No.4";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
