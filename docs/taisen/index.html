@@ -135,6 +135,7 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .arow { display:grid; grid-template-columns:96px 1fr; align-items:center; gap:8px; margin-top:8px; }
 .arow label { margin:0; font-size:14px; }
 .arow input[type=range] { width:100%; accent-color:var(--brand); }
+.resetall { margin-top:10px; background:#fff; color:#E60012; border-color:#E60012; box-shadow:3px 4px 0 #E60012; }
 .callnav { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .callnav .btn { font-size:17px; padding:10px; }
 .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
@@ -198,6 +199,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   <div class="note" id="info"></div>
   <div class="guide" id="guide"></div>
   <div class="btns"><button class="btn go" id="make">⚡ 対戦表を作る</button><button class="btn" id="again" disabled>🔀 組み直す</button></div>
+  <button class="btn copy resetall hidden" id="resetAll">🗑 リセット（対戦表を消して最初から）</button>
 </div>
 
 <div id="out" class="hidden">
@@ -227,7 +229,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   <div class="timer" id="timer">
     <div class="tleft"><div class="tlabel" id="tLabel">⏱ 試合時間</div><div class="ttime" id="tTime">10:00</div>
       <input id="tm" type="hidden" value="10"><input id="ts" type="hidden" value="0"></div>
-    <div class="tbtns"><button id="tStart" class="tgo">▶ スタート</button><button id="tReset">↺ 戻す</button></div>
+    <div class="tbtns"><button id="tStart" class="tgo">▶ スタート</button><button id="tReset">↺ リセット</button></div>
     <div class="tadj" id="tSet"><span>時間を変える</span><button data-adj="-60">−1分</button><button data-adj="60">＋1分</button><button data-adj="-15">−15秒</button><button data-adj="15">＋15秒</button></div>
   </div>
   <div id="callBody"></div>
@@ -487,7 +489,7 @@ function render(){
   $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered ? [numberGuide().replace(/<[^>]+>/g, "").replace(" の番号を配ってください。", "")] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
     rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`), (sp => sp.singles.map(x => `コート${x.court}：${x.pair.join("番 vs ")}番（シングル練習 or 休憩）`).concat(sp.free.map(c => `コート${c}：空き`),
       sp.rest.length === 2 ? [`休憩 または シングル練習：${sp.rest.join("番 vs ")}番`] : sp.rest.length ? [`休み：${sp.rest.join("・")}番`] : []))(spare(rd)), rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
-  $("guide2").innerHTML = "🎫 " + numberGuide();
+  $("guide2").innerHTML = "🎫 " + numberGuide(); $("resetAll").classList.remove("hidden");
   document.querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i));
   const left = plan.filter(rd => !rd.done).length;
   $("progress").textContent = left ? `${plan.length - left} / ${plan.length} 試合終了（次は第${plan.findIndex(rd => !rd.done) + 1}試合）` : `🎉 全${plan.length}試合 終了！`;
@@ -557,6 +559,13 @@ $("lok").onclick = () => {
   last.away = new Set(pending); last.plan = keep.concat(rest);  // 組み直した試合はまだ「終了」ではない
   $("leave").classList.add("hidden"); render();
   if (callOpen) { cur = from; showCall(); }
+};
+$("resetAll").onclick = () => {
+  if (!confirm("対戦表と「どこまで終わったか」をすべて消して、最初からやり直します。よろしいですか？")) return;
+  last = null; try { localStorage.removeItem("yp_taisen"); } catch(e){}
+  if (typeof timerReset === "function") timerReset();
+  $("out").classList.add("hidden"); $("resetAll").classList.add("hidden"); $("again").disabled = true; $("mini").classList.add("hidden");
+  scrollTo({top: 0, behavior: "smooth"}); toast("🗑 リセットしました");
 };
 $("make").onclick = make; $("again").onclick = make;
 $("copy").onclick = async () => {
@@ -690,7 +699,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-18", VERSION_LABEL = "12/7版 No.18";
+const VERSION = "2026-12-07-19", VERSION_LABEL = "12/7版 No.19";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
