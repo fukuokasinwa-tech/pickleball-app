@@ -20,6 +20,8 @@ button:active { transform:scale(.93); filter:brightness(.85); }
 .pop { animation:pop .25s ease-out; }
 body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
   font-weight:700; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); }
+/* パソコンなど広い画面では、スマホくらいの幅にして真ん中に表示 */
+@media (min-width:640px){ html { background:#DCDCD5; } body { max-width:560px; margin:0 auto; min-height:100vh; box-shadow:0 0 24px rgba(0,0,0,.12); } }
 header { background:var(--ink); color:#fff; border-radius:0 0 22px 22px; margin:0 -14px 14px; padding:12px 16px 12px; }
 header small { color:var(--brand); letter-spacing:.14em; font-size:12px; font-weight:900; }
 header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand); }
@@ -610,7 +612,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-21", VERSION_LABEL = "No.21";
+const VERSION = "renshu-2026-12-07-22", VERSION_LABEL = "No.22";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
