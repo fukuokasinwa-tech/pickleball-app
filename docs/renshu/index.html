@@ -186,6 +186,10 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 .eppl { display:flex; gap:12px; flex-wrap:wrap; font-weight:900; } .eppl label { display:flex; align-items:center; gap:4px; margin:0; font-size:15px; } .eppl input { width:20px; height:20px; accent-color:var(--brand); }
 .pplnote { font-size:12.5px; color:#555; font-weight:700; margin-top:6px; }
 .half { display:inline-block; background:var(--ink); color:var(--brand); border-radius:999px; padding:0 7px; margin:0 3px; font-size:.85em; font-weight:900; line-height:1.5; }
+.sumbar { position:fixed; left:0; right:0; bottom:0; z-index:30; background:var(--ink); color:#fff; display:flex; align-items:center; justify-content:center; gap:10px; padding:9px 12px calc(9px + env(safe-area-inset-bottom)); font-size:14px; box-shadow:0 -3px 10px rgba(0,0,0,.2); }
+.sumbar b { color:var(--brand); } .sumbar button { background:var(--brand); color:var(--ink); border:none; border-radius:999px; padding:7px 14px; font-weight:900; font-size:14px; font-family:inherit; white-space:nowrap; }
+body { padding-bottom:80px !important; }
+@media (min-width:640px){ .sumbar { max-width:560px; margin:0 auto; border-radius:14px 14px 0 0; } }
 .cathead { font-size:15px; font-weight:900; margin:14px 0 2px; padding:4px 10px; background:var(--ink); color:var(--brand); border-radius:8px; display:inline-block; }
 #picks .cathead:first-child, #list .cathead:first-child { margin-top:2px; } #list .cathead { margin:6px 0 8px; }
 .ebox select { width:100%; border:2px solid var(--ink); border-radius:10px; padding:9px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; }
@@ -217,6 +221,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 <nav class="tabs"><a href="../taisen/" class="">⚡ 対戦表</a><a href="../renshu/" class="on">🏓 練習メニュー</a></nav>
 <div id="newVer" class="newver hidden">🆕 新しい版があります <button id="newVerBtn">今すぐ更新する</button></div>
 <div id="toast" class="toast hidden"></div>
+<div id="sumbar" class="sumbar hidden"><span id="sumText"></span><button id="sumGo" class="hidden">▶ 始める</button></div>
 <div id="alarm" class="alarm hidden">
   <div class="abox">
     <div class="aicon">⏰</div>
@@ -443,6 +448,7 @@ function drawPicks(){
   });
   const on = M.filter(use), sum = on.reduce((a, x) => a + x.min, 0);
   $("total").textContent = `${on.length}メニュー・合計 約${sum}分`;
+  drawSum();
   $("startBtn").disabled = !on.length;
   const sb = $("offBtn"); sb.classList.toggle("hidden", !offN);
   sb.textContent = showOff ? "🙈 外した練習をかくす" : `👁 外した練習・${people}人でできない練習を表示（${offN}つ）`;
@@ -483,9 +489,24 @@ $("startBtn").onclick = () => {
   run = {level, people, logId: id, items: menus[level].filter(x => x.on && fits(x)).map(x => ({t: x.t, cat: catOf(x), ppl: pplOf(x), goal: x.goal, p: x.p.slice(), min: x.min, done: false}))};
   save(); showRun(); timerReset(); window.scrollTo({top: 0});
 };
-$("editBtn").onclick = () => { $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawLevels(); drawPicks(); window.scrollTo({top: 0}); };
+$("editBtn").onclick = () => { $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawLevels(); drawPicks(); drawSum(); window.scrollTo({top: 0}); };
 
 const curIdx = () => { const i = run.items.findIndex(x => !x.done); return i < 0 ? run.items.length - 1 : i; };
+// 合計時間：練習を選ぶ画面では「全部で何分」、練習中は「あと何分」
+function drawSum(){
+  const bar = $("sumbar"), setup = !$("setup").classList.contains("hidden");
+  if (setup){
+    const on = menus[level].filter(x => x.on && fits(x)), sum = on.reduce((a, x) => a + x.min, 0);
+    $("sumText").innerHTML = `👥${people}人・${LEVELS[level].name}：<b>${on.length}メニュー・合計 約${sum}分</b>`;
+    $("sumGo").classList.toggle("hidden", !on.length);
+  } else if (run){
+    const sum = run.items.reduce((a, x) => a + x.min, 0), left = run.items.filter(x => !x.done).reduce((a, x) => a + x.min, 0);
+    $("sumText").innerHTML = left ? `合計 約${sum}分・<b>のこり 約${left}分</b>（${run.items.filter(x => !x.done).length}メニュー）` : `🎉 全部終了（合計 約${sum}分）`;
+    $("sumGo").classList.add("hidden");
+  }
+  bar.classList.toggle("hidden", !setup && !run);
+}
+$("sumGo").onclick = () => $("startBtn").click();
 function showRun(){
   $("setup").classList.add("hidden"); $("run").classList.remove("hidden");
   const L = LEVELS[run.level], t = $("timer"), ci = curIdx(), left = run.items.filter(x => !x.done).length;
@@ -498,6 +519,7 @@ function showRun(){
   const box = $("dr" + ci); if (box) box.after(t);
   $("progress").textContent = left ? `${run.items.length - left} / ${run.items.length} 終了（いまは「${run.items[ci].t}」）` : `🎉 全部の練習が終わりました！おつかれさまでした`;
   t.classList.toggle("hidden", !left);
+  drawSum();
 }
 function toggleDone(n){
   const it = run.items[n]; it.done = !it.done; save();
@@ -624,7 +646,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-24", VERSION_LABEL = "No.24";
+const VERSION = "renshu-2026-12-07-25", VERSION_LABEL = "No.25";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
