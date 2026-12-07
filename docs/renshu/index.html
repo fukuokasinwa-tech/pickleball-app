@@ -263,10 +263,10 @@ body { padding-bottom:80px !important; }
     <div class="lvbtns" id="lvbtns"></div>
   </div>
   <div class="card">
-    <label>③ やる練習を決める（人数でできない練習は出ません。はじめは全部チェックが入っています。やらない練習はチェックを外してください。▲▼で順番、時間・中身の変更や追加もできます）</label>
+    <label>③ やる練習を決める（人数でできない練習は出ません。はじめは全部チェックが入っています。やらない練習はチェックを外すと自動でかくれます。▲▼で順番、時間・中身の変更や追加もできます）</label>
     <div id="picks"></div>
     <div class="total" id="total"></div>
-    <button class="btn" id="allOn" style="margin-top:8px;font-size:14px;padding:9px 4px">☑ 全部チェックに戻す</button>
+    <div class="ebtns"><button class="btn hidden" id="offBtn"></button><button class="btn" id="allOn">☑ 全部チェックに戻す</button></div>
     <div class="ebtns"><button class="btn" id="addBtn">＋ 練習を追加</button><button class="btn" id="resetMenu">↺ 最初の内容に戻す</button></div>
     <button class="btn go copy" id="startBtn">▶ この練習で始める</button>
   </div>
@@ -469,7 +469,7 @@ function drawLog(){
   el.innerHTML = log.slice(-15).reverse().map(r => `<tr><td>${esc(r.date)}</td><td>👥 ${r.people}人</td><td>${LEVELS[r.level] ? LEVELS[r.level].icon + LEVELS[r.level].name : ""}</td><td>${r.done}/${r.n}終了</td></tr>`).join("");
 } // チェックを外した練習も表示するか
 function drawPicks(){
-  const M = menus[level], use = d => d.on && fits(d), vis = M.map((d, n) => n).filter(n => fits(M[n]));
+  const M = menus[level], use = d => d.on && fits(d), vis = M.map((d, n) => n).filter(n => fits(M[n]) && (M[n].on || showOff)), offN = M.filter(d => fits(d) && !d.on).length;
   let k = 0; const num = M.map(d => use(d) ? ++k : 0);
   $("picks").innerHTML = vis.map((n, v) => { const d = M[n], c = catOf(d), head = (v === 0 || catOf(M[vis[v - 1]]) !== c) ? catHead(c) : ""; return `${head}<div class="pick${use(d) ? "" : " off"}" data-n="${n}">
     <input type="checkbox" data-n="${n}"${d.on && fits(d) ? " checked" : ""}${fits(d) ? "" : " disabled"}>
@@ -478,6 +478,7 @@ function drawPicks(){
     || `<div class="note">練習がありません。下の「＋ 練習を追加」で作ってください。</div>`;
   $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => {
     const d = M[+c.dataset.n]; d.on = c.checked; save(); drawPicks();
+    if (!d.on && !showOff) toast("🙈 「" + d.t + "」を外しました");
   });
   $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; const st = catOf(d) === "game" ? 5 : 1, dir = +b.dataset.d; d.min = Math.min(90, Math.max(st, st === 5 ? (dir > 0 ? Math.floor(d.min / 5) * 5 + 5 : Math.ceil(d.min / 5) * 5 - 5) : d.min + dir)); drawPicks(); save(); });
   $("picks").querySelectorAll(".editd").forEach(b => b.onclick = () => openEdit(+b.dataset.n));
@@ -491,6 +492,8 @@ function drawPicks(){
   $("total").textContent = `${on.length}メニュー・合計 約${sum}分`;
   drawSum();
   $("startBtn").disabled = !on.length;
+  const ob = $("offBtn"); ob.classList.toggle("hidden", !offN);
+  ob.textContent = showOff ? "🙈 外した練習をかくす" : `👁 外した練習を表示（${offN}）`;
 }
 // ---- 練習の追加・変更（スマホに保存。ネットなしでもOK） ----
 let editN = -1;
@@ -518,6 +521,7 @@ $("eDel").onclick = () => { if (!confirm("「" + menus[level][editN].t + "」を
 const move = dir => { const M = menus[level], j = editN + dir; if (j < 0 || j >= M.length) return; [M[editN], M[j]] = [M[j], M[editN]]; editN = j; save(); drawPicks(); toast(`↕ ${j + 1}番目にしました`); };
 $("eUp").onclick = () => move(-1); $("eDown").onclick = () => move(1);
 $("addBtn").onclick = () => openEdit(-1);
+$("offBtn").onclick = () => { showOff = !showOff; drawPicks(); };
 $("allOn").onclick = () => { menus[level].forEach(d => d.on = true); save(); drawPicks(); toast("☑ 全部チェックしました"); };
 $("resetMenu").onclick = () => { if (!confirm(LEVELS[level].name + "の練習を、最初の内容に戻しますか？（追加・変更した分は消えます）")) return; menus[level] = baseMenu(level); save(); drawPicks(); toast("↺ 最初の内容に戻しました"); };
 
@@ -687,7 +691,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-33", VERSION_LABEL = "No.33";
+const VERSION = "renshu-2026-12-07-34", VERSION_LABEL = "No.34";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
