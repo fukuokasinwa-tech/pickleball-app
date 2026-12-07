@@ -32,8 +32,11 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .btn:disabled { opacity:.4; }
 .round { background:#fff; border:2.5px solid var(--ink); border-radius:16px; margin-bottom:12px; overflow:hidden; }
 .round h3 { margin:0; background:var(--ink); color:var(--brand); font-size:15px; padding:6px 12px; }
-.court { display:grid; grid-template-columns:58px 1fr auto 1fr; gap:6px; align-items:center; padding:8px 10px; border-bottom:1.5px dashed #ddd; font-size:15px; }
-.court .c { background:var(--y); border:2px solid var(--ink); border-radius:8px; text-align:center; font-size:12px; padding:2px 0; }
+.court { display:grid; grid-template-columns:64px 1fr auto 1fr; gap:4px 8px; align-items:center; padding:8px 10px; border-bottom:1.5px dashed #ddd; font-size:18px; }
+.court > span:nth-child(2) { text-align:right; } .court > span { white-space:nowrap; }
+.court .tags { grid-column:2 / -1; display:flex; justify-content:center; gap:4px; flex-wrap:wrap; margin-top:-2px; }
+.court .tags .tag { margin:0; }
+.court .c { background:var(--y); border:2px solid var(--ink); border-radius:8px; text-align:center; font-size:12px; padding:2px 0; white-space:nowrap; }
 .court .vs { color:#E60012; font-weight:900; }
 .rest { padding:6px 10px 8px; font-size:13px; color:#555; } .rest b { color:var(--ink); }
 .stats { font-size:14px; line-height:1.8; }
@@ -69,18 +72,19 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .donetag { font-size:15px; background:#888; color:#fff; border-radius:999px; padding:3px 10px; margin-left:8px; vertical-align:6px; }
 .callhead button { white-space:nowrap; flex-shrink:0; background:#333; color:#fff; border:none; border-radius:999px; padding:8px 14px; font-size:15px; font-weight:900; font-family:inherit; }
 #callBody { flex:1; overflow:auto; padding-top:10px; }
-.ccourt { background:#fff; color:var(--ink); border-radius:18px; padding:10px 12px 12px; margin-bottom:12px; }
+.ccourt { background:#fff; color:var(--ink); border-radius:18px; padding:8px 12px 8px; margin-bottom:8px; }
+.ccourt .tag { font-size:12px; }
 .ccourt .cn { display:inline-block; background:var(--y); border:2px solid var(--ink); border-radius:10px; padding:2px 10px; font-size:18px; font-weight:900; }
 .cteams { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; text-align:center; margin-top:6px; }
-.cteams .t { font-size:44px; font-weight:900; letter-spacing:.02em; line-height:1.1; }
+.cteams .t { font-size:38px; white-space:nowrap; font-weight:900; letter-spacing:.02em; line-height:1.1; }
 .cteams .vs { color:#E60012; font-size:22px; font-weight:900; padding:0 6px; }
-.crest { background:#333; border-radius:18px; padding:10px 14px; font-size:18px; }
-.crest .t { font-size:36px; font-weight:900; color:#fff; }
+.crest { background:#333; border-radius:18px; padding:8px 14px; font-size:16px; }
+.crest .t { font-size:32px; font-weight:900; color:#fff; }
 .crest .m, #call .t .m { color:#64B5F6; } .crest .w { color:#F48FB1; }
 .ccourt .m { color:#1565C0; } .ccourt .w { color:#D81B60; }
 .away { color:#E60012 !important; }
 .crest.away { background:#4a1f1f; font-size:16px; margin-top:10px; color:#fff !important; }
-.leavebtn { background:#333; color:#fff; border:2px solid #555; border-radius:999px; padding:10px; font-size:15px; font-weight:900; font-family:inherit; margin:8px 0 10px; }
+.leavebtn { background:#333; color:#fff; border:2px solid #555; border-radius:999px; padding:7px; font-size:15px; font-weight:900; font-family:inherit; margin:8px 0 10px; }
 #leave { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:14px; }
 .lbox { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:14px; width:100%; max-width:420px; max-height:92vh; overflow:auto; }
 .lhead { font-size:19px; font-weight:900; }
@@ -95,7 +99,7 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .round.done .donebtn { background:#fff; }
 .progress { font-weight:900; text-align:center; margin:0 0 10px; font-size:16px; }
 .progress:empty { display:none; }
-.calldone { margin:6px 0 0; font-size:18px; padding:14px; }
+.calldone { margin:6px 0 0; font-size:17px; padding:10px; }
 #call.done #callBody { filter:grayscale(1); opacity:.5; }
 #call.done .calldone { background:#fff; }
 .tag.sg { background:#0a8a3a; }
@@ -106,7 +110,7 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .rest.single { background:#FFF6D6; color:var(--ink); }
 .svs { color:#FF6B6B; font-size:22px; }
 .callnav { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
-.callnav .btn { font-size:18px; }
+.callnav .btn { font-size:17px; padding:10px; }
 .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
 .mode { border:2.5px solid var(--ink); border-radius:14px; padding:8px 6px; background:#fff; font-family:inherit; font-weight:900; font-size:15px; color:var(--ink); line-height:1.3; }
 .mode small { display:block; font-size:11px; color:#666; font-weight:700; }
@@ -114,7 +118,7 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .mode.on small { color:#ddd; }
 .row.two { grid-template-columns:1fr 1fr; margin-top:10px; }
 .m { color:#1565C0; } .w { color:#D81B60; }
-.tag { font-size:11px; border-radius:6px; padding:1px 5px; margin-left:4px; color:#fff; vertical-align:2px; }
+.tag { font-size:11px; border-radius:6px; padding:2px 7px; margin-left:4px; color:#fff; vertical-align:2px; white-space:nowrap; display:inline-block; line-height:1.4; }
 .tag.mx { background:#8E24AA; } .tag.mm { background:#1565C0; } .tag.ww { background:#D81B60; } .tag.mw { background:#777; }
 .copy { width:100%; margin-top:8px; }
 footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
@@ -163,7 +167,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 
 <div id="out" class="hidden">
   <div class="card guidecard"><div id="guide2"></div>
-  <button class="btn go copy" id="callBtn">📣 呼び出し画面（1試合ずつ大きく表示）</button>
+  <button class="btn go copy" id="callBtn">📣 呼び出し画面</button>
   <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button></div>
   <div id="progress" class="progress"></div>
   <div id="plan"></div>
@@ -384,8 +388,8 @@ function render(){
   const {players, plan, gender} = last;
   assignSpare(plan);
   $("plan").innerHTML = plan.map((rd,i) => `<div class="round${rd.done ? " done" : ""}" id="rd${i}"><h3>第${i+1}試合${rd.done ? "（終了）" : ""}<button class="donebtn" data-i="${i}">${rd.done ? "↩ 戻す" : "✅ 終了"}</button></h3>` +
-    rd.courts.map((m,c) => `<div class="court"><span class="c">コート${c+1}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}${kindTag(m, gender)}</span></div>`).join("") +
-    (sp => sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}<span class="tag sg">シングル練習 or 休憩</span></span></div>`).join("") +
+    rd.courts.map((m,c) => `<div class="court"><span class="c">コート${c+1}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender))}</div>`).join("") +
+    (sp => sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}</span><div class="tags"><span class="tag sg">シングル練習 or 休憩</span></div></div>`).join("") +
       sp.free.map(c => `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`).join("") +
       (sp.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
         : sp.rest.length ? `<div class="rest">休み：<b>${sp.rest.map(nm).join("、")}</b></div>` : ""))(spare(rd)) +
@@ -495,7 +499,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-12", VERSION_LABEL = "12/7版 No.12";
+const VERSION = "2026-12-07-13", VERSION_LABEL = "12/7版 No.13";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
