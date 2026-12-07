@@ -698,7 +698,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-38", VERSION_LABEL = "No.38";
+const VERSION = "renshu-2026-12-07-39", VERSION_LABEL = "No.39";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
@@ -720,7 +720,7 @@ if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catc
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../taisen/sw.js", {scope: "../taisen/"}).catch(()=>{});
 // ---- スプレッドシートに記録・読み込み（ネットがあるときだけ。なくてもふつうに動く） ----
 // 窓口（Google Apps Script）のURL。設定するまでは記録しない
-const SYNC_URL = window.TEST_SYNC_URL || "";
+const SYNC_URL = window.TEST_SYNC_URL || "https://script.google.com/macros/s/AKfycbzKqJqBaYkFbJiZvWi72Lyfwow7tkd_Je0dch_VpnJKqkAgtMDuVAr4GHtjCq0wrOiDGA/exec";
 let SY = {pulled: {}, snap: {}, savedNames: [], savedSnap: "", pass: "", last: 0};
 try { Object.assign(SY, JSON.parse(localStorage.getItem("yp_sync") || "{}")); } catch(e){}
 SY.pass = "open"; // 合言葉なし：どの端末からでも記録できる
