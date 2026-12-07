@@ -27,6 +27,7 @@ def rotation(players: list[str], rounds: int, courts: int = 2, seed: int = 0) ->
     games = Counter({p: 0 for p in players})
     rested = Counter({p: 0 for p in players})      # 休んだ回数
     rest_streak = Counter({p: 0 for p in players})  # 続けて休んだ回数
+    play_streak = Counter({p: 0 for p in players})  # 続けて出た回数（長い人から休んでもらう）
     partner: Counter = Counter()
     opponent: Counter = Counter()
     plan = []
@@ -34,8 +35,9 @@ def rotation(players: list[str], rounds: int, courts: int = 2, seed: int = 0) ->
         k = min(courts, len(players) // 4)
         if k == 0:
             break
-        # 試合数が少ない人 → 続けて休んでいる人 を優先して出場させる
-        order = sorted(players, key=lambda p: (games[p], -rest_streak[p], -rested[p], rng.random()))
+        # 試合数が少ない人 → 続けて休んでいる人 → 続けて出ていない人 を優先して出場させる
+        # （休みは全員に順番に回り、同じ人が続けて休んだり、ずっと出続けたりしにくい）
+        order = sorted(players, key=lambda p: (games[p], -rest_streak[p], play_streak[p], -rested[p], rng.random()))
         playing, resting = order[:4 * k], order[4 * k:]
 
         best, best_score = None, None
@@ -71,9 +73,11 @@ def rotation(players: list[str], rounds: int, courts: int = 2, seed: int = 0) ->
             for p in (a, b, c_, d):
                 games[p] += 1
                 rest_streak[p] = 0
+                play_streak[p] += 1
         for p in resting:
             rested[p] += 1
             rest_streak[p] += 1
+            play_streak[p] = 0
         plan.append({"courts": best, "rest": sorted(resting, key=players.index)})
     return plan
 
@@ -175,3 +179,21 @@ def default_rounds(n_players: int, courts: int = 2) -> int:
         return 0
     return max(6, min(12, round(6 * n_players / on_court)))
 
+
+
+def fair_rounds(n_players: int, courts: int = 2) -> int:
+    """全員の試合数と休みの数がぴったり同じになる試合数のうち、ちょうどよいもの。
+    1試合あたりの休みの人数 r なら、n / gcd(n, r) 試合ごとに全員の休みがそろう。"""
+    from math import gcd
+    if n_players < 4:
+        return 0
+    k = min(courts, n_players // 4)
+    r = n_players - 4 * k
+    target = default_rounds(n_players, courts)
+    if r == 0:
+        return target
+    base = n_players // gcd(n_players, r)
+    if base > 16:  # そろえるのに試合数が多すぎるときは、いつもの数にする（差は1回まで）
+        return target
+    m = max(1, round(target / base))
+    return base * m

@@ -2832,7 +2832,49 @@ def match_html(plan: list[dict], pairs: list[list[str]]) -> str:
     return "".join(out)
 
 
+def quick_matches() -> None:
+    """人数とコート数だけで、ランダムのローテーション対戦表を作る（その場ですぐ使う用）。"""
+    with st.expander("⚡ かんたん対戦表（その日の人数とコート数だけで作る）", key="qm_box"):
+        st.caption("人数とコート数を入れると、毎試合ペアが変わるダブルスの対戦表をランダムで作ります。"
+                   "コートに入りきらない人は「休み」になり、休みは全員に同じ回数ずつ、続けて休まないように回ります。")
+        c1, c2, c3 = st.columns(3)
+        n = int(c1.number_input("人数", min_value=4, max_value=40, value=10, step=1, key="qm_n"))
+        courts = int(c2.number_input("コート数", min_value=1, max_value=6, value=3, step=1, key="qm_courts"))
+        fair = matchmaker.fair_rounds(n, courts)
+        rounds = int(c3.number_input("試合数", min_value=1, max_value=40, value=fair, step=1, key=f"qm_rounds_{n}_{courts}",
+                                     help="最初に入っている数にすると、全員の休みの回数がぴったり同じになります"))
+        k = min(courts, n // 4)
+        rest = n - 4 * k
+        if courts > k:
+            st.caption(f"※ {n}人だと同時に使えるのは {k}コートまでです。")
+        st.caption(f"1試合あたり：{k}コートで {4 * k}人が試合、{rest}人が休み")
+        names_text = st.text_area("名前（任意・1行に1人）", key="qm_names", height=90,
+                                  placeholder="空欄なら「1番・2番…」で作ります。名前を入れると、その名前で作ります。")
+        b1, b2 = st.columns(2)
+        make = b1.button("⚡ 対戦表を作る", type="primary", width="stretch", key="qm_make")
+        again = b2.button("🔀 組み直す", width="stretch", key="qm_again", disabled="qm_plan" not in st.session_state)
+        if make or again:
+            names = [x.strip() for x in names_text.splitlines() if x.strip()][:n]
+            names = list(dict.fromkeys(names))
+            names += [f"{i}番" for i in range(1, n + 1) if f"{i}番" not in names][:n - len(names)]
+            seed = int(time.time() * 1000) % 1_000_000
+            st.session_state["qm_plan"] = {"names": names, "plan": matchmaker.rotation(names, rounds, courts, seed)}
+            st.rerun()
+        res = st.session_state.get("qm_plan")
+        if not res:
+            return
+        names, plan = res["names"], res["plan"]
+        md(match_html(plan, []))
+        stats = matchmaker.summary(names, plan)
+        rests = {s["rest"] for s in stats.values()}
+        md("**📊 一人ずつの試合数・休み**" + ("　✅ 全員の休みが同じ回数です" if len(rests) == 1 else "　（休みの差は1回まで）"))
+        md("<br>".join(f"{esc(p)}：{s['games']}試合・休み{s['rest']}回" for p, s in stats.items()))
+        md("**LINE に貼る文章**（右上の📋でコピー）")
+        st.code(matchmaker.plan_text("かんたん", plan), language=None, wrap_lines=True)
+
+
 def admin_matches(data: dict) -> None:
+    quick_matches()
     st.caption("練習会に「参加する」を押した人と当日参加の人で、ダブルスの組み合わせと対戦表を作ります。")
     if not data["events"]:
         st.info("練習会がありません。「📅 練習会」で作成してください。")
