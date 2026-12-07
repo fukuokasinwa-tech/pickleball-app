@@ -125,6 +125,13 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .abox .btn { width:100%; margin-top:8px; font-size:18px; }
 .mini { position:sticky; top:6px; z-index:20; margin:0 auto 10px; width:max-content; background:var(--ink); color:#fff; border-radius:999px; padding:6px 14px; font-weight:900; font-size:16px; font-variant-numeric:tabular-nums; }
 .mini.warn { color:#FFD600; } .mini.over { background:#E60012; }
+.aselect { width:100%; border:2px solid var(--ink); border-radius:12px; padding:9px 8px; font-size:16px; font-family:inherit; font-weight:900; background:#fff; color:var(--ink); }
+.aset { border:2px solid var(--ink); border-radius:14px; padding:8px 12px; margin-top:10px; background:#FFF8EC; }
+.aset summary { font-weight:900; font-size:15px; cursor:pointer; }
+.aset summary span { font-size:12px; color:#666; font-weight:700; }
+.arow { display:grid; grid-template-columns:96px 1fr; align-items:center; gap:8px; margin-top:8px; }
+.arow label { margin:0; font-size:14px; }
+.arow input[type=range] { width:100%; accent-color:var(--brand); }
 .callnav { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .callnav .btn { font-size:17px; padding:10px; }
 .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
@@ -175,9 +182,22 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div><label for="r">試合数</label><div class="num"><button data-t="r" data-d="-1">−</button><input id="r" type="number" inputmode="numeric" value="10" min="1" max="40"><button data-t="r" data-d="1">＋</button></div></div>
   </div>
   <div class="row two" style="margin-top:10px">
-    <div><label for="tm">⏱ 1試合の時間（分）</label><div class="num"><button data-t="tm" data-d="-1">−</button><input id="tm" type="number" inputmode="numeric" value="10" min="1" max="60"><button data-t="tm" data-d="1">＋</button></div></div>
-    <div class="note" style="align-self:end;margin:0 0 4px">呼び出し画面のタイマーで使います。残り1分と0分でアラームが鳴ります。</div>
+    <div><label for="tm">⏱ 1試合の時間（分）</label><div class="num"><button data-t="tm" data-d="-1">−</button><input id="tm" type="number" inputmode="numeric" value="10" min="0" max="90"><button data-t="tm" data-d="1">＋</button></div></div>
+    <div><label for="ts">（秒）</label><select id="ts" class="aselect"><option value="0">0秒</option><option value="15">15秒</option><option value="30">30秒</option><option value="45">45秒</option></select></div>
   </div>
+  <details class="aset" id="aset">
+    <summary>🔔 アラームの設定 <span id="aSum"></span></summary>
+    <div class="arow"><label for="aWarn">予告アラーム</label>
+      <select id="aWarn" class="aselect"><option value="0">鳴らさない</option><option value="30">残り30秒</option><option value="60" selected>残り1分</option><option value="120">残り2分</option><option value="180">残り3分</option><option value="300">残り5分</option></select></div>
+    <div class="arow"><label for="aType">音の種類</label>
+      <select id="aType" class="aselect"><option value="beep">ピピピ</option><option value="bell">ベル</option><option value="chime">キンコン</option><option value="buzzer">ブザー</option><option value="whistle">ホイッスル</option></select></div>
+    <div class="arow"><label for="aVol">音の大きさ <b id="aVolL">8</b></label>
+      <input id="aVol" type="range" min="1" max="10" value="8"></div>
+    <div class="arow"><label for="aLen">鳴らす長さ</label>
+      <select id="aLen" class="aselect"><option value="10">10秒</option><option value="30">30秒</option><option value="60" selected>1分</option><option value="0">止めるまで</option></select></div>
+    <div class="btns" style="margin-top:6px"><button class="btn" id="aTryW">🔊 予告の音</button><button class="btn" id="aTryE">🔊 終了の音</button></div>
+    <div class="note">スマホの音量も上げてください。iPhoneはマナーモードを切ってください。</div>
+  </details>
   <label style="margin-top:12px">レベル分け</label>
   <div class="modes lmodes">
     <button class="lmode on" data-l="off">🙂 気にしない<small>レベルは見ない</small></button>
@@ -544,7 +564,7 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, lmode, levels, tm: $("tm").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, lmode, levels, tm: $("tm").value, ts: $("ts").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 setFair();
 try {
@@ -554,27 +574,46 @@ try {
     const btn = document.querySelector(`.mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
     if (u.levels) levels = u.levels;
     const lb = document.querySelector(`.lmode[data-l="${u.lmode || "off"}"]`); if (lb) lb.click();
-    if (u.r) $("r").value = u.r; if (u.tm) $("tm").value = u.tm; info();
+    if (u.r) $("r").value = u.r; if (u.tm) $("tm").value = u.tm; if (u.ts) $("ts").value = u.ts; info();
     delete sv.ui; last = {...sv, away: new Set(sv.away || [])}; render();
   }
 } catch(e){}
 // ---- タイマーとアラーム ----
 // 画面を開いている間だけ動く（画面を消したり別のアプリにすると音は鳴らない）。動いている間は画面が暗くならないようにする。
 let tm = {running: false, endAt: 0, left: 0, warned: false, rang: false}, tick = null, ac = null, wake = null, ringT = null;
-const fullSec = () => Math.max(1, +$("tm").value || 10) * 60;
+const fullSec = () => Math.max(5, (+$("tm").value || 0) * 60 + (+$("ts").value || 0));
 const fmt = sec => { const a = Math.abs(Math.round(sec)); return (sec < 0 ? "-" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0"); };
-function beep(freq, ms, when){
-  if (!ac) return; const t = ac.currentTime + (when || 0);
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = freq;
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.01); g.gain.setValueAtTime(0.6, t + ms/1000 - 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + ms/1000);
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms/1000 + 0.02);
+// 音の設定（スマホに保存）
+const AS = {warn: 60, type: "beep", vol: 8, len: 60};
+try { Object.assign(AS, JSON.parse(localStorage.getItem("yp_alarm") || "{}")); } catch(e){}
+function audio(){ if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } if (ac && ac.state === "suspended") ac.resume(); }
+// 1つの音：周波数・開始・長さ・波の形・減衰（ベルのように消えていく音なら true）
+function tone(freq, when, dur, wave, decay, vib){
+  if (!ac) return; const t = ac.currentTime + when, peak = 0.75 * AS.vol / 10;
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = wave; o.frequency.value = freq;
+  if (vib){ const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 14; lg.gain.value = 120; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
+  if (decay) g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  else { g.gain.setValueAtTime(peak, t + dur - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
 }
-function warnSound(){ beep(1400, 180, 0); beep(1400, 180, 0.3); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
-function ring(){ // ピピピッ、ピピピッ…を「音を止める」まで（最大1分）
-  let n = 0; clearInterval(ringT);
-  const once = () => { for (let i = 0; i < 4; i++) beep(i % 2 ? 2000 : 1600, 140, i * 0.18); if (navigator.vibrate) navigator.vibrate([400, 150, 400]); if (++n >= 40) stopRing(); };
-  once(); ringT = setInterval(once, 1500);
+// kind: "warn"（予告）/ "end"（終了）
+function playPattern(kind){
+  const e = kind === "end", T = AS.type;
+  if (T === "beep"){ if (e) for (let i = 0; i < 4; i++) tone(i % 2 ? 2000 : 1600, i * 0.18, 0.14, "square"); else { tone(1400, 0, 0.18, "square"); tone(1400, 0.3, 0.18, "square"); } }
+  if (T === "bell"){ const n = e ? 6 : 2; for (let i = 0; i < n; i++){ tone(1320, i * 0.16, 0.5, "sine", true); tone(2640, i * 0.16, 0.35, "sine", true); tone(3960, i * 0.16, 0.2, "triangle", true); } }
+  if (T === "chime"){ const seq = e ? [784, 659, 523, 659, 784] : [784, 659]; seq.forEach((f, i) => { tone(f, i * 0.42, 1.0, "sine", true); tone(f * 2, i * 0.42, 0.6, "sine", true); }); }
+  if (T === "buzzer"){ if (e) { tone(220, 0, 0.6, "sawtooth"); tone(330, 0, 0.6, "sawtooth"); tone(220, 0.75, 0.6, "sawtooth"); tone(330, 0.75, 0.6, "sawtooth"); } else { tone(220, 0, 0.3, "sawtooth"); tone(330, 0, 0.3, "sawtooth"); } }
+  if (T === "whistle"){ if (e) { tone(2700, 0, 0.35, "sine", false, true); tone(2700, 0.45, 0.35, "sine", false, true); tone(2700, 0.9, 0.6, "sine", false, true); } else tone(2700, 0, 0.3, "sine", false, true); }
 }
+function warnSound(){ audio(); playPattern("warn"); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+function ring(){ // 終了の音を、設定した長さだけくり返す（「止めるまで」は最大10分）
+  audio(); let n = 0; clearInterval(ringT);
+  const times = AS.len > 0 ? Math.ceil(AS.len / 2) : 300;
+  const once = () => { playPattern("end"); if (navigator.vibrate) navigator.vibrate([400, 150, 400]); if (++n >= times) stopRing(); };
+  once(); ringT = setInterval(once, 2000);
+}
+function beep(freq, ms, when){ tone(freq, when || 0, ms / 1000, "square"); }
 function stopRing(){ clearInterval(ringT); ringT = null; if (navigator.vibrate) navigator.vibrate(0); }
 async function keepAwake(on){
   try { if (on && "wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => wake = null); }
@@ -583,10 +622,10 @@ async function keepAwake(on){
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && tm.running) keepAwake(true); });
 function remaining(){ return tm.running ? (tm.endAt - Date.now()) / 1000 : tm.left; }
 function drawTimer(){
-  const r = remaining(), cls = r <= 0 ? "over" : r <= 60 ? "warn" : "";
+  const r = remaining(), cls = r <= 0 ? "over" : (AS.warn && r <= AS.warn) ? "warn" : "";
   $("tTime").textContent = fmt(Math.ceil(r));
   $("timer").className = "timer " + cls;
-  $("tLabel").textContent = r <= 0 ? "⏰ 時間オーバー" : tm.running ? "⏱ 残り時間" : (r < fullSec() ? "⏸ 一時停止中" : `⏱ 試合時間 ${fullSec()/60}分`);
+  $("tLabel").textContent = r <= 0 ? "⏰ 時間オーバー" : tm.running ? "⏱ 残り時間" : (r < fullSec() ? "⏸ 一時停止中" : `⏱ 試合時間 ${fmt(fullSec())}`);
   const st = $("tStart"); st.textContent = tm.running ? "⏸ 止める" : (r < fullSec() ? "▶ 再開" : "▶ スタート"); st.classList.toggle("pause", tm.running);
   const mini = $("mini"), show = tm.running || r < fullSec();
   mini.classList.toggle("hidden", !show); mini.className = "mini " + cls + (show ? "" : " hidden");
@@ -594,7 +633,7 @@ function drawTimer(){
 }
 function onTick(){
   const r = remaining();
-  if (tm.running && !tm.warned && r <= 60 && fullSec() > 60){ tm.warned = true; warnSound(); toast("⏱ 残り1分です"); }
+  if (tm.running && !tm.warned && AS.warn && r <= AS.warn && fullSec() > AS.warn){ tm.warned = true; warnSound(); toast("⏱ 残り" + (AS.warn >= 60 ? AS.warn / 60 + "分" : AS.warn + "秒") + "です"); }
   if (tm.running && !tm.rang && r <= 0){
     tm.rang = true; ring();
     const i = last ? last.plan.findIndex(rd => !rd.done) : -1;
@@ -605,19 +644,30 @@ function onTick(){
 }
 function saveTimer(){ try { localStorage.setItem("yp_timer", JSON.stringify(tm)); } catch(e){} }
 function timerStart(){
-  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
-  if (ac && ac.state === "suspended") ac.resume();
+  audio();
   beep(1200, 60, 0); // ボタンを押したときに一度鳴らしておく（スマホで音を出せるようにするため）
   const left = remaining() > 0 ? remaining() : fullSec();
-  tm = {running: true, endAt: Date.now() + left * 1000, left, warned: left <= 60, rang: false};
+  tm = {running: true, endAt: Date.now() + left * 1000, left, warned: !AS.warn || left <= AS.warn, rang: false};
   clearInterval(tick); tick = setInterval(onTick, 250); keepAwake(true); saveTimer(); drawTimer();
 }
 function timerPause(){ tm.left = remaining(); tm.running = false; clearInterval(tick); keepAwake(false); saveTimer(); drawTimer(); }
-function timerReset(){ stopRing(); tm = {running: false, endAt: 0, left: fullSec(), warned: false, rang: false}; clearInterval(tick); keepAwake(false);
+function timerReset(){ try { localStorage.setItem("yp_time", JSON.stringify({tm: $("tm").value, ts: $("ts").value})); } catch(e){} stopRing(); tm = {running: false, endAt: 0, left: fullSec(), warned: false, rang: false}; clearInterval(tick); keepAwake(false);
   $("alarm").classList.add("hidden"); saveTimer(); drawTimer(); }
 $("tStart").onclick = () => tm.running ? timerPause() : timerStart();
 $("tReset").onclick = timerReset;
-$("tm").addEventListener("change", timerReset);
+$("tm").addEventListener("change", timerReset); $("ts").addEventListener("change", timerReset);
+// アラーム設定の画面
+function drawAlarmSet(){
+  $("aWarn").value = AS.warn; $("aType").value = AS.type; $("aVol").value = AS.vol; $("aLen").value = AS.len; $("aVolL").textContent = AS.vol;
+  $("aSum").textContent = `（${$("aType").selectedOptions[0].text.split("（")[0]}・音量${AS.vol}・予告${AS.warn ? $("aWarn").selectedOptions[0].text.replace("残り", "") : "なし"}）`;
+}
+function saveAlarm(){ AS.warn = +$("aWarn").value; AS.type = $("aType").value; AS.vol = +$("aVol").value; AS.len = +$("aLen").value;
+  try { localStorage.setItem("yp_alarm", JSON.stringify(AS)); } catch(e){} drawAlarmSet(); drawTimer(); }
+["aWarn","aType","aLen"].forEach(id => $(id).addEventListener("change", saveAlarm));
+$("aVol").addEventListener("input", saveAlarm);
+$("aTryW").onclick = () => { audio(); playPattern("warn"); };
+$("aTryE").onclick = () => { audio(); playPattern("end"); };
+drawAlarmSet();
 $("aStop").onclick = () => { stopRing(); $("alarm").classList.add("hidden"); };
 $("aDone").onclick = () => {
   stopRing(); $("alarm").classList.add("hidden");
@@ -625,6 +675,7 @@ $("aDone").onclick = () => {
   if (i >= 0) { toggleDone(i); if (callOpen) { cur = nextUndone(); showCall(); } }
   timerReset();
 };
+try { const t0 = JSON.parse(localStorage.getItem("yp_time") || "null"); if (t0) { $("tm").value = t0.tm; $("ts").value = t0.ts; } } catch(e){}
 try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
   if (sv && sv.running && sv.endAt > Date.now()) { tm = sv; ac = null; clearInterval(tick); tick = setInterval(onTick, 250); }
   else tm.left = fullSec();
@@ -632,7 +683,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-15", VERSION_LABEL = "12/7版 No.15";
+const VERSION = "2026-12-07-16", VERSION_LABEL = "12/7版 No.16";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
