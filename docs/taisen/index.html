@@ -12,6 +12,12 @@
 /* インターネットがなくても動くよう、フォント・部品はすべてこのファイルの中だけで完結 */
 :root { --ink:#111; --brand:#FE971A; --bg:#F2F2EE; --y:#FFE14D; }
 * { box-sizing:border-box; }
+/* スマホでボタンを押したときにすぐ反応するように（ダブルタップ拡大の待ち時間をなくす） */
+button, select, input, summary { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+button { transition:transform .06s, filter .06s; }
+button:active { transform:scale(.93); filter:brightness(.85); }
+@keyframes pop { 0% { transform:scale(1); } 40% { transform:scale(1.12); } 100% { transform:scale(1); } }
+.pop { animation:pop .25s ease-out; }
 body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
   font-weight:700; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); }
 header { background:var(--ink); color:#fff; border-radius:0 0 22px 22px; margin:0 -14px 14px; padding:12px 16px 12px; }
@@ -118,8 +124,8 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .tbtns { display:flex; gap:6px; }
 .tadj { display:flex; gap:5px; width:100%; align-items:center; border-top:1px solid #444; padding-top:6px; }
 .tadj span { font-size:11px; color:#aaa; white-space:nowrap; margin-right:auto; }
-.tadj button { background:#444; color:#fff; border:1.5px solid #666; border-radius:999px; padding:4px 8px; font-size:13px; white-space:nowrap; font-weight:900; font-family:inherit; }
-.tbtns button { border:none; border-radius:999px; padding:10px 12px; font-size:15px; font-weight:900; font-family:inherit; background:#444; color:#fff; white-space:nowrap; }
+.tadj button { background:#444; color:#fff; border:1.5px solid #666; border-radius:999px; padding:7px 9px; font-size:13px; white-space:nowrap; font-weight:900; font-family:inherit; }
+.tbtns button { border:none; border-radius:999px; padding:12px 14px; font-size:16px; font-weight:900; font-family:inherit; background:#444; color:#fff; white-space:nowrap; }
 .tbtns .tgo { background:#0a8a3a; } .tbtns .tgo.pause { background:#F9A825; color:var(--ink); }
 .alarm { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:16px; animation:flash .6s steps(1) infinite; }
 @keyframes flash { 0% { background:rgba(230,0,18,.92); } 50% { background:rgba(0,0,0,.9); } }
@@ -631,7 +637,7 @@ function onTick(){
 function saveTimer(){ try { localStorage.setItem("yp_timer", JSON.stringify(tm)); } catch(e){} }
 function timerStart(){
   audio();
-  beep(1200, 60, 0); // ボタンを押したときに一度鳴らしておく（スマホで音を出せるようにするため）
+  // 音はボタンの手ごたえ（feedback）で鳴らす。これでスマホでも音を出せるようになる
   const left = remaining() > 0 ? remaining() : fullSec();
   tm = {running: true, endAt: Date.now() + left * 1000, left, warned: !AS.warn || left <= AS.warn, rang: false};
   clearInterval(tick); tick = setInterval(onTick, 250); keepAwake(true); saveTimer(); drawTimer();
@@ -639,13 +645,20 @@ function timerStart(){
 function timerPause(){ tm.left = remaining(); tm.running = false; clearInterval(tick); keepAwake(false); saveTimer(); drawTimer(); }
 function timerReset(){ try { localStorage.setItem("yp_time", JSON.stringify({tm: $("tm").value, ts: $("ts").value})); } catch(e){} stopRing(); tm = {running: false, endAt: 0, left: fullSec(), warned: false, rang: false}; clearInterval(tick); keepAwake(false);
   $("alarm").classList.add("hidden"); saveTimer(); drawTimer(); }
-$("tStart").onclick = () => tm.running ? timerPause() : timerStart();
-$("tReset").onclick = timerReset;
+// 押した手ごたえ：短い音・ブルッ・数字がポンと動く
+function feedback(msg){
+  audio(); tone(900, 0, 0.05, "sine");
+  if (navigator.vibrate) navigator.vibrate(30);
+  const t = $("tTime"); t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop");
+  if (msg) toast(msg);
+}
+$("tStart").onclick = () => { const run = tm.running; run ? timerPause() : timerStart(); feedback(run ? "⏸ 止めました" : "▶ スタート！"); };
+$("tReset").onclick = () => { timerReset(); feedback("↺ " + fmt(fullSec()) + " に戻しました"); };
 // タイマーの所で試合時間を変える（止まっているときだけ）：1分・15秒ずつ、5秒〜90分
 document.querySelectorAll("#tSet button").forEach(b => b.onclick = () => {
   const cur = (+$("tm").value || 0) * 60 + (+$("ts").value || 0);
   const v = Math.min(90 * 60, Math.max(15, cur + (+b.dataset.adj)));
-  $("tm").value = Math.floor(v / 60); $("ts").value = v % 60; timerReset();
+  $("tm").value = Math.floor(v / 60); $("ts").value = v % 60; timerReset(); feedback();
 });
 // アラーム設定の画面
 function drawAlarmSet(){
@@ -674,9 +687,9 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-22", VERSION_LABEL = "12/7版 No.22";
+const VERSION = "2026-12-07-23", VERSION_LABEL = "12/7版 No.23";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
-function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
+function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
 async function checkUpdate(byButton){
