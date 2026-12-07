@@ -245,6 +245,30 @@ function rotation(players, rounds, courts, seed, gender, mode, history, lv){
       }
       playing = best[1];
     }
+    if (lmode === "same"){
+      // 「同じレベル同士」：上級と初級は同じコートに入れない（決まり）。
+      // 1コート＝「上と中だけ」か「中と初だけ」。上の人数を4人ずつに切って足りない分を中で埋め、初も同じ。
+      // それができる出場メンバーの中から、休みがいちばん平等になる組み合わせを選ぶ。
+      const byLv = {3: order.filter(p => L(p) === 3), 2: order.filter(p => L(p) === 2), 1: order.filter(p => L(p) === 1)};
+      const rank = {}; order.forEach((p,i) => rank[p] = i);
+      const ok = (ta, tz) => Math.ceil(ta/4) + Math.ceil(tz/4) <= k;
+      let best = null;
+      for (let ta = 0; ta <= Math.min(byLv[3].length, 4*k); ta++)
+        for (let tz = 0; tz <= Math.min(byLv[1].length, 4*k - ta); tz++){
+          const tm = 4*k - ta - tz; if (tm > byLv[2].length) continue;
+          const pick = byLv[3].slice(0, ta).concat(byLv[2].slice(0, tm), byLv[1].slice(0, tz));
+          const out = order.filter(p => !pick.includes(p));
+          let cost = ok(ta, tz) ? 0 : 100000;
+          for (const p of pick) for (const q of out) if (games[p] > games[q]) cost += (games[p] - games[q]) * 10;
+          for (const p of out) if (restS[p] > 0) cost += 6;
+          for (const p of pick) if (rank[p] >= 4*k) cost += 0.5;
+          if (want !== "any"){ const mt = pick.filter(p => gender[p] === "m").length;
+            if (want === "mix") cost += Math.abs(mt - 2*k) * 3;
+            if (want === "same") cost += (mt % 2) * 20; }
+          if (!best || cost < best[0]) best = [cost, pick];
+        }
+      if (best) playing = best[1];
+    }
     const resting = order.filter(p => !playing.includes(p));
     const pairPenalty = (a, b) => {
       if (want === "any") return 0;
@@ -269,7 +293,7 @@ function rotation(players, rounds, courts, seed, gender, mode, history, lv){
           for (const x of [a,b]) for (const y of [c_,d]) s += (opp[key(x,y)]||0) * 3;
           s += (pairPenalty(a,b) + pairPenalty(c_,d)) * 10 + matchPenalty([a,b],[c_,d]) * 10;
           if (lmode === "bal") s += Math.abs(L(a) + L(b) - L(c_) - L(d)) * 15;         // チームの力の差
-          if (lmode === "same") { const v = [a,b,c_,d].map(L); s += (Math.max(...v) - Math.min(...v)) * 30; } // コート内のレベル差
+          if (lmode === "same") { const v = [a,b,c_,d].map(L); s += (Math.max(...v) - Math.min(...v)) * 30 + (Math.max(...v) - Math.min(...v) === 2 ? 100000 : 0); } // コート内のレベル差（上と初は禁止）
           if (!opt || s < opt[0]) opt = [s, [a,b], [c_,d]];
         }
         score += opt[0]; cp.push({team1: opt[1], team2: opt[2]});
@@ -354,7 +378,10 @@ const nm = p => { const g = last && last.gender[p]; return `<span class="${g || 
 function levelTag(m){
   if (!last || last.lmode !== "same") return "";
   const v = m.team1.concat(m.team2).map(p => (last.levels || {})[p] || 2);
-  if (Math.max(...v) !== Math.min(...v)) return '<span class="tag lvX">レベルまざり</span>';
+  const hi = Math.max(...v), lo = Math.min(...v);
+  if (hi === 3 && lo === 2) return '<span class="tag lvA">上級＋中級</span>';
+  if (hi === 2 && lo === 1) return '<span class="tag lvC">中級＋初級</span>';
+  if (hi !== lo) return '<span class="tag lvX">上級＋初級</span>';
   return {3: '<span class="tag lvA">上級</span>', 2: '<span class="tag lvB">中級</span>', 1: '<span class="tag lvC">初級</span>'}[v[0]];
 }
 function kindTag(m, g){
@@ -401,7 +428,7 @@ function render(){
   const here = players.filter(p => !last.away.has(p));
   const rs = (here.length ? here : players).map(p=>st[p].r), diff = Math.max(...rs) - Math.min(...rs);
   $("fair").innerHTML = diff === 0 ? '<span class="ok">✅ 全員の休みが同じ回数です</span>'
-    : diff === 1 ? "（休みの差は1回まで）" : `（男女の組み方を優先したので、休みに最大${diff}回の差があります）`;
+    : diff === 1 ? "（休みの差は1回まで）" : `（組み方（男女・レベル）を守るため、休みに最大${diff}回の差があります）`;
   $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered ? [numberGuide().replace(/<[^>]+>/g, "").replace(" の番号を配ってください。", "")] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
     rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`), (sp => sp.singles.map(x => `コート${x.court}：${x.pair.join("番 vs ")}番（シングル練習 or 休憩）`).concat(sp.free.map(c => `コート${c}：空き`),
       sp.rest.length === 2 ? [`休憩 または シングル練習：${sp.rest.join("番 vs ")}番`] : sp.rest.length ? [`休み：${sp.rest.join("・")}番`] : []))(spare(rd)), rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
@@ -499,7 +526,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-13", VERSION_LABEL = "12/7版 No.13";
+const VERSION = "2026-12-07-14", VERSION_LABEL = "12/7版 No.14";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
