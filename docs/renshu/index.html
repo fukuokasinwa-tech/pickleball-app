@@ -176,6 +176,11 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 .drill.done { filter:grayscale(1); opacity:.5; }
 .drill.cur { border-color:var(--brand); box-shadow:0 0 0 3px var(--brand); }
 .drill .donebtn { background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:4px 12px; font-size:13px; font-weight:900; font-family:inherit; white-space:nowrap; }
+.editd { margin-top:4px; border:1.5px solid #bbb; background:#fff; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; font-family:inherit; color:#333; }
+.ebtns, .erow { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; } .ebtns .btn, .erow .btn { margin:0; font-size:14px; padding:10px 4px; }
+.ebox { text-align:left; width:100%; max-width:460px; margin:20px auto; } .ebox label { display:block; margin:10px 0 4px; font-size:13px; font-weight:900; }
+.ebox input, .ebox textarea { width:100%; box-sizing:border-box; border:2px solid var(--ink); border-radius:10px; padding:9px; font-size:16px; font-family:inherit; font-weight:700; }
+.ehead { font-size:18px; font-weight:900; } .ehint { font-size:11.5px; color:#666; margin-top:3px; } .ebox #eSave { margin-top:12px; }
 #run .timer { margin:-4px 0 14px; box-shadow:4px 5px 0 var(--brand); }
 .nav { text-align:center; font-size:12px; margin-top:10px; } .nav a { color:var(--ink); }
 .tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0 12px; position:sticky; top:0; z-index:20; background:var(--bg,#F2F2EE); padding:4px 0; }
@@ -201,15 +206,29 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   </div>
 </div>
 
+<div id="edit" class="alarm hidden" style="align-items:flex-start;overflow:auto">
+  <div class="abox ebox">
+    <div class="ehead" id="eHead"></div>
+    <label>練習の名前</label><input id="eT" maxlength="30" placeholder="例：ディンク10回連続">
+    <label>ねらい（なくてもOK）</label><input id="eGoal" maxlength="60" placeholder="例：ミスなく続ける">
+    <label>やり方・ポイント（1行に1つ）</label><textarea id="eP" rows="5" placeholder="例：【正面】の相手と打つ&#10;ひざを曲げて低く構える"></textarea>
+    <div class="ehint">【 】でかこむと黄色のマーカーになります</div>
+    <label>時間（分）</label><input id="eMin" type="number" min="1" max="60" inputmode="numeric">
+    <div class="erow"><button class="btn" id="eUp">▲ 上へ</button><button class="btn" id="eDown">▼ 下へ</button></div>
+    <button class="btn go" id="eSave">✅ 保存する</button>
+    <div class="erow"><button class="btn" id="eCancel">やめる</button><button class="btn" id="eDel" style="color:#c00">🗑 この練習を消す</button></div>
+  </div>
+</div>
 <div id="setup">
   <div class="card">
     <label>① レベルを選ぶ</label>
     <div class="lvbtns" id="lvbtns"></div>
   </div>
   <div class="card">
-    <label>② やる練習を決める（チェックを外すとやりません・時間も変えられます）</label>
+    <label>② やる練習を決める（チェックを外すとやりません。時間・中身の変更や追加もできます）</label>
     <div id="picks"></div>
     <div class="total" id="total"></div>
+    <div class="ebtns"><button class="btn" id="addBtn">＋ 練習を追加</button><button class="btn" id="resetMenu">↺ 最初の内容に戻す</button></div>
     <button class="btn go copy" id="startBtn">▶ この練習で始める</button>
   </div>
 </div>
@@ -274,31 +293,59 @@ const LEVELS = {
 };
 
 // ---- 画面の状態（スマホに保存して、閉じても続きから） ----
-let level = "beg", sel = null, run = null; // sel: {level, items:[{i, on, min}]}, run: {level, items:[{i, min, done}]}
-function defaultSel(lv){ return {level: lv, items: LEVELS[lv].drills.map((d, i) => ({i, on: true, min: d.min}))}; }
-function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, sel, run})); } catch(e){} }
+let level = "beg", menus = null, run = null; // menus: {beg:[{t,goal,p,min,on}],...}, run: {level, items:[{t,goal,p,min,done}]}
+const toText = h => h.replace(/<em>(.*?)<\/em>/g, "【$1】");
+const baseMenu = lv => LEVELS[lv].drills.map(d => ({t: d.t, goal: d.goal, p: d.p.map(toText), min: d.min, on: true}));
+function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, run})); localStorage.setItem("yp_renshu_menus", JSON.stringify(menus)); } catch(e){} }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const mark = s => esc(s).replace(/【(.+?)】/g, "<em>$1</em>");
 
 function drawLevels(){
   $("lvbtns").innerHTML = Object.entries(LEVELS).map(([k, v]) =>
     `<button class="lvb${k === level ? " on" : ""}" data-k="${k}"><span class="i">${v.icon}</span>${v.name}<small>${v.desc}</small></button>`).join("");
-  $("lvbtns").querySelectorAll("button").forEach(b => b.onclick = () => { level = b.dataset.k; sel = defaultSel(level); drawLevels(); drawPicks(); save(); });
+  $("lvbtns").querySelectorAll("button").forEach(b => b.onclick = () => { level = b.dataset.k; drawLevels(); drawPicks(); save(); });
 }
 function drawPicks(){
-  const L = LEVELS[level];
-  $("picks").innerHTML = sel.items.map((it, n) => { const d = L.drills[it.i]; return `<div class="pick${it.on ? "" : " off"}">
-    <input type="checkbox" data-n="${n}"${it.on ? " checked" : ""}>
-    <div><div class="pt">${n + 1}. ${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div></div>
-    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${it.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div></div>`; }).join("");
-  $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => { sel.items[+c.dataset.n].on = c.checked; drawPicks(); save(); });
-  $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const it = sel.items[+b.dataset.n]; it.min = Math.min(60, Math.max(1, it.min + (+b.dataset.d))); drawPicks(); save(); });
-  const on = sel.items.filter(x => x.on), sum = on.reduce((a, x) => a + x.min, 0);
+  const M = menus[level];
+  $("picks").innerHTML = M.map((d, n) => `<div class="pick${d.on ? "" : " off"}">
+    <input type="checkbox" data-n="${n}"${d.on ? " checked" : ""}>
+    <div><div class="pt">${n + 1}. ${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div><button class="editd" data-n="${n}">✏️ 中身を変える</button></div>
+    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div></div>`).join("")
+    || `<div class="note">練習がありません。下の「＋ 練習を追加」で作ってください。</div>`;
+  $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => { M[+c.dataset.n].on = c.checked; drawPicks(); save(); });
+  $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; d.min = Math.min(60, Math.max(1, d.min + (+b.dataset.d))); drawPicks(); save(); });
+  $("picks").querySelectorAll(".editd").forEach(b => b.onclick = () => openEdit(+b.dataset.n));
+  const on = M.filter(x => x.on), sum = on.reduce((a, x) => a + x.min, 0);
   $("total").textContent = `${on.length}メニュー・合計 約${sum}分`;
   $("startBtn").disabled = !on.length;
 }
+// ---- 練習の追加・変更（スマホに保存。ネットなしでもOK） ----
+let editN = -1;
+function openEdit(n){
+  editN = n; const d = n < 0 ? {t: "", goal: "", p: [], min: 8} : menus[level][n];
+  $("eHead").textContent = n < 0 ? "＋ 練習を追加（" + LEVELS[level].name + "）" : "✏️ 練習を変える";
+  $("eT").value = d.t; $("eGoal").value = d.goal; $("eP").value = d.p.join("\n"); $("eMin").value = d.min;
+  $("eDel").classList.toggle("hidden", n < 0); $("eUp").parentNode.classList.toggle("hidden", n < 0);
+  $("edit").classList.remove("hidden"); $("eT").focus();
+}
+const closeEdit = () => $("edit").classList.add("hidden");
+$("eCancel").onclick = closeEdit;
+$("eSave").onclick = () => {
+  const t = $("eT").value.trim(); if (!t){ toast("⚠ 練習の名前を入れてください"); $("eT").focus(); return; }
+  const d = {t, goal: $("eGoal").value.trim(), p: $("eP").value.split("\n").map(x => x.trim()).filter(Boolean),
+    min: Math.min(60, Math.max(1, Math.round(+$("eMin").value) || 8)), on: true};
+  if (editN < 0) menus[level].push(d); else { d.on = menus[level][editN].on; menus[level][editN] = d; }
+  save(); closeEdit(); drawPicks(); toast(editN < 0 ? "＋ 追加しました" : "✅ 変更しました");
+};
+$("eDel").onclick = () => { if (!confirm("「" + menus[level][editN].t + "」を消しますか？")) return; menus[level].splice(editN, 1); save(); closeEdit(); drawPicks(); toast("🗑 消しました"); };
+const move = dir => { const M = menus[level], j = editN + dir; if (j < 0 || j >= M.length) return; [M[editN], M[j]] = [M[j], M[editN]]; editN = j; save(); drawPicks(); toast(`↕ ${j + 1}番目にしました`); };
+$("eUp").onclick = () => move(-1); $("eDown").onclick = () => move(1);
+$("addBtn").onclick = () => openEdit(-1);
+$("resetMenu").onclick = () => { if (!confirm(LEVELS[level].name + "の練習を、最初の内容に戻しますか？（追加・変更した分は消えます）")) return; menus[level] = baseMenu(level); save(); drawPicks(); toast("↺ 最初の内容に戻しました"); };
+
 $("startBtn").onclick = () => {
   if (run && run.items.some(x => x.done) && !confirm("いま進めている練習は消えて、最初から始めます。よろしいですか？")) return;
-  run = {level, items: sel.items.filter(x => x.on).map(x => ({i: x.i, min: x.min, done: false}))};
+  run = {level, items: menus[level].filter(x => x.on).map(x => ({t: x.t, goal: x.goal, p: x.p.slice(), min: x.min, done: false}))};
   save(); showRun(); timerReset(); window.scrollTo({top: 0});
 };
 $("editBtn").onclick = () => { $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawLevels(); drawPicks(); window.scrollTo({top: 0}); };
@@ -308,12 +355,12 @@ function showRun(){
   $("setup").classList.add("hidden"); $("run").classList.remove("hidden");
   const L = LEVELS[run.level], t = $("timer"), ci = curIdx(), left = run.items.filter(x => !x.done).length;
   $("runHead").innerHTML = `${L.icon} <b>${L.name}</b>のメニュー（${run.items.length}つ・約${run.items.reduce((a, x) => a + x.min, 0)}分）`;
-  $("list").innerHTML = run.items.map((it, n) => { const d = L.drills[it.i]; return `<div class="drill${it.done ? " done" : ""}${!it.done && n === ci ? " cur" : ""}" id="dr${n}">
+  $("list").innerHTML = run.items.map((it, n) => { const d = it; return `<div class="drill${it.done ? " done" : ""}${!it.done && n === ci ? " cur" : ""}" id="dr${n}">
     <h3><span>${n + 1}. ${esc(d.t)}${it.done ? "（終了）" : ""}</span><span><span class="mins">⏱ ${it.min}分</span> <button class="donebtn" data-n="${n}">${it.done ? "↩ 戻す" : "✅ 終了"}</button></span></h3>
-    <div class="body"><div class="goal">🎯 <b>ねらい：</b>${esc(d.goal)}</div><ul>${d.p.map(x => `<li>${x}</li>`).join("")}</ul></div></div>`; }).join("");
+    <div class="body">${d.goal ? `<div class="goal">🎯 <b>ねらい：</b>${esc(d.goal)}</div>` : ""}<ul>${d.p.map(x => `<li>${mark(x)}</li>`).join("")}</ul></div></div>`; }).join("");
   $("list").querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.n));
   const box = $("dr" + ci); if (box) box.after(t);
-  $("progress").textContent = left ? `${run.items.length - left} / ${run.items.length} 終了（いまは「${L.drills[run.items[ci].i].t}」）` : `🎉 全部の練習が終わりました！おつかれさまでした`;
+  $("progress").textContent = left ? `${run.items.length - left} / ${run.items.length} 終了（いまは「${run.items[ci].t}」）` : `🎉 全部の練習が終わりました！おつかれさまでした`;
   t.classList.toggle("hidden", !left);
 }
 function toggleDone(n){
@@ -380,8 +427,8 @@ function onTick(){
   if (tm.running && !tm.warned && AS.warn && r <= AS.warn && fullSec() > AS.warn){ tm.warned = true; warnSound(); toast("⏱ 残り" + (AS.warn >= 60 ? AS.warn / 60 + "分" : AS.warn + "秒") + "です"); }
   if (tm.running && !tm.rang && r <= 0){
     tm.rang = true; ring();
-    const L = LEVELS[run.level], ci = curIdx(), nx = run.items[ci + 1];
-    $("aSub").textContent = `「${L.drills[run.items[ci].i].t}」の時間が終わりました` + (nx ? `\n次は「${L.drills[nx.i].t}」` : "");
+    const ci = curIdx(), nx = run.items[ci + 1];
+    $("aSub").textContent = `「${run.items[ci].t}」の時間が終わりました` + (nx ? `\n次は「${nx.t}」` : "");
     $("aDone").textContent = nx ? "✅ 次の練習へ" : "✅ 練習を終わる";
     $("alarm").classList.remove("hidden");
   }
@@ -422,8 +469,12 @@ drawAlarmSet();
 
 // ---- 最初の表示（保存していた続きがあれば、そこから） ----
 try { const sv = JSON.parse(localStorage.getItem("yp_renshu") || "null");
-  if (sv) { level = sv.level || "beg"; sel = sv.sel; run = sv.run; } } catch(e){}
-if (!sel || !LEVELS[sel.level] || sel.items.length !== LEVELS[sel.level].drills.length) sel = defaultSel(level);
+  if (sv) { level = LEVELS[sv.level] ? sv.level : "beg"; run = sv.run; } } catch(e){}
+try { menus = JSON.parse(localStorage.getItem("yp_renshu_menus") || "null"); } catch(e){}
+if (!menus || typeof menus !== "object") menus = {};
+for (const k in LEVELS) if (!Array.isArray(menus[k])) menus[k] = baseMenu(k);
+// 前の版で始めた練習の続き（番号で持っていた形）を、中身つきの形に直す
+if (run && LEVELS[run.level] && Array.isArray(run.items)) run.items = run.items.map(x => x.t ? x : {...LEVELS[run.level].drills[x.i], p: LEVELS[run.level].drills[x.i].p.map(toText), min: x.min, done: x.done});
 drawLevels(); drawPicks();
 if (run && LEVELS[run.level]) showRun(); else run = null;
 try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
@@ -433,7 +484,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-2", VERSION_LABEL = "No.2";
+const VERSION = "renshu-2026-12-07-3", VERSION_LABEL = "No.3";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
