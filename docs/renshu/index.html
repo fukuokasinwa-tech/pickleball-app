@@ -176,9 +176,21 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 .drill.done { filter:grayscale(1); opacity:.5; }
 .drill.cur { border-color:var(--brand); box-shadow:0 0 0 3px var(--brand); }
 .drill .donebtn { background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:4px 12px; font-size:13px; font-weight:900; font-family:inherit; white-space:nowrap; }
+.pplrow { display:flex; align-items:center; gap:10px; flex-wrap:wrap; } .num.ppl { width:170px; } .pplg { font-weight:900; font-size:14px; color:#E65100; }
+.pplbar { margin-top:6px; font-size:14px; background:#FFF3D6; border-radius:8px; padding:4px 10px; display:inline-block; }
+.drill li.fit { background:#FFF3D6; border-radius:6px; padding:0 4px; } .drill li.fit::marker { content:"👉 "; } 
+.logt { width:100%; border-collapse:collapse; font-size:13px; font-weight:700; } .logt td { padding:5px 2px; border-bottom:1px dashed #ddd; }
+.pbtns { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; } .pb { border:2.5px solid var(--ink); border-radius:12px; background:#fff; padding:8px 0; font-size:18px; font-weight:900; font-family:inherit; color:var(--ink); } .pb.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
+.eppl { display:flex; gap:12px; flex-wrap:wrap; font-weight:900; } .eppl label { display:flex; align-items:center; gap:4px; margin:0; font-size:15px; } .eppl input { width:20px; height:20px; accent-color:var(--brand); }
+.pplnote { font-size:12.5px; color:#555; font-weight:700; margin-top:6px; }
 .cathead { font-size:15px; font-weight:900; margin:14px 0 2px; padding:4px 10px; background:var(--ink); color:var(--brand); border-radius:8px; display:inline-block; }
 #picks .cathead:first-child, #list .cathead:first-child { margin-top:2px; } #list .cathead { margin:6px 0 8px; }
 .ebox select { width:100%; border:2px solid var(--ink); border-radius:10px; padding:9px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; }
+.det { white-space:nowrap; border:2px solid var(--brand); background:#FFF3D6; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:900; font-family:inherit; color:var(--ink); }
+.det.on { background:var(--brand); }
+.pdet { grid-column:1 / -1; margin:2px 0 0; padding:8px 10px 8px 26px; background:#FFFBEA; border-radius:10px; font-size:13px; line-height:1.6; font-weight:700; }
+.pdet em { font-style:normal; background:linear-gradient(transparent 55%, #FFE14D 55%); font-weight:900; }
+.prow { grid-column:2 / -1; margin-top:-2px; }
 .prow { display:flex; gap:6px; margin-top:5px; align-items:center; }
 .mv { width:38px; height:30px; border:2px solid var(--ink); background:#fff; border-radius:8px; font-size:14px; font-weight:900; font-family:inherit; color:var(--ink); padding:0; }
 .mv:disabled { opacity:.25; } .pick.moved { background:#FFF3D6; transition:background .6s; }
@@ -220,6 +232,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <label>やり方・ポイント（1行に1つ）</label><textarea id="eP" rows="5" placeholder="例：【正面】の相手と打つ&#10;ひざを曲げて低く構える"></textarea>
     <div class="ehint">【 】でかこむと黄色のマーカーになります</div>
     <label>種類</label><select id="eCat"></select>
+    <label>できる人数</label><div class="eppl" id="ePpl"><label><input type="checkbox" value="1"> 1人</label><label><input type="checkbox" value="2"> 2人</label><label><input type="checkbox" value="3"> 3人</label><label><input type="checkbox" value="4"> 4人</label></div>
     <label>時間（分）</label><input id="eMin" type="number" min="1" max="60" inputmode="numeric">
     <div class="erow"><button class="btn" id="eUp">▲ 上へ</button><button class="btn" id="eDown">▼ 下へ</button></div>
     <button class="btn go" id="eSave">✅ 保存する</button>
@@ -228,11 +241,16 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 </div>
 <div id="setup">
   <div class="card">
-    <label>① レベルを選ぶ</label>
+    <label>① 今日の人数</label>
+    <div class="pbtns" id="pbtns"><button class="pb" data-p="1">1人</button><button class="pb" data-p="2">2人</button><button class="pb" data-p="3">3人</button><button class="pb" data-p="4">4人</button></div>
+    <div class="pplnote" id="pplG"></div>
+  </div>
+  <div class="card">
+    <label>② レベルを選ぶ</label>
     <div class="lvbtns" id="lvbtns"></div>
   </div>
   <div class="card">
-    <label>② やる練習を決める（チェックを外した練習はかくれます。▲▼で順番、時間・中身の変更や追加もできます）</label>
+    <label>③ やる練習を決める（人数に合う練習だけ出ます。チェックを外した練習はかくれます。▲▼で順番、時間・中身の変更や追加もできます）</label>
     <div id="picks"></div>
     <div class="total" id="total"></div>
     <button class="btn hidden" id="offBtn" style="margin-top:8px;font-size:14px;padding:9px 4px"></button>
@@ -241,6 +259,8 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   </div>
 </div>
 
+<div id="logBox" class="card hidden"><label>📒 練習の記録（このスマホ）</label><table class="logt"><tbody id="logList"></tbody></table>
+  <button class="btn" id="logClear" style="margin-top:8px;font-size:13px;padding:7px">🗑 記録を消す</button></div>
 <div id="run" class="hidden">
   <div class="card guidecard"><div id="runHead" style="font-size:16px"></div>
     <button class="btn copy" id="editBtn">✏️ メニューを選び直す</button></div>
@@ -279,14 +299,16 @@ const LEVELS = {
     {t: "ディンク2タッチ練習", min: 5, goal: "勢いを消して、パドルの面でコントロールする", p: ["2人で<em>交互に</em>ディンクを打つ", "自分の番は、<em>1回目</em>で真上に<em>軽く浮かせる</em>", "<em>2回目</em>で相手に<em>返す</em>"]},
     {t: "キッチン内に落とす練習", min: 5, goal: "相手のキッチン（ネット前の線の内側）にやさしく落とす", p: ["キッチンラインで<em>2人で向かい合う</em>", "相手の<em>キッチンの中</em>にボールが<em>落ちる</em>ように打つ", "強く打たずに<em>ふわっと</em>、ネットの<em>少し上</em>を通す", "時間いっぱい<em>くり返す</em>"]},
     {t: "ラリー練習（うしろから）", min: 8, goal: "ベースラインから、まっすぐ深く打ち合う", p: ["ベースライン（いちばん後ろの線）から<em>打ち合う</em>", "強さより<em>相手のコートに入れる</em>ことを大切に", "打ったら<em>真ん中に戻って</em>構える"]},
-    {t: "サーブ練習", min: 8, goal: "下から打つサーブを、ななめのコートに入れる", p: ["<em>腰より下</em>で、<em>下から上へ</em>打つ", "<em>ななめ向こう</em>のコートをねらう", "入らなくても<em>同じフォーム</em>で打ち続ける"]},
+    {t: "サーブ練習", ppl: [1, 2, 3, 4], min: 8, goal: "下から打つサーブを、ななめのコートに入れる", p: ["<em>腰より下</em>で、<em>下から上へ</em>打つ", "<em>ななめ向こう</em>のコートをねらう", "入らなくても<em>同じフォーム</em>で打ち続ける", "<em>1人</em>：ボールを何球か持って、<em>ひとりで</em>続けて打ち、拾い集めてくり返す"]},
     {t: "リターン練習", min: 6, goal: "サーブを深く返して、前に出る", p: ["サーブを<em>深く（うしろの方へ）</em>返す", "返したら<em>ネット前まで歩いて出る</em>", "キッチンラインで<em>止まって構える</em>"]},
-    {t: "ミニゲーム", min: 10, goal: "ここまでの練習を試合で使ってみる", p: ["時間いっぱい<em>ダブルス</em>のゲーム", "得点の数え方は<em>ゆっくり確認しながら</em>でOK", "ネット前では<em>ディンク</em>を使ってみる"]},
+    {t: "ミニゲーム", min: 10, goal: "ここまでの練習を試合で使ってみる", p: ["時間いっぱい<em>ゲーム</em>", "得点の数え方は<em>ゆっくり確認しながら</em>でOK", "ネット前では<em>ディンク</em>を使ってみる", "<em>2人</em>：<em>シングルス</em>でゲーム", "<em>3人</em>：2対1で、1人側は<em>半面（片側）だけ</em>守る。1ゲームごとに1人側を交代", "<em>4人</em>：<em>ダブルス</em>でゲーム"]},
+    {t: "壁打ち（ひとり）", ppl: [1], min: 8, goal: "ひとりで、打つ感覚とリズムをつかむ", p: ["壁から<em>2〜3m</em>はなれて、<em>ワンバウンド</em>で打ち続ける", "慣れたら<em>ノーバウンド（ボレー）</em>でも打つ", "打つ瞬間は<em>止まって</em>、ひざを曲げる"]},
+    {t: "フットワーク（ひとり）", ppl: [1], min: 5, goal: "構えと足の動きを体に覚えさせる", p: ["キッチンラインで<em>構える</em>", "<em>左右・前後</em>に2〜3歩すばやく動いて、<em>素振り</em>する", "打つ形のときは<em>止まって構える</em>"]},
   ]},
   mid: {name: "中級", icon: "🏓", desc: "続ける力と、前に出る動き", drills: [
     {t: "ディンクを続ける（正面・クロス）", min: 8, goal: "ネット前のやさしいボールを、ミスなく続ける", p: ["前半は<em>正面</em>の相手とディンク", "後半は<em>クロス（ななめ）</em>の相手とディンク", "ミスしても<em>すぐ再開</em>して時間いっぱい続ける"]},
-    {t: "クロスディンク（足を動かす）", min: 8, goal: "足を動かしてボールの正面に入り、クロスに返す", p: ["<em>2人1組</em>で、<em>クロス（ななめ）</em>に向かい合ってディンク", "<em>4人</em>のときは、<em>対角線</em>の相手と2組同時に", "手だけで取らずに<em>足を動かして</em>ボールの<em>正面</em>に入る", "打つ瞬間は<em>止まって</em>、ひざを曲げて<em>低く</em>", "時間いっぱい<em>続ける</em>"]},
-    {t: "フリーディンク（4人）", min: 8, goal: "正面・クロスを自由に打ち分けながら、ディンクを続ける", p: ["<em>4人（2対2）</em>で、全員<em>キッチンライン</em>に立つ", "ディンクを<em>正面</em>にも<em>クロス</em>にも<em>自由に</em>打つ", "どこに来ても<em>足を動かして</em>ボールの正面に入る", "ペアで<em>声をかけ合い</em>、真ん中の球は<em>どちらが取るか</em>決める", "時間の半分で<em>左右の位置を交代</em>"]},
+    {t: "クロスディンク（足を動かす）", min: 8, goal: "足を動かしてボールの正面に入り、クロスに返す", p: ["<em>2人1組</em>で、<em>クロス（ななめ）</em>に向かい合ってディンク", "<em>4人</em>：<em>対角線</em>の相手と2組同時に", "手だけで取らずに<em>足を動かして</em>ボールの<em>正面</em>に入る", "打つ瞬間は<em>止まって</em>、ひざを曲げて<em>低く</em>", "時間いっぱい<em>続ける</em>"]},
+    {t: "フリーディンク（4人）", ppl: [4], min: 8, goal: "正面・クロスを自由に打ち分けながら、ディンクを続ける", p: ["<em>4人（2対2）</em>で、全員<em>キッチンライン</em>に立つ", "ディンクを<em>正面</em>にも<em>クロス</em>にも<em>自由に</em>打つ", "どこに来ても<em>足を動かして</em>ボールの正面に入る", "ペアで<em>声をかけ合い</em>、真ん中の球は<em>どちらが取るか</em>決める", "時間の半分で<em>左右の位置を交代</em>"]},
     {t: "ディンクからロブ", min: 10, goal: "ディンクで相手を前に寄せてから、ロブで頭の上をぬく", p: ["キッチンラインで<em>ディンク</em>を続ける", "<em>ディンクを数球続けたら</em>ロブを上げる（来ると分かっている状態で下がる練習）", "ロブを上げられた側は<em>横向き</em>で下がって<em>深く返す</em>", "返したら<em>キッチンラインまで戻って</em>ディンクから再開", "<em>2人</em>：正面でディンク。ロブは片方だけ。時間の半分で<em>交代</em>", "<em>3人</em>：ペア2人と反対側の1人。ロブは1人のほうが上げる。<em>3分ごと</em>に役を回す", "<em>4人</em>：2対2。最初は片方のペアだけロブ、時間の半分で<em>交代</em>。ロブを上げられたら<em>横の人が追って左右を入れかえる</em>"]},
     {t: "ドロップ練習（下がって・前へ）", min: 10, goal: "下がっても前に出ても、キッチンにやわらかく落とす", p: ["2人とも<em>キッチンライン</em>に立ってスタート", "1人は<em>キッチンラインのまま</em>受ける", "もう1人は、ボールが相手の<em>キッチン（ノンボレーゾーン）に入るたび</em>に<em>1歩下がる</em>", "<em>エンドライン</em>まで下がったら、入るたびに<em>1歩ずつ前へ</em>", "<em>キッチンライン</em>までもどったら<em>交代</em>して同じようにやる"]},
     {t: "止まって打つ練習", min: 8, goal: "打つ瞬間に体を止めて、ミスを減らす", p: ["ボールが飛んでいる間に<em>動いて</em>、打つ場所に入る", "<em>相手が打つ瞬間</em>は止まって構える", "<em>自分が打つ瞬間</em>も、止まってから打つ"]},
@@ -297,12 +319,16 @@ const LEVELS = {
     {t: "ボレーの打ち合い", min: 6, goal: "ネット前で、パドルを前に出して打ち合う", p: ["キッチンラインで向かい合い、<em>ノーバウンド</em>で打ち合う", "パドルは<em>胸の前</em>、<em>振りすぎない</em>", "強さより<em>続けること</em>を大切に", "<em>2人</em>：正面で打ち合う", "<em>3人</em>：ペア2人と1人で打ち合う。1人側は2人分を受ける。<em>2分ごと</em>に回す", "<em>4人</em>：2対2で、全員キッチンラインからボレーで打ち合う"]},
     {t: "ボレー＆ディンク切りかえ", min: 8, goal: "ディンクの中で、浮いた球だけボレーで返す", p: ["キッチンラインで<em>ディンク</em>を続ける", "<em>浮いた球</em>だけ<em>ボレー</em>で返し、また<em>ディンクに戻す</em>", "低い球は<em>無理にボレーしない</em>", "<em>2人</em>：正面でディンクとボレー", "<em>3人</em>：ペア2人と1人。1人側は<em>浮いた球をボレーする</em>のが役目。<em>2分ごと</em>に回す", "<em>4人</em>：2対2で、浮いた球を<em>見のがさず</em>ボレー"]},
     {t: "ロールボレー", min: 8, goal: "下から上へこすり上げるボレーで、相手の足元に沈める", p: ["1人は<em>キッチンライン</em>、もう1人は<em>キッチンラインとエンドラインの間</em>に立つ", "キッチンラインの人が<em>相手の胸〜腰の高さ</em>に球を送る", "うしろの人は<em>ノーバウンド</em>で、パドルを<em>下から上へこすり上げて</em>回転をかける", "大きく振らず<em>コンパクトに</em>。相手の<em>足元</em>に沈める", "<em>2人</em>：時間の半分で<em>位置を交代</em>", "<em>3人</em>：キッチンラインの人1人、うしろの人2人で<em>1球ずつ交代</em>。2分ごとに前の人を回す", "<em>4人</em>：<em>クロス</em>と<em>ストレート</em>の2か所で同時に。時間の半分で交代"]},
-    {t: "ゲーム形式", min: 10, goal: "ドロップとディンクを試合で使う", p: ["時間いっぱい<em>ダブルス</em>のゲーム", "サーブ側は<em>3球目をドロップ</em>にしてみる"]},
+    {t: "ゲーム形式", min: 10, goal: "ドロップとディンクを試合で使う", p: ["時間いっぱい<em>ゲーム</em>", "サーブ側は<em>3球目をドロップ</em>にしてみる", "<em>2人</em>：<em>シングルス</em>でゲーム", "<em>3人</em>：2対1で、1人側は<em>半面（片側）だけ</em>守る。1ゲームごとに1人側を交代", "<em>4人</em>：<em>ダブルス</em>でゲーム"]},
+    {t: "壁打ち（ひとり）", ppl: [1], min: 8, goal: "ひとりで、打つ感覚とリズムをつかむ", p: ["壁から<em>2〜3m</em>はなれて、<em>ワンバウンド</em>で打ち続ける", "慣れたら<em>ノーバウンド（ボレー）</em>でも打つ", "打つ瞬間は<em>止まって</em>、ひざを曲げる"]},
+    {t: "フットワーク（ひとり）", ppl: [1], min: 5, goal: "構えと足の動きを体に覚えさせる", p: ["キッチンラインで<em>構える</em>", "<em>左右・前後</em>に2〜3歩すばやく動いて、<em>素振り</em>する", "打つ形のときは<em>止まって構える</em>"]},
+    {t: "サーブのねらい打ち（ひとり）", ppl: [1], min: 8, goal: "ねらった場所にサーブを入れる", p: ["ボールを何球か持って、<em>ベースライン</em>からななめのコートへサーブ", "<em>深い所・浅い所</em>など、ねらう場所を決めて打つ", "打ったら<em>拾い集めて</em>くり返す"]},
+    {t: "ひとりドロップ練習", ppl: [1], min: 8, goal: "うしろからキッチンへ、山なりで落とす感覚をつかむ", p: ["ボールを手で落として<em>ワンバウンド</em>させ、<em>ベースライン</em>から打つ", "相手の<em>キッチン</em>に落ちる<em>山なり</em>の高さを意識", "打ったら<em>拾い集めて</em>くり返す"]},
   ]},
   adv: {name: "上級", icon: "🔥", desc: "攻めと守りの切りかえ", drills: [
     {t: "ねらうディンク", min: 8, goal: "動きながら、ねらった所にディンクを打つ", p: ["<em>クロス</em>のディンクで、相手の<em>足元</em>をねらう", "<em>動きながら</em>でも、打つ瞬間は止まる", "浮いた球は<em>見のがさず</em>攻める準備"]},
-    {t: "クロスディンク（足を動かす）", min: 8, goal: "足を動かしてボールの正面に入り、クロスに返す", p: ["<em>2人1組</em>で、<em>クロス（ななめ）</em>に向かい合ってディンク", "<em>4人</em>のときは、<em>対角線</em>の相手と2組同時に", "手だけで取らずに<em>足を動かして</em>ボールの<em>正面</em>に入る", "打つ瞬間は<em>止まって</em>、ひざを曲げて<em>低く</em>", "時間いっぱい<em>続ける</em>"]},
-    {t: "フリーディンク（4人）", min: 8, goal: "正面・クロスを自由に打ち分けながら、ディンクを続ける", p: ["<em>4人（2対2）</em>で、全員<em>キッチンライン</em>に立つ", "ディンクを<em>正面</em>にも<em>クロス</em>にも<em>自由に</em>打つ", "どこに来ても<em>足を動かして</em>ボールの正面に入る", "ペアで<em>声をかけ合い</em>、真ん中の球は<em>どちらが取るか</em>決める", "時間の半分で<em>左右の位置を交代</em>"]},
+    {t: "クロスディンク（足を動かす）", min: 8, goal: "足を動かしてボールの正面に入り、クロスに返す", p: ["<em>2人1組</em>で、<em>クロス（ななめ）</em>に向かい合ってディンク", "<em>4人</em>：<em>対角線</em>の相手と2組同時に", "手だけで取らずに<em>足を動かして</em>ボールの<em>正面</em>に入る", "打つ瞬間は<em>止まって</em>、ひざを曲げて<em>低く</em>", "時間いっぱい<em>続ける</em>"]},
+    {t: "フリーディンク（4人）", ppl: [4], min: 8, goal: "正面・クロスを自由に打ち分けながら、ディンクを続ける", p: ["<em>4人（2対2）</em>で、全員<em>キッチンライン</em>に立つ", "ディンクを<em>正面</em>にも<em>クロス</em>にも<em>自由に</em>打つ", "どこに来ても<em>足を動かして</em>ボールの正面に入る", "ペアで<em>声をかけ合い</em>、真ん中の球は<em>どちらが取るか</em>決める", "時間の半分で<em>左右の位置を交代</em>"]},
     {t: "ディンクからロブ", min: 10, goal: "ディンクで相手を前に寄せてから、ロブで頭の上をぬく", p: ["キッチンラインで<em>ディンク</em>を続ける", "ロブは<em>いつ上げてもOK</em>。受ける側は<em>相手の構えを見て読む</em>", "ロブを上げられた側は<em>横向き</em>で下がって<em>深く返す</em>", "返したあとは<em>ポイントまで</em>続ける", "<em>2人</em>：正面でディンク。ロブは片方だけ。時間の半分で<em>交代</em>", "<em>3人</em>：ペア2人と反対側の1人。ロブは1人のほうが上げる。<em>3分ごと</em>に役を回す", "<em>4人</em>：2対2。最初は片方のペアだけロブ、時間の半分で<em>交代</em>。ロブを上げられたら<em>横の人が追って左右を入れかえる</em>"]},
     {t: "ドロップ練習（下がって・前へ）", min: 10, goal: "下がっても前に出ても、キッチンにやわらかく落とす", p: ["2人とも<em>キッチンライン</em>に立ってスタート", "1人は<em>キッチンラインのまま</em>受ける", "もう1人は、ボールが相手の<em>キッチン（ノンボレーゾーン）に入るたび</em>に<em>1歩下がる</em>", "<em>エンドライン</em>まで下がったら、入るたびに<em>1歩ずつ前へ</em>", "<em>キッチンライン</em>までもどったら<em>交代</em>して同じようにやる"]},
     {t: "スピードアップと守り", min: 8, goal: "ディンクから攻める・攻められたら守る", p: ["ディンクの途中で、相手の<em>肩・利き手側</em>へ速い球", "受ける側は<em>パドルを前</em>にして<em>ブロック</em>", "攻めと守りを<em>交代</em>しながら"]},
@@ -314,7 +340,11 @@ const LEVELS = {
     {t: "ボレー＆ディンク切りかえ", min: 8, goal: "ディンクの中で、浮いた球だけボレーで返す", p: ["キッチンラインで<em>ディンク</em>を続ける", "<em>浮いた球</em>だけ<em>ボレー</em>で返し、また<em>ディンクに戻す</em>", "低い球は<em>無理にボレーしない</em>", "<em>2人</em>：正面でディンクとボレー", "<em>3人</em>：ペア2人と1人。1人側は<em>浮いた球をボレーする</em>のが役目。<em>2分ごと</em>に回す", "<em>4人</em>：2対2で、浮いた球を<em>見のがさず</em>ボレー"]},
     {t: "ロールボレー", min: 8, goal: "下から上へこすり上げるボレーで、相手の足元に沈める", p: ["1人は<em>キッチンライン</em>、もう1人は<em>キッチンラインとエンドラインの間</em>に立つ", "キッチンラインの人が<em>相手の胸〜腰の高さ</em>に球を送る", "うしろの人は<em>ノーバウンド</em>で、パドルを<em>下から上へこすり上げて</em>回転をかける", "大きく振らず<em>コンパクトに</em>。相手の<em>足元</em>に沈める", "<em>2人</em>：時間の半分で<em>位置を交代</em>", "<em>3人</em>：キッチンラインの人1人、うしろの人2人で<em>1球ずつ交代</em>。2分ごとに前の人を回す", "<em>4人</em>：<em>クロス</em>と<em>ストレート</em>の2か所で同時に。時間の半分で交代"]},
     {t: "サイドの攻め（アーニー）", min: 6, goal: "サイドライン際の球をネット横から攻める", p: ["相手のディンクが<em>サイドライン際</em>に来たら", "キッチンの<em>外側（横）</em>に出てノーバウンドで打つ", "<em>キッチンに足を入れない</em>ように注意"]},
-    {t: "ゲーム形式", min: 12, goal: "ポイントの取り方を意識して試合をする", p: ["時間いっぱい<em>ダブルス</em>のゲーム", "1ポイントごとに<em>何で決まったか</em>をペアで話す"]},
+    {t: "ゲーム形式", min: 12, goal: "ポイントの取り方を意識して試合をする", p: ["時間いっぱい<em>ゲーム</em>", "1ポイントごとに<em>何で決まったか</em>をペアで話す", "<em>2人</em>：<em>シングルス</em>でゲーム", "<em>3人</em>：2対1で、1人側は<em>半面（片側）だけ</em>守る。1ゲームごとに1人側を交代", "<em>4人</em>：<em>ダブルス</em>でゲーム"]},
+    {t: "壁打ち（ひとり）", ppl: [1], min: 8, goal: "ひとりで、打つ感覚とリズムをつかむ", p: ["壁から<em>2〜3m</em>はなれて、<em>ワンバウンド</em>で打ち続ける", "慣れたら<em>ノーバウンド（ボレー）</em>でも打つ", "打つ瞬間は<em>止まって</em>、ひざを曲げる"]},
+    {t: "フットワーク（ひとり）", ppl: [1], min: 5, goal: "構えと足の動きを体に覚えさせる", p: ["キッチンラインで<em>構える</em>", "<em>左右・前後</em>に2〜3歩すばやく動いて、<em>素振り</em>する", "打つ形のときは<em>止まって構える</em>"]},
+    {t: "サーブのねらい打ち（ひとり）", ppl: [1], min: 8, goal: "ねらった場所にサーブを入れる", p: ["ボールを何球か持って、<em>ベースライン</em>からななめのコートへサーブ", "<em>深い所・浅い所</em>など、ねらう場所を決めて打つ", "打ったら<em>拾い集めて</em>くり返す"]},
+    {t: "ひとりドロップ練習", ppl: [1], min: 8, goal: "うしろからキッチンへ、山なりで落とす感覚をつかむ", p: ["ボールを手で落として<em>ワンバウンド</em>させ、<em>ベースライン</em>から打つ", "相手の<em>キッチン</em>に落ちる<em>山なり</em>の高さを意識", "打ったら<em>拾い集めて</em>くり返す"]},
   ]},
 };
 
@@ -333,8 +363,8 @@ const catOf = d => CATNAME[d.cat] ? d.cat : guessCat(d.t);
 for (const k in LEVELS) LEVELS[k].drills = LEVELS[k].drills.map((d, i) => ({...d, cat: catOf(d), _i: i})).sort((a, b) => CATORD[a.cat] - CATORD[b.cat] || a._i - b._i);
 const catHead = c => `<div class="cathead">${CATNAME[c]}</div>`;
 const toText = h => h.replace(/<em>(.*?)<\/em>/g, "【$1】");
-const baseMenu = lv => LEVELS[lv].drills.map(d => ({t: d.t, cat: d.cat, goal: d.goal, p: d.p.map(toText), min: d.min, on: true}));
-function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, run})); const own = {}; for (const k in menus) if (JSON.stringify(menus[k]) !== JSON.stringify(baseMenu(k))) own[k] = menus[k]; localStorage.setItem("yp_renshu_menus", JSON.stringify(own)); } catch(e){} }
+const baseMenu = lv => LEVELS[lv].drills.map(d => ({t: d.t, cat: d.cat, ...(d.ppl ? {ppl: d.ppl} : {}), goal: d.goal, p: d.p.map(toText), min: d.min, on: true}));
+function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, run, people})); const own = {}; for (const k in menus) if (JSON.stringify(menus[k]) !== JSON.stringify(baseMenu(k))) own[k] = menus[k]; localStorage.setItem("yp_renshu_menus", JSON.stringify(own)); } catch(e){} }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mark = s => esc(s).replace(/【(.+?)】/g, "<em>$1</em>");
 
@@ -343,14 +373,46 @@ function drawLevels(){
     `<button class="lvb${k === level ? " on" : ""}" data-k="${k}"><span class="i">${v.icon}</span>${v.name}<small>${v.desc}</small></button>`).join("");
   $("lvbtns").querySelectorAll("button").forEach(b => b.onclick = () => { level = b.dataset.k; drawLevels(); drawPicks(); save(); });
 }
-let showOff = false; // チェックを外した練習も表示するか
+const openD = new Set(); // くわしく表示している練習
+let showOff = false;
+// ---- 人数（1〜4人）。人数でできる練習とやり方が変わる ----
+let people = 4;
+// その練習ができる人数：決めてあればそれ、なければ「N人：」の行から、それもなければ2〜4人
+function pplOf(d){
+  if (Array.isArray(d.ppl) && d.ppl.length) return d.ppl;
+  const f = [...new Set(d.p.map(x => (x.match(/^【(\d)人】：/) || [])[1]).filter(Boolean).map(Number))];
+  return f.length ? f : [2, 3, 4];
+}
+const fits = d => pplOf(d).includes(people);
+const PPLNOTE = {1: "ひとりでできる練習（壁打ち・サーブなど）だけが出ます", 2: "2人で向かい合ってやる形になります", 3: "2人＋1人で、交代しながらやる形になります", 4: "2対2、または2人ずつ2か所でやる形になります"};
+function drawPeople(){
+  document.querySelectorAll("#pbtns .pb").forEach(b => b.classList.toggle("on", +b.dataset.p === people));
+  $("pplG").textContent = "👥 " + PPLNOTE[people];
+}
+document.querySelectorAll("#pbtns .pb").forEach(b => b.onclick = () => { people = +b.dataset.p; drawPeople(); drawPicks(); save(); });
+// 練習中のやり方：その人数の行だけ出す（ほかの人数の行は出さない）。人数の行がない練習には目安を足す
+const AUTO = {3: "【3人】：2人で練習し、1人は<em>交代</em>で入る（2分ごとに回す）", 4: "【4人】：<em>2人ずつ2か所</em>（ストレートとクロス）で同時にやる"};
+function pointsFor(d, P){
+  const lines = d.p.filter(x => { const m = x.match(/^【(\d)人】：/); return !m || +m[1] === P; });
+  if (P && !d.p.some(x => x.startsWith(`【${P}人】：`)) && AUTO[P] && pplOf(d).includes(P)) lines.push(AUTO[P].replace(/<em>(.*?)<\/em>/g, "【$1】"));
+  return lines.map(x => /^【\d人】：/.test(x) ? `<li class="fit">${mark(x)}</li>` : `<li>${mark(x)}</li>`).join("");
+}
+// ---- 練習の記録（いつ・何人・どのレベル・いくつやったか） ----
+let log = [];
+try { log = JSON.parse(localStorage.getItem("yp_renshu_log") || "[]"); } catch(e){}
+function saveLog(){ try { localStorage.setItem("yp_renshu_log", JSON.stringify(log.slice(-100))); } catch(e){} }
+function drawLog(){
+  const el = $("logList"); if (!el) return;
+  $("logBox").classList.toggle("hidden", !log.length);
+  el.innerHTML = log.slice(-15).reverse().map(r => `<tr><td>${esc(r.date)}</td><td>👥 ${r.people}人</td><td>${LEVELS[r.level] ? LEVELS[r.level].icon + LEVELS[r.level].name : ""}</td><td>${r.done}/${r.n}終了</td></tr>`).join("");
+} // チェックを外した練習も表示するか
 function drawPicks(){
-  const M = menus[level], vis = M.map((d, n) => n).filter(n => showOff || M[n].on), offN = M.length - M.filter(x => x.on).length;
-  let k = 0; const num = M.map(d => d.on ? ++k : 0);
-  $("picks").innerHTML = vis.map((n, v) => { const d = M[n], c = catOf(d), head = (v === 0 || catOf(M[vis[v - 1]]) !== c) ? catHead(c) : ""; return `${head}<div class="pick${d.on ? "" : " off"}" data-n="${n}">
+  const M = menus[level], use = d => d.on && fits(d), vis = M.map((d, n) => n).filter(n => showOff || use(M[n])), offN = M.length - M.filter(use).length;
+  let k = 0; const num = M.map(d => use(d) ? ++k : 0);
+  $("picks").innerHTML = vis.map((n, v) => { const d = M[n], c = catOf(d), head = (v === 0 || catOf(M[vis[v - 1]]) !== c) ? catHead(c) : ""; return `${head}<div class="pick${use(d) ? "" : " off"}" data-n="${n}">
     <input type="checkbox" data-n="${n}"${d.on ? " checked" : ""}>
-    <div><div class="pt">${d.on ? num[n] + ". " : "（外した）"}${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div><div class="prow"><button class="mv" data-n="${n}" data-d="-1"${v === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${v === vis.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div></div>
-    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div></div>`; }).join("")
+    <div><div class="pt">${use(d) ? num[n] + ". " : d.on ? `（${people}人ではできない）` : "（外した）"}${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div></div>
+    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div><div class="prow"><button class="det${openD.has(d) ? " on" : ""}" data-n="${n}">${openD.has(d) ? "▲ とじる" : "📖 くわしく"}</button><button class="mv" data-n="${n}" data-d="-1"${v === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${v === vis.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div>${openD.has(d) ? `<ul class="pdet">${pointsFor(d, people) || "<li>（やり方はまだ書かれていません）</li>"}</ul>` : ""}</div>`; }).join("")
     || `<div class="note">${M.length ? "表示する練習がありません。下の「外した練習を表示」で戻せます。" : "練習がありません。下の「＋ 練習を追加」で作ってください。"}</div>`;
   $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => {
     const d = M[+c.dataset.n]; d.on = c.checked; save(); drawPicks();
@@ -358,17 +420,18 @@ function drawPicks(){
   });
   $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; d.min = Math.min(60, Math.max(1, d.min + (+b.dataset.d))); drawPicks(); save(); });
   $("picks").querySelectorAll(".editd").forEach(b => b.onclick = () => openEdit(+b.dataset.n));
+  $("picks").querySelectorAll(".det").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; openD.has(d) ? openD.delete(d) : openD.add(d); drawPicks(); });
   $("picks").querySelectorAll(".mv").forEach(b => b.onclick = () => {
     // 見えている練習の1つ上（下）へ動かす。隠れている練習は飛ばす
     const i = +b.dataset.n, p = vis.indexOf(i) + (+b.dataset.d); if (p < 0 || p >= vis.length) return;
     const j = vis[p], d = M.splice(i, 1)[0]; M.splice(j, 0, d); save(); drawPicks();
     const row = $("picks").querySelector(`.pick[data-n="${M.indexOf(d)}"]`); if (row){ row.classList.add("moved"); setTimeout(() => row.classList.remove("moved"), 600); }
   });
-  const on = M.filter(x => x.on), sum = on.reduce((a, x) => a + x.min, 0);
+  const on = M.filter(use), sum = on.reduce((a, x) => a + x.min, 0);
   $("total").textContent = `${on.length}メニュー・合計 約${sum}分`;
   $("startBtn").disabled = !on.length;
   const sb = $("offBtn"); sb.classList.toggle("hidden", !offN);
-  sb.textContent = showOff ? "🙈 外した練習をかくす" : `👁 外した練習を表示（${offN}つ）`;
+  sb.textContent = showOff ? "🙈 外した練習をかくす" : `👁 外した練習・${people}人でできない練習を表示（${offN}つ）`;
 }
 // ---- 練習の追加・変更（スマホに保存。ネットなしでもOK） ----
 let editN = -1;
@@ -376,6 +439,7 @@ function openEdit(n){
   editN = n; const d = n < 0 ? {t: "", goal: "", p: [], min: 8} : menus[level][n];
   $("eHead").textContent = n < 0 ? "＋ 練習を追加（" + LEVELS[level].name + "）" : "✏️ 練習を変える";
   $("eCat").innerHTML = CATS.map(([k, v]) => `<option value="${k}">${v}</option>`).join(""); $("eCat").value = n < 0 ? "dink" : catOf(d);
+  { const pp = n < 0 ? [2, 3, 4] : pplOf(d); document.querySelectorAll("#ePpl input").forEach(c => c.checked = pp.includes(+c.value)); }
   $("eT").value = d.t; $("eGoal").value = d.goal; $("eP").value = d.p.join("\n"); $("eMin").value = d.min;
   $("eDel").classList.toggle("hidden", n < 0); $("eUp").parentNode.classList.toggle("hidden", n < 0);
   $("edit").classList.remove("hidden"); $("eT").focus();
@@ -384,7 +448,9 @@ const closeEdit = () => $("edit").classList.add("hidden");
 $("eCancel").onclick = closeEdit;
 $("eSave").onclick = () => {
   const t = $("eT").value.trim(); if (!t){ toast("⚠ 練習の名前を入れてください"); $("eT").focus(); return; }
-  const d = {t, cat: $("eCat").value, goal: $("eGoal").value.trim(), p: $("eP").value.split("\n").map(x => x.trim()).filter(Boolean),
+  const pp = [...document.querySelectorAll("#ePpl input:checked")].map(c => +c.value);
+  if (!pp.length){ toast("⚠ できる人数を1つ以上えらんでください"); return; }
+  const d = {t, ppl: pp, cat: $("eCat").value, goal: $("eGoal").value.trim(), p: $("eP").value.split("\n").map(x => x.trim()).filter(Boolean),
     min: Math.min(60, Math.max(1, Math.round(+$("eMin").value) || 8)), on: true};
   if (editN < 0) { const M = menus[level]; let at = M.length; for (let i = M.length - 1; i >= 0; i--) if (CATORD[catOf(M[i])] <= CATORD[d.cat]) { at = i + 1; break; } else at = i; M.splice(at, 0, d); } else { d.on = menus[level][editN].on; menus[level][editN] = d; }
   save(); closeEdit(); drawPicks(); toast(editN < 0 ? "＋ 追加しました" : "✅ 変更しました");
@@ -398,7 +464,9 @@ $("resetMenu").onclick = () => { if (!confirm(LEVELS[level].name + "の練習を
 
 $("startBtn").onclick = () => {
   if (run && run.items.some(x => x.done) && !confirm("いま進めている練習は消えて、最初から始めます。よろしいですか？")) return;
-  run = {level, items: menus[level].filter(x => x.on).map(x => ({t: x.t, cat: catOf(x), goal: x.goal, p: x.p.slice(), min: x.min, done: false}))};
+  const now = new Date(), id = now.getTime();
+  log.push({id, date: `${now.getMonth() + 1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`, people, level, n: menus[level].filter(x => x.on && fits(x)).length, done: 0}); saveLog(); drawLog();
+  run = {level, people, logId: id, items: menus[level].filter(x => x.on && fits(x)).map(x => ({t: x.t, cat: catOf(x), ppl: pplOf(x), goal: x.goal, p: x.p.slice(), min: x.min, done: false}))};
   save(); showRun(); timerReset(); window.scrollTo({top: 0});
 };
 $("editBtn").onclick = () => { $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawLevels(); drawPicks(); window.scrollTo({top: 0}); };
@@ -407,17 +475,19 @@ const curIdx = () => { const i = run.items.findIndex(x => !x.done); return i < 0
 function showRun(){
   $("setup").classList.add("hidden"); $("run").classList.remove("hidden");
   const L = LEVELS[run.level], t = $("timer"), ci = curIdx(), left = run.items.filter(x => !x.done).length;
-  $("runHead").innerHTML = `${L.icon} <b>${L.name}</b>のメニュー（${run.items.length}つ・約${run.items.reduce((a, x) => a + x.min, 0)}分）`;
+  const P = run.people || 0;
+  $("runHead").innerHTML = `${L.icon} <b>${L.name}</b>のメニュー（${run.items.length}つ・約${run.items.reduce((a, x) => a + x.min, 0)}分）` + (P ? `<div class="pplbar">👥 今日は<b>${P}人</b>で練習</div>` : "");
   $("list").innerHTML = run.items.map((it, n) => { const d = it, c = catOf(it), head = (n === 0 || catOf(run.items[n - 1]) !== c) ? catHead(c) : ""; return `${head}<div class="drill${it.done ? " done" : ""}${!it.done && n === ci ? " cur" : ""}" id="dr${n}">
     <h3><span>${n + 1}. ${esc(d.t)}${it.done ? "（終了）" : ""}</span><span><span class="mins">⏱ ${it.min}分</span> <button class="donebtn" data-n="${n}">${it.done ? "↩ 戻す" : "✅ 終了"}</button></span></h3>
-    <div class="body">${d.goal ? `<div class="goal">🎯 <b>ねらい：</b>${esc(d.goal)}</div>` : ""}<ul>${d.p.map(x => `<li>${mark(x)}</li>`).join("")}</ul></div></div>`; }).join("");
+    <div class="body">${d.goal ? `<div class="goal">🎯 <b>ねらい：</b>${esc(d.goal)}</div>` : ""}<ul>${pointsFor(d, P)}</ul></div></div>`; }).join("");
   $("list").querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.n));
   const box = $("dr" + ci); if (box) box.after(t);
   $("progress").textContent = left ? `${run.items.length - left} / ${run.items.length} 終了（いまは「${run.items[ci].t}」）` : `🎉 全部の練習が終わりました！おつかれさまでした`;
   t.classList.toggle("hidden", !left);
 }
 function toggleDone(n){
-  const it = run.items[n]; it.done = !it.done; save(); showRun(); timerReset();
+  const it = run.items[n]; it.done = !it.done; save();
+  const r = log.find(x => x.id === run.logId); if (r) { r.done = run.items.filter(x => x.done).length; saveLog(); drawLog(); } showRun(); timerReset();
   if (it.done) { const nx = $("dr" + curIdx()); if (nx) nx.scrollIntoView({behavior: "smooth", block: "start"}); }
 }
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
@@ -522,13 +592,14 @@ drawAlarmSet();
 
 // ---- 最初の表示（保存していた続きがあれば、そこから） ----
 try { const sv = JSON.parse(localStorage.getItem("yp_renshu") || "null");
-  if (sv) { level = LEVELS[sv.level] ? sv.level : "beg"; run = sv.run; } } catch(e){}
+  if (sv) { level = LEVELS[sv.level] ? sv.level : "beg"; run = sv.run; if (sv.people >= 1 && sv.people <= 4) people = sv.people; } } catch(e){}
 try { menus = JSON.parse(localStorage.getItem("yp_renshu_menus") || "null"); } catch(e){}
 if (!menus || typeof menus !== "object") menus = {};
 for (const k in LEVELS) if (!Array.isArray(menus[k])) menus[k] = baseMenu(k);
 // 前の版で始めた練習の続き（番号で持っていた形）を、中身つきの形に直す
 if (run && LEVELS[run.level] && Array.isArray(run.items)) run.items = run.items.map(x => x.t ? x : {...LEVELS[run.level].drills[x.i], p: LEVELS[run.level].drills[x.i].p.map(toText), min: x.min, done: x.done});
-drawLevels(); drawPicks();
+drawLevels(); drawPicks(); drawPeople(); drawLog();
+$("logClear").onclick = () => { if (!confirm("練習の記録をすべて消しますか？")) return; log = []; saveLog(); drawLog(); };
 if (run && LEVELS[run.level]) showRun(); else run = null;
 try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
   if (st && run) { extra = st.extra || 0; if (st.running && st.endAt > Date.now()) { tm = st; tick = setInterval(onTick, 250); } else timerReset(true); }
@@ -537,7 +608,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-18", VERSION_LABEL = "No.18";
+const VERSION = "renshu-2026-12-07-20", VERSION_LABEL = "No.20";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
