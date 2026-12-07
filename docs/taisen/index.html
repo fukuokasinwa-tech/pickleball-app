@@ -72,14 +72,14 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .donetag { font-size:15px; background:#888; color:#fff; border-radius:999px; padding:3px 10px; margin-left:8px; vertical-align:6px; }
 .callhead button { white-space:nowrap; flex-shrink:0; background:#333; color:#fff; border:none; border-radius:999px; padding:8px 14px; font-size:15px; font-weight:900; font-family:inherit; }
 #callBody { flex:1; overflow:auto; padding-top:10px; }
-.ccourt { background:#fff; color:var(--ink); border-radius:18px; padding:8px 12px 8px; margin-bottom:8px; }
+.ccourt { background:#fff; color:var(--ink); border-radius:16px; padding:6px 12px 6px; margin-bottom:7px; }
 .ccourt .tag { font-size:12px; }
 .ccourt .cn { display:inline-block; background:var(--y); border:2px solid var(--ink); border-radius:10px; padding:2px 10px; font-size:18px; font-weight:900; }
 .cteams { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; text-align:center; margin-top:6px; }
-.cteams .t { font-size:38px; white-space:nowrap; font-weight:900; letter-spacing:.02em; line-height:1.1; }
+.cteams .t { font-size:34px; white-space:nowrap; font-weight:900; letter-spacing:.02em; line-height:1.1; }
 .cteams .vs { color:#E60012; font-size:22px; font-weight:900; padding:0 6px; }
 .crest { background:#333; border-radius:18px; padding:8px 14px; font-size:16px; }
-.crest .t { font-size:32px; font-weight:900; color:#fff; }
+.crest .t { font-size:30px; vertical-align:-3px; font-weight:900; color:#fff; }
 .crest .m, #call .t .m { color:#64B5F6; } .crest .w { color:#F48FB1; }
 .ccourt .m { color:#1565C0; } .ccourt .w { color:#D81B60; }
 .away { color:#E60012 !important; }
@@ -109,6 +109,22 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .ccourt.freec .cn { color:var(--ink); }
 .rest.single { background:#FFF6D6; color:var(--ink); }
 .svs { color:#FF6B6B; font-size:22px; }
+.timer { display:flex; align-items:center; justify-content:space-between; gap:8px; background:#222; border:2px solid #444; border-radius:16px; padding:6px 10px; margin-top:8px; }
+.tlabel { font-size:12px; color:#aaa; }
+.ttime { font-size:40px; font-weight:900; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:.02em; color:#fff; }
+.timer.warn { border-color:#FFD600; } .timer.warn .ttime { color:#FFD600; }
+.timer.over { border-color:#FF3B30; background:#3a0d0d; } .timer.over .ttime { color:#FF3B30; }
+.tbtns { display:flex; gap:6px; }
+.tbtns button { border:none; border-radius:999px; padding:10px 12px; font-size:15px; font-weight:900; font-family:inherit; background:#444; color:#fff; white-space:nowrap; }
+.tbtns .tgo { background:#0a8a3a; } .tbtns .tgo.pause { background:#F9A825; color:var(--ink); }
+.alarm { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:16px; animation:flash .6s steps(1) infinite; }
+@keyframes flash { 0% { background:rgba(230,0,18,.92); } 50% { background:rgba(0,0,0,.9); } }
+.abox { background:#fff; border:4px solid var(--ink); border-radius:22px; padding:18px; width:100%; max-width:380px; text-align:center; }
+.aicon { font-size:64px; line-height:1; } .atitle { font-size:34px; font-weight:900; color:#E60012; margin:6px 0 2px; }
+.asub { font-size:16px; margin-bottom:12px; }
+.abox .btn { width:100%; margin-top:8px; font-size:18px; }
+.mini { position:sticky; top:6px; z-index:20; margin:0 auto 10px; width:max-content; background:var(--ink); color:#fff; border-radius:999px; padding:6px 14px; font-weight:900; font-size:16px; font-variant-numeric:tabular-nums; }
+.mini.warn { color:#FFD600; } .mini.over { background:#E60012; }
 .callnav { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .callnav .btn { font-size:17px; padding:10px; }
 .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
@@ -131,6 +147,15 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 <button id="updBtn" class="updbtn">🔄 更新を確認</button></div></header>
 <div id="newVer" class="newver hidden">🆕 新しい版があります <button id="newVerBtn">今すぐ更新する</button></div>
 <div id="toast" class="toast hidden"></div>
+<div id="alarm" class="alarm hidden">
+  <div class="abox">
+    <div class="aicon">⏰</div>
+    <div class="atitle">時間です！</div>
+    <div class="asub" id="aSub"></div>
+    <button class="btn go" id="aDone">✅ この試合を終了する</button>
+    <button class="btn" id="aStop">🔕 音を止める</button>
+  </div>
+</div>
 
 <div class="card">
   <label>組み方</label>
@@ -148,6 +173,10 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   <div class="row two">
     <div><label for="c">コート数</label><div class="num"><button data-t="c" data-d="-1">−</button><input id="c" type="number" inputmode="numeric" value="3" min="1" max="6"><button data-t="c" data-d="1">＋</button></div></div>
     <div><label for="r">試合数</label><div class="num"><button data-t="r" data-d="-1">−</button><input id="r" type="number" inputmode="numeric" value="10" min="1" max="40"><button data-t="r" data-d="1">＋</button></div></div>
+  </div>
+  <div class="row two" style="margin-top:10px">
+    <div><label for="tm">⏱ 1試合の時間（分）</label><div class="num"><button data-t="tm" data-d="-1">−</button><input id="tm" type="number" inputmode="numeric" value="10" min="1" max="60"><button data-t="tm" data-d="1">＋</button></div></div>
+    <div class="note" style="align-self:end;margin:0 0 4px">呼び出し画面のタイマーで使います。残り1分と0分でアラームが鳴ります。</div>
   </div>
   <label style="margin-top:12px">レベル分け</label>
   <div class="modes lmodes">
@@ -169,6 +198,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   <div class="card guidecard"><div id="guide2"></div>
   <button class="btn go copy" id="callBtn">📣 呼び出し画面</button>
   <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button></div>
+  <div id="mini" class="mini hidden"></div>
   <div id="progress" class="progress"></div>
   <div id="plan"></div>
   <div class="card"><div style="font-weight:900;margin-bottom:6px">📊 一人ずつの試合数・休み <span id="fair"></span></div><div class="stats" id="stats"></div></div>
@@ -188,6 +218,10 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 </div>
 <div id="call" class="hidden">
   <div class="callhead"><span id="callTitle"></span><button id="callClose">✕ 閉じる</button></div>
+  <div class="timer" id="timer">
+    <div class="tleft"><div class="tlabel" id="tLabel">⏱ 試合時間</div><div class="ttime" id="tTime">10:00</div></div>
+    <div class="tbtns"><button id="tStart" class="tgo">▶ スタート</button><button id="tReset">↺ 戻す</button></div>
+  </div>
   <div id="callBody"></div>
   <button class="btn go copy calldone" id="callDone"></button>
   <button class="leavebtn" id="callLeave">🚪 途中で抜ける人・戻る人</button>
@@ -333,7 +367,7 @@ function info(){
 function setFair(){ $("r").value = fairRounds(total(), +$("c").value) || 1; info(); if (typeof drawLevels === "function" && lmode !== "off") drawLevels(); }
 document.querySelectorAll(".num button").forEach(b => b.onclick = () => {
   const el=$(b.dataset.t); el.value = Math.min(+el.max, Math.max(+el.min, (+el.value||0) + (+b.dataset.d)));
-  if (b.dataset.t !== "r") setFair(); else info();
+  if (b.dataset.t === "tm") { timerReset(); return; } if (b.dataset.t !== "r") setFair(); else info();
 });
 ["n","nm","nw","c"].forEach(id => $(id).addEventListener("change", setFair)); $("r").addEventListener("change", info);
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
@@ -462,7 +496,7 @@ function showCall(){
       <div class="cteams"><span class="t">${nm(x.pair[0])}</span><span class="vs">vs</span><span class="t">${nm(x.pair[1])}</span></div></div>`).join("") +
       sp.free.map(c => `<div class="ccourt freec"><span class="cn">コート${c}</span>　空き</div>`).join("") +
       (sp.rest.length === 2 ? `<div class="crest">☕ 休憩 または 🏓 シングル練習<br><span class="t">${sp.rest.map(nm).join('<span class="svs"> vs </span>')}</span></div>`
-        : sp.rest.length ? `<div class="crest">☕ 休み<br><span class="t">${sp.rest.map(nm).join("・")}</span></div>` : ""))(spare(rd)) +
+        : sp.rest.length ? `<div class="crest">☕ 休み　<span class="t">${sp.rest.map(nm).join("・")}</span></div>` : ""))(spare(rd)) +
     (rd.away && rd.away.length ? `<div class="crest away">🚪 抜けた人：${rd.away.map(nm).join("・")}</div>` : "");
   $("callPrev").disabled = cur === 0; $("callNext").disabled = cur === last.plan.length - 1;
 }
@@ -471,7 +505,7 @@ function toggleDone(i){
   last.plan[i].done = !last.plan[i].done; render();
   if (!callOpen && last.plan[i].done) { const n = $("rd" + nextUndone()); if (n && nextUndone() !== i) n.scrollIntoView({behavior:"smooth", block:"center"}); }
 }
-$("callDone").onclick = () => { toggleDone(cur); showCall(); };
+$("callDone").onclick = () => { const was = last.plan[cur].done; toggleDone(cur); if (!was) timerReset(); showCall(); };
 $("callBtn").onclick = () => { cur = nextUndone(); callOpen = true; showCall(); $("call").classList.remove("hidden"); };
 $("callClose").onclick = () => { callOpen = false; $("call").classList.add("hidden"); };
 $("callPrev").onclick = () => { if (cur > 0) { cur--; showCall(); } };
@@ -510,7 +544,7 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, lmode, levels, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, lmode, levels, tm: $("tm").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 setFair();
 try {
@@ -520,13 +554,85 @@ try {
     const btn = document.querySelector(`.mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
     if (u.levels) levels = u.levels;
     const lb = document.querySelector(`.lmode[data-l="${u.lmode || "off"}"]`); if (lb) lb.click();
-    if (u.r) $("r").value = u.r; info();
+    if (u.r) $("r").value = u.r; if (u.tm) $("tm").value = u.tm; info();
     delete sv.ui; last = {...sv, away: new Set(sv.away || [])}; render();
   }
 } catch(e){}
+// ---- タイマーとアラーム ----
+// 画面を開いている間だけ動く（画面を消したり別のアプリにすると音は鳴らない）。動いている間は画面が暗くならないようにする。
+let tm = {running: false, endAt: 0, left: 0, warned: false, rang: false}, tick = null, ac = null, wake = null, ringT = null;
+const fullSec = () => Math.max(1, +$("tm").value || 10) * 60;
+const fmt = sec => { const a = Math.abs(Math.round(sec)); return (sec < 0 ? "-" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0"); };
+function beep(freq, ms, when){
+  if (!ac) return; const t = ac.currentTime + (when || 0);
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = "square"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.6, t + 0.01); g.gain.setValueAtTime(0.6, t + ms/1000 - 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + ms/1000);
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + ms/1000 + 0.02);
+}
+function warnSound(){ beep(1400, 180, 0); beep(1400, 180, 0.3); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+function ring(){ // ピピピッ、ピピピッ…を「音を止める」まで（最大1分）
+  let n = 0; clearInterval(ringT);
+  const once = () => { for (let i = 0; i < 4; i++) beep(i % 2 ? 2000 : 1600, 140, i * 0.18); if (navigator.vibrate) navigator.vibrate([400, 150, 400]); if (++n >= 40) stopRing(); };
+  once(); ringT = setInterval(once, 1500);
+}
+function stopRing(){ clearInterval(ringT); ringT = null; if (navigator.vibrate) navigator.vibrate(0); }
+async function keepAwake(on){
+  try { if (on && "wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => wake = null); }
+        if (!on && wake) { await wake.release(); wake = null; } } catch(e){}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && tm.running) keepAwake(true); });
+function remaining(){ return tm.running ? (tm.endAt - Date.now()) / 1000 : tm.left; }
+function drawTimer(){
+  const r = remaining(), cls = r <= 0 ? "over" : r <= 60 ? "warn" : "";
+  $("tTime").textContent = fmt(Math.ceil(r));
+  $("timer").className = "timer " + cls;
+  $("tLabel").textContent = r <= 0 ? "⏰ 時間オーバー" : tm.running ? "⏱ 残り時間" : (r < fullSec() ? "⏸ 一時停止中" : `⏱ 試合時間 ${fullSec()/60}分`);
+  const st = $("tStart"); st.textContent = tm.running ? "⏸ 止める" : (r < fullSec() ? "▶ 再開" : "▶ スタート"); st.classList.toggle("pause", tm.running);
+  const mini = $("mini"), show = tm.running || r < fullSec();
+  mini.classList.toggle("hidden", !show); mini.className = "mini " + cls + (show ? "" : " hidden");
+  mini.textContent = (r <= 0 ? "⏰ 時間です " : "⏱ 残り ") + fmt(Math.ceil(r));
+}
+function onTick(){
+  const r = remaining();
+  if (tm.running && !tm.warned && r <= 60 && fullSec() > 60){ tm.warned = true; warnSound(); toast("⏱ 残り1分です"); }
+  if (tm.running && !tm.rang && r <= 0){
+    tm.rang = true; ring();
+    const i = last ? last.plan.findIndex(rd => !rd.done) : -1;
+    $("aSub").textContent = i >= 0 ? `第${i+1}試合の時間が終わりました` : "";
+    $("alarm").classList.remove("hidden");
+  }
+  drawTimer();
+}
+function saveTimer(){ try { localStorage.setItem("yp_timer", JSON.stringify(tm)); } catch(e){} }
+function timerStart(){
+  if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} }
+  if (ac && ac.state === "suspended") ac.resume();
+  beep(1200, 60, 0); // ボタンを押したときに一度鳴らしておく（スマホで音を出せるようにするため）
+  const left = remaining() > 0 ? remaining() : fullSec();
+  tm = {running: true, endAt: Date.now() + left * 1000, left, warned: left <= 60, rang: false};
+  clearInterval(tick); tick = setInterval(onTick, 250); keepAwake(true); saveTimer(); drawTimer();
+}
+function timerPause(){ tm.left = remaining(); tm.running = false; clearInterval(tick); keepAwake(false); saveTimer(); drawTimer(); }
+function timerReset(){ stopRing(); tm = {running: false, endAt: 0, left: fullSec(), warned: false, rang: false}; clearInterval(tick); keepAwake(false);
+  $("alarm").classList.add("hidden"); saveTimer(); drawTimer(); }
+$("tStart").onclick = () => tm.running ? timerPause() : timerStart();
+$("tReset").onclick = timerReset;
+$("tm").addEventListener("change", timerReset);
+$("aStop").onclick = () => { stopRing(); $("alarm").classList.add("hidden"); };
+$("aDone").onclick = () => {
+  stopRing(); $("alarm").classList.add("hidden");
+  const i = last ? last.plan.findIndex(rd => !rd.done) : -1;
+  if (i >= 0) { toggleDone(i); if (callOpen) { cur = nextUndone(); showCall(); } }
+  timerReset();
+};
+try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
+  if (sv && sv.running && sv.endAt > Date.now()) { tm = sv; ac = null; clearInterval(tick); tick = setInterval(onTick, 250); }
+  else tm.left = fullSec();
+} catch(e){ tm.left = fullSec(); }
+drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-14", VERSION_LABEL = "12/7版 No.14";
+const VERSION = "2026-12-07-15", VERSION_LABEL = "12/7版 No.15";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
