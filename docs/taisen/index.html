@@ -79,6 +79,8 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .calldone { margin:6px 0 0; font-size:18px; padding:14px; }
 #call.done #callBody { filter:grayscale(1); opacity:.5; }
 #call.done .calldone { background:#fff; }
+.rest.single { background:#FFF6D6; color:var(--ink); }
+.svs { color:#FF6B6B; font-size:22px; }
 .callnav { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .callnav .btn { font-size:18px; }
 .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
@@ -310,7 +312,8 @@ function render(){
   const {players, plan, gender} = last;
   $("plan").innerHTML = plan.map((rd,i) => `<div class="round${rd.done ? " done" : ""}" id="rd${i}"><h3>第${i+1}試合${rd.done ? "（終了）" : ""}<button class="donebtn" data-i="${i}">${rd.done ? "↩ 戻す" : "✅ 終了"}</button></h3>` +
     rd.courts.map((m,c) => `<div class="court"><span class="c">コート${c+1}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}${kindTag(m, gender)}</span></div>`).join("") +
-    (rd.rest.length ? `<div class="rest">休み：<b>${rd.rest.map(nm).join("、")}</b></div>` : "") +
+    (rd.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${rd.rest.map(nm).join(" vs ")}</b></div>`
+      : rd.rest.length ? `<div class="rest">休み：<b>${rd.rest.map(nm).join("、")}</b></div>` : "") +
     (rd.away && rd.away.length ? `<div class="rest away">🚪 抜けた人：<b>${rd.away.map(nm).join("、")}</b></div>` : "") + `</div>`).join("");
   const st = {}; players.forEach(p => st[p]={g:0,r:0});
   plan.forEach(rd => { rd.courts.forEach(m => m.team1.concat(m.team2).forEach(p => st[p].g++)); rd.rest.forEach(p => st[p].r++); });
@@ -320,7 +323,7 @@ function render(){
   $("fair").innerHTML = diff === 0 ? '<span class="ok">✅ 全員の休みが同じ回数です</span>'
     : diff === 1 ? "（休みの差は1回まで）" : `（男女の組み方を優先したので、休みに最大${diff}回の差があります）`;
   $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered ? [numberGuide().replace(/<[^>]+>/g, "").replace(" の番号を配ってください。", "")] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
-    rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`), rd.rest.length ? [`休み：${rd.rest.join("・")}番`] : [], rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
+    rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`), rd.rest.length === 2 ? [`休憩 または シングル練習：${rd.rest.join("番 vs ")}番`] : rd.rest.length ? [`休み：${rd.rest.join("・")}番`] : [], rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
   $("guide2").innerHTML = "🎫 " + numberGuide();
   document.querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i));
   const left = plan.filter(rd => !rd.done).length;
@@ -345,7 +348,8 @@ function showCall(){
   $("callDone").textContent = rd.done ? "↩ 終了を取り消す" : "✅ この試合を終了する";
   $("callBody").innerHTML = rd.courts.map((m,c) => `<div class="ccourt"><span class="cn">コート${c+1}</span>${kindTag(m, last.gender)}
     <div class="cteams"><span class="t">${nums(m.team1)}</span><span class="vs">vs</span><span class="t">${nums(m.team2)}</span></div></div>`).join("") +
-    (rd.rest.length ? `<div class="crest">☕ 休み<br><span class="t">${rd.rest.map(nm).join("・")}</span></div>` : "") +
+    (rd.rest.length === 2 ? `<div class="crest">☕ 休憩 または 🏓 シングル練習<br><span class="t">${rd.rest.map(nm).join('<span class="svs"> vs </span>')}</span></div>`
+      : rd.rest.length ? `<div class="crest">☕ 休み<br><span class="t">${rd.rest.map(nm).join("・")}</span></div>` : "") +
     (rd.away && rd.away.length ? `<div class="crest away">🚪 抜けた人：${rd.away.map(nm).join("・")}</div>` : "");
   $("callPrev").disabled = cur === 0; $("callNext").disabled = cur === last.plan.length - 1;
 }
