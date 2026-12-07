@@ -657,7 +657,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-kind { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 10px 14px 0; padding: 8px 12px;
   border-radius: 14px; border: 2px solid var(--ink); font-size: .85rem; font-weight: 800; line-height: 1.45; }
 .ev-kind b { font-weight: 900; font-size: .95rem; }
-.ev-kind.enjoy { background: #E3F8E8; } .ev-kind.gachi { background: #FFE1E1; } .ev-kind.mix { background: #FFF1DE; }
+.ev-kind.enjoy { background: #E3F8E8; } .ev-kind.gachi { background: #FFE1E1; } .ev-kind.mix { background: #FFF1DE; } .ev-kind.joint { background: #E1ECFF; }
 [class*="st-key-famx_"] { margin: 0 14px 10px; }
 [class*="st-key-famx_"] summary p { font-weight: 900 !important; font-size: .9rem !important; }
 [class*="st-key-famrow_"] { border-bottom: 1px dashed #ddd; padding: 4px 0; }
@@ -687,7 +687,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-watch-note .wn-one { text-align: center; line-height: 1.6; white-space: nowrap; font-size: .9rem; }
 .ev-watch { margin-top: 8px; font-size: .85rem; font-weight: 800; color: #555; }
 .cal-chip.part { background: #FFE14D; color: #111; border-color: #111; }
-.cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; }
+.cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; } .cal-chip.k-joint { background: #E1ECFF; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
   font-size: .88rem; font-weight: 700; line-height: 1.6; margin: -4px 8px 16px 0; }
 .pk-join-tip b { font-weight: 900; }
@@ -806,7 +806,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   font-size: .62rem; font-weight: 800; line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all;
 }
-.cal-ev.k-enjoy { background: #BFEFC9; } .cal-ev.k-gachi { background: #FFC9C9; } .cal-ev.k-mix { background: #FFE0B5; }
+.cal-ev.k-enjoy { background: #BFEFC9; } .cal-ev.k-gachi { background: #FFC9C9; } .cal-ev.k-mix { background: #FFE0B5; } .cal-ev.k-joint { background: #C7DAFF; }
 .cal-ev.past { background: #ddd; color: #777; }
 .cal-multi { display: inline-block; margin-top: 2px; background: #FFE14D; color: #111; border: 1px solid #111; border-radius: 4px; padding: 0 4px;
   font-size: .58rem; font-weight: 900; line-height: 1.4; }
@@ -1889,6 +1889,8 @@ EVENT_KINDS = {
     "gachi": ("💪", "ステップアップDAY", "最初の1時間は練習、そのあと2時間は試合。見学（無料）だけでもOK", "gachi"),
     "split_time": ("⏱", "エンジョイ＋試合練習", "前半はみんなでエンジョイ、後半は希望者で試合練習", "mix"),
     "split_court": ("🎾", "コート分け", "初心者コートと試合コートに分かれて練習", "mix"),
+    "joint_practice": ("🤝", "合同練習", "ほかのクラブ・チームといっしょに練習", "joint"),
+    "joint_match": ("🏆", "合同試合", "ほかのクラブ・チームと試合", "joint"),
 }
 
 
