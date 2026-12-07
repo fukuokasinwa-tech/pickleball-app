@@ -39,6 +39,37 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .stats { font-size:14px; line-height:1.8; }
 .ok { color:#0a8a3a; font-weight:900; }
 .hidden { display:none !important; }
+.guide { background:#FFF6D6; border:2px solid var(--ink); border-radius:12px; padding:8px 10px; font-size:14px; line-height:1.6; margin-top:6px; }
+.guide:empty { display:none; }
+.guidecard { font-size:15px; line-height:1.6; }
+.court span.m, .court span.w, .rest span { font-weight:900; }
+#call { position:fixed; inset:0; background:var(--ink); color:#fff; z-index:50; display:flex; flex-direction:column;
+  padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px); }
+.callhead { display:flex; justify-content:space-between; align-items:center; font-size:30px; font-weight:900; color:var(--brand); }
+.callhead button { background:#333; color:#fff; border:none; border-radius:999px; padding:8px 14px; font-size:15px; font-weight:900; font-family:inherit; }
+#callBody { flex:1; overflow:auto; padding-top:10px; }
+.ccourt { background:#fff; color:var(--ink); border-radius:18px; padding:10px 12px 12px; margin-bottom:12px; }
+.ccourt .cn { display:inline-block; background:var(--y); border:2px solid var(--ink); border-radius:10px; padding:2px 10px; font-size:18px; font-weight:900; }
+.cteams { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; text-align:center; margin-top:6px; }
+.cteams .t { font-size:44px; font-weight:900; letter-spacing:.02em; line-height:1.1; }
+.cteams .vs { color:#E60012; font-size:22px; font-weight:900; padding:0 6px; }
+.crest { background:#333; border-radius:18px; padding:10px 14px; font-size:18px; }
+.crest .t { font-size:36px; font-weight:900; color:#fff; }
+.crest .m, #call .t .m { color:#64B5F6; } .crest .w { color:#F48FB1; }
+.ccourt .m { color:#1565C0; } .ccourt .w { color:#D81B60; }
+.away { color:#E60012 !important; }
+.crest.away { background:#4a1f1f; font-size:16px; margin-top:10px; color:#fff !important; }
+.leavebtn { background:#333; color:#fff; border:2px solid #555; border-radius:999px; padding:10px; font-size:15px; font-weight:900; font-family:inherit; margin:8px 0 10px; }
+#leave { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:14px; }
+.lbox { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:14px; width:100%; max-width:420px; max-height:92vh; overflow:auto; }
+.lhead { font-size:19px; font-weight:900; }
+.lnums { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin:10px 0 12px; }
+.lnums button { border:2.5px solid var(--ink); border-radius:12px; background:#fff; padding:10px 0; font-size:20px; font-weight:900; font-family:inherit; }
+.lnums button.m { color:#1565C0; } .lnums button.w { color:#D81B60; }
+.lnums button.off { background:#555; color:#fff; text-decoration:line-through; }
+select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; color:var(--ink); }
+.callnav { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.callnav .btn { font-size:18px; }
 .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
 .mode { border:2.5px solid var(--ink); border-radius:14px; padding:8px 6px; background:#fff; font-family:inherit; font-weight:900; font-size:15px; color:var(--ink); line-height:1.3; }
 .mode small { display:block; font-size:11px; color:#666; font-weight:700; }
@@ -74,14 +105,35 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div><label for="r">試合数</label><div class="num"><button data-t="r" data-d="-1">−</button><input id="r" type="number" inputmode="numeric" value="10" min="1" max="40"><button data-t="r" data-d="1">＋</button></div></div>
   </div>
   <div class="note" id="info"></div>
+  <div class="guide" id="guide"></div>
   <div class="btns"><button class="btn go" id="make">⚡ 対戦表を作る</button><button class="btn" id="again" disabled>🔀 組み直す</button></div>
 </div>
 
 <div id="out" class="hidden">
+  <div class="card guidecard"><div id="guide2"></div>
+  <button class="btn go copy" id="callBtn">📣 呼び出し画面（1試合ずつ大きく表示）</button>
+  <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button></div>
   <div id="plan"></div>
   <div class="card"><div style="font-weight:900;margin-bottom:6px">📊 一人ずつの試合数・休み <span id="fair"></span></div><div class="stats" id="stats"></div></div>
   <div class="card"><div style="font-weight:900">LINE に貼る文章</div><textarea id="text" readonly style="min-height:140px;margin-top:6px"></textarea>
   <button class="btn copy" id="copy">📋 コピーする</button></div>
+</div>
+<div id="leave" class="hidden">
+  <div class="lbox">
+    <div class="lhead">🚪 抜ける人・🙋 戻る人</div>
+    <div class="note" style="margin-top:4px">疲れた人・帰る人の番号を押してください（もう一度押すと戻ります）。残りの試合をその人ぬきで組み直します。<br>これまでの試合数や休みの回数はそのまま引き継ぎます。</div>
+    <div id="lnums" class="lnums"></div>
+    <label for="lfrom">どの試合から組み直す？</label>
+    <select id="lfrom"></select>
+    <div class="btns"><button class="btn" id="lcancel">やめる</button><button class="btn go" id="lok">組み直す</button></div>
+    <div class="note" id="lmsg" style="color:#E60012"></div>
+  </div>
+</div>
+<div id="call" class="hidden">
+  <div class="callhead"><span id="callTitle"></span><button id="callClose">✕ 閉じる</button></div>
+  <div id="callBody"></div>
+  <button class="leavebtn" id="callLeave">🚪 途中で抜ける人・戻る人</button>
+  <div class="callnav"><button class="btn" id="callPrev">◀ 前の試合</button><button class="btn go" id="callNext">次の試合 ▶</button></div>
 </div>
 <footer>YAME PICK ─ 八女でピックルボール</footer>
 
@@ -93,12 +145,22 @@ const SPLITS = [[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
 function rng(seed){ return function(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
 const key = (a,b) => a < b ? a + "|" + b : b + "|" + a;
 // gender: {名前: "m" | "w"}（おまかせのときは空）, mode: any / mix / same / alt
-function rotation(players, rounds, courts, seed, gender, mode){
-  gender = gender || {}; mode = mode || "any";
+// history：途中で組み直すときの、これまでの試合（出た回数・休んだ回数・ペアの記録を引き継ぐ）
+function rotation(players, rounds, courts, seed, gender, mode, history){
+  gender = gender || {}; mode = mode || "any"; history = history || [];
   const rand = rng(seed), games={}, rested={}, restS={}, playS={}, partner={}, opp={};
   players.forEach(p => { games[p]=0; rested[p]=0; restS[p]=0; playS[p]=0; });
+  const add = (o, k) => o[k] = (o[k] || 0) + 1;
+  for (const rd of history){
+    for (const m of rd.courts){
+      add(partner, key(...m.team1)); add(partner, key(...m.team2));
+      for (const x of m.team1) for (const y of m.team2) add(opp, key(x,y));
+      for (const p of m.team1.concat(m.team2)) if (p in games){ games[p]++; restS[p]=0; playS[p]++; }
+    }
+    for (const p of rd.rest) if (p in games){ rested[p]++; restS[p]++; playS[p]=0; }
+  }
   const plan = [];
-  for (let r=0; r<rounds; r++){
+  for (let r=history.length; r<history.length+rounds; r++){
     const k = Math.min(courts, Math.floor(players.length/4)); if (!k) break;
     const want = mode === "alt" ? (r % 2 ? "same" : "mix") : mode;
     const tie = {}; players.forEach(p => tie[p] = rand());
@@ -158,6 +220,8 @@ function rotation(players, rounds, courts, seed, gender, mode){
       for (const p of [a,b,c_,d]){ games[p]++; restS[p]=0; playS[p]++; }
     }
     for (const p of resting){ rested[p]++; restS[p]++; playS[p]=0; }
+    const byNum = (a,b) => (+a - +b) || (a < b ? -1 : 1);
+    best.forEach(m => { m.team1.sort(byNum); m.team2.sort(byNum); });
     plan.push({courts: best, rest: resting.sort((a,b)=>players.indexOf(a)-players.indexOf(b))});
   }
   return plan;
@@ -176,8 +240,8 @@ const total = () => mode === "any" ? +$("n").value : (+$("nm").value) + (+$("nw"
 function info(){
   const n=total(), c=+$("c").value, k=Math.min(c, Math.floor(n/4));
   let t = n<4 ? "合計4人以上にしてください。" : `合計${n}人：1試合あたり ${k}コートで ${4*k}人が試合、${n-4*k}人が休み` + (c>k ? `（${n}人だと同時に使えるのは${k}コートまで）` : "");
-  if (mode !== "any" && n >= 4) t += "　※番号は「男1・女1…」で出ます。最初に誰が何番か決めておいてください。";
   $("info").textContent = t;
+  $("guide").innerHTML = n >= 4 ? "🎫 " + numberGuide() : "";
 }
 function setFair(){ $("r").value = fairRounds(total(), +$("c").value) || 1; info(); }
 document.querySelectorAll(".num button").forEach(b => b.onclick = () => {
@@ -191,15 +255,23 @@ document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
   $("boxAny").classList.toggle("hidden", mode !== "any"); $("boxMW").classList.toggle("hidden", mode === "any");
   setFair();
 });
+// 参加者には番号を配る。男女を分けるときは、男性が1番から、女性はその続きの番号。
 function people(){
-  if (mode === "any") return {players: [...Array(+$("n").value)].map((_,i) => (i+1)+"番"), gender: {}};
-  const g = {}, list = [];
-  for (let i=1; i<=+$("nm").value; i++){ list.push("男"+i); g["男"+i] = "m"; }
-  for (let i=1; i<=+$("nw").value; i++){ list.push("女"+i); g["女"+i] = "w"; }
+  if (mode === "any") return {players: [...Array(+$("n").value)].map((_,i) => String(i+1)), gender: {}};
+  const g = {}, list = [], m = +$("nm").value, w = +$("nw").value;
+  for (let i=1; i<=m+w; i++){ list.push(String(i)); g[String(i)] = i <= m ? "m" : "w"; }
   return {players: list, gender: g};
 }
+function numberGuide(){
+  const n = total();
+  if (mode === "any") return `参加者に 1〜${n}番 の番号を配ってください。`;
+  const m = +$("nm").value, w = +$("nw").value, parts = [];
+  if (m) parts.push(`男性は <b class="m">1〜${m}番</b>`);
+  if (w) parts.push(`女性は <b class="w">${m+1}〜${m+w}番</b>`);
+  return parts.join("、") + " の番号を配ってください。";
+}
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const nm = p => { const s = esc(p); return p[0] === "男" ? `<span class="m">${s}</span>` : p[0] === "女" ? `<span class="w">${s}</span>` : s; };
+const nm = p => { const g = last && last.gender[p]; return `<span class="${g || ""}">${esc(p)}</span>`; };
 function kindTag(m, g){
   if (!last.gendered) return "";
   const pk = t => g[t[0]] === g[t[1]] ? g[t[0]] + g[t[0]] : "mx";
@@ -213,24 +285,68 @@ function render(){
   const {players, plan, gender} = last;
   $("plan").innerHTML = plan.map((rd,i) => `<div class="round"><h3>第${i+1}試合</h3>` +
     rd.courts.map((m,c) => `<div class="court"><span class="c">コート${c+1}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}${kindTag(m, gender)}</span></div>`).join("") +
-    (rd.rest.length ? `<div class="rest">休み：<b>${rd.rest.map(nm).join("、")}</b></div>` : "") + `</div>`).join("");
+    (rd.rest.length ? `<div class="rest">休み：<b>${rd.rest.map(nm).join("、")}</b></div>` : "") +
+    (rd.away && rd.away.length ? `<div class="rest away">🚪 抜けた人：<b>${rd.away.map(nm).join("、")}</b></div>` : "") + `</div>`).join("");
   const st = {}; players.forEach(p => st[p]={g:0,r:0});
   plan.forEach(rd => { rd.courts.forEach(m => m.team1.concat(m.team2).forEach(p => st[p].g++)); rd.rest.forEach(p => st[p].r++); });
-  $("stats").innerHTML = players.map(p => `${nm(p)}：${st[p].g}試合・休み${st[p].r}回`).join("<br>");
-  const rs = players.map(p=>st[p].r), diff = Math.max(...rs) - Math.min(...rs);
+  $("stats").innerHTML = players.map(p => `${nm(p)}番：${st[p].g}試合・休み${st[p].r}回`).join("<br>");
+  const here = players.filter(p => !last.away.has(p));
+  const rs = (here.length ? here : players).map(p=>st[p].r), diff = Math.max(...rs) - Math.min(...rs);
   $("fair").innerHTML = diff === 0 ? '<span class="ok">✅ 全員の休みが同じ回数です</span>'
     : diff === 1 ? "（休みの差は1回まで）" : `（男女の組み方を優先したので、休みに最大${diff}回の差があります）`;
-  $("text").value = ["【YAME PICK 対戦表】"].concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
-    rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")} vs ${m.team2.join("・")}`), rd.rest.length ? [`休み：${rd.rest.join("、")}`] : []))).join("\n");
+  $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered ? [numberGuide().replace(/<[^>]+>/g, "").replace(" の番号を配ってください。", "")] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
+    rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`), rd.rest.length ? [`休み：${rd.rest.join("・")}番`] : [], rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
+  $("guide2").innerHTML = "🎫 " + numberGuide();
   $("out").classList.remove("hidden"); $("again").disabled = false;
 }
 function make(){
   const c=+$("c").value, r=+$("r").value;
   if (total() < 4) { info(); return; }
   const {players, gender} = people();
-  last = {players, gender, gendered: mode !== "any", plan: rotation(players, r, c, Date.now() % 1000000, gender, mode)};
+  last = {players, gender, mode, courts: c, gendered: mode !== "any", away: new Set(), plan: rotation(players, r, c, Date.now() % 1000000, gender, mode)};
   render(); $("plan").scrollIntoView({behavior:"smooth"});
 }
+let cur = 0;
+const nums = arr => arr.map(nm).join("・");
+function showCall(){
+  const rd = last.plan[cur];
+  $("callTitle").textContent = `第${cur+1}試合 / 全${last.plan.length}試合`;
+  $("callBody").innerHTML = rd.courts.map((m,c) => `<div class="ccourt"><span class="cn">コート${c+1}</span>${kindTag(m, last.gender)}
+    <div class="cteams"><span class="t">${nums(m.team1)}</span><span class="vs">vs</span><span class="t">${nums(m.team2)}</span></div></div>`).join("") +
+    (rd.rest.length ? `<div class="crest">☕ 休み<br><span class="t">${rd.rest.map(nm).join("・")}</span></div>` : "") +
+    (rd.away && rd.away.length ? `<div class="crest away">🚪 抜けた人：${rd.away.map(nm).join("・")}</div>` : "");
+  $("callPrev").disabled = cur === 0; $("callNext").disabled = cur === last.plan.length - 1;
+}
+$("callBtn").onclick = () => { cur = 0; callOpen = true; showCall(); $("call").classList.remove("hidden"); };
+$("callClose").onclick = () => { callOpen = false; $("call").classList.add("hidden"); };
+$("callPrev").onclick = () => { if (cur > 0) { cur--; showCall(); } };
+$("callNext").onclick = () => { if (cur < last.plan.length - 1) { cur++; showCall(); } };
+// ---- 途中で抜ける・戻る ----
+let pending = null, callOpen = false;
+function openLeave(){
+  pending = new Set(last.away);
+  $("lnums").innerHTML = last.players.map(p => `<button data-p="${esc(p)}" class="${last.gender[p] || ""}${pending.has(p) ? " off" : ""}">${esc(p)}</button>`).join("");
+  $("lnums").querySelectorAll("button").forEach(b => b.onclick = () => {
+    const p = b.dataset.p; pending.has(p) ? pending.delete(p) : pending.add(p); b.classList.toggle("off", pending.has(p));
+  });
+  // 呼び出し画面からなら「いま表示している試合の次」、一覧からなら最初が初期値
+  const start = callOpen ? Math.min(cur + 1, last.plan.length - 1) : 0;
+  $("lfrom").innerHTML = last.plan.map((_, i) => `<option value="${i}"${i === start ? " selected" : ""}>第${i+1}試合から${callOpen && i === cur ? "（いま表示中の試合）" : ""}</option>`).join("");
+  $("lmsg").textContent = ""; $("leave").classList.remove("hidden");
+}
+$("leaveBtn").onclick = openLeave; $("callLeave").onclick = openLeave;
+$("lcancel").onclick = () => $("leave").classList.add("hidden");
+$("lok").onclick = () => {
+  const from = +$("lfrom").value, active = last.players.filter(p => !pending.has(p));
+  if (active.length < 4) { $("lmsg").textContent = "4人以上いないと試合が組めません。"; return; }
+  const keep = last.plan.slice(0, from);
+  const rest = rotation(active, last.plan.length - from, last.courts, Date.now() % 1000000, last.gender, last.mode, keep);
+  const away = [...pending].sort((a,b) => +a - +b);
+  rest.forEach(rd => rd.away = away);
+  last.away = new Set(pending); last.plan = keep.concat(rest);
+  $("leave").classList.add("hidden"); render();
+  if (callOpen) { cur = from; showCall(); }
+};
 $("make").onclick = make; $("again").onclick = make;
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText($("text").value); $("copy").textContent = "✅ コピーしました"; }
