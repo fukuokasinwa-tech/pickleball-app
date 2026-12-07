@@ -126,7 +126,7 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .mini { position:sticky; top:6px; z-index:20; margin:0 auto 10px; width:max-content; background:var(--ink); color:#fff; border-radius:999px; padding:6px 14px; font-weight:900; font-size:16px; font-variant-numeric:tabular-nums; }
 .mini.warn { color:#FFD600; } .mini.over { background:#E60012; }
 .aselect { width:100%; border:2px solid var(--ink); border-radius:12px; padding:9px 8px; font-size:16px; font-family:inherit; font-weight:900; background:#fff; color:var(--ink); }
-.aset { border:2px solid var(--ink); border-radius:14px; padding:8px 12px; margin-top:10px; background:#FFF8EC; }
+.aset { border:3px solid var(--ink); border-radius:18px; padding:12px 14px; margin-top:16px; background:#FFF8EC; }
 .aset summary { font-weight:900; font-size:15px; cursor:pointer; }
 .aset summary span { font-size:12px; color:#666; font-weight:700; }
 .arow { display:grid; grid-template-columns:96px 1fr; align-items:center; gap:8px; margin-top:8px; }
@@ -185,19 +185,6 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div><label for="tm">⏱ 1試合の時間（分）</label><div class="num"><button data-t="tm" data-d="-1">−</button><input id="tm" type="number" inputmode="numeric" value="10" min="0" max="90"><button data-t="tm" data-d="1">＋</button></div></div>
     <div><label for="ts">（秒）</label><select id="ts" class="aselect"><option value="0">0秒</option><option value="15">15秒</option><option value="30">30秒</option><option value="45">45秒</option></select></div>
   </div>
-  <details class="aset" id="aset">
-    <summary>🔔 アラームの設定 <span id="aSum"></span></summary>
-    <div class="arow"><label for="aWarn">予告アラーム</label>
-      <select id="aWarn" class="aselect"><option value="0">鳴らさない</option><option value="30">残り30秒</option><option value="60" selected>残り1分</option><option value="120">残り2分</option><option value="180">残り3分</option><option value="300">残り5分</option></select></div>
-    <div class="arow"><label for="aType">音の種類</label>
-      <select id="aType" class="aselect"><option value="beep">ピピピ</option><option value="bell">ベル</option><option value="chime">キンコン</option><option value="buzzer">ブザー</option><option value="whistle">ホイッスル</option></select></div>
-    <div class="arow"><label for="aVol">音の大きさ <b id="aVolL">8</b></label>
-      <input id="aVol" type="range" min="1" max="10" value="8"></div>
-    <div class="arow"><label for="aLen">鳴らす長さ</label>
-      <select id="aLen" class="aselect"><option value="10">10秒</option><option value="30">30秒</option><option value="60" selected>1分</option><option value="0">止めるまで</option></select></div>
-    <div class="btns" style="margin-top:6px"><button class="btn" id="aTryW">🔊 予告の音</button><button class="btn" id="aTryE">🔊 終了の音</button></div>
-    <div class="note">スマホの音量も上げてください。iPhoneはマナーモードを切ってください。</div>
-  </details>
   <label style="margin-top:12px">レベル分け</label>
   <div class="modes lmodes">
     <button class="lmode on" data-l="off">🙂 気にしない<small>レベルは見ない</small></button>
@@ -247,6 +234,19 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   <button class="leavebtn" id="callLeave">🚪 途中で抜ける人・戻る人</button>
   <div class="callnav"><button class="btn" id="callPrev">◀ 前の試合</button><button class="btn go" id="callNext">次の試合 ▶</button></div>
 </div>
+<details class="aset card" id="aset">
+    <summary>🔔 アラームの設定 <span id="aSum"></span></summary>
+    <div class="arow"><label for="aWarn">予告アラーム</label>
+      <select id="aWarn" class="aselect"><option value="0">鳴らさない</option><option value="30">残り30秒</option><option value="60" selected>残り1分</option><option value="120">残り2分</option><option value="180">残り3分</option><option value="300">残り5分</option></select></div>
+    <div class="arow"><label for="aType">音の種類</label>
+      <select id="aType" class="aselect"><option value="beep">ピピピ</option><option value="bell">ベル</option><option value="chime">キンコン</option><option value="buzzer">ブザー</option><option value="whistle">ホイッスル</option></select></div>
+    <div class="arow"><label for="aVol">音の大きさ <b id="aVolL">8</b></label>
+      <input id="aVol" type="range" min="1" max="10" value="8"></div>
+    <div class="arow"><label for="aLen">鳴らす長さ</label>
+      <select id="aLen" class="aselect"><option value="10">10秒</option><option value="30">30秒</option><option value="60" selected>1分</option><option value="0">止めるまで</option></select></div>
+    <div class="btns" style="margin-top:6px"><button class="btn" id="aTryW">🔊 予告の音</button><button class="btn" id="aTryE">🔊 終了の音</button></div>
+    <div class="note">スマホの音量も上げてください。iPhoneはマナーモードを切ってください。</div>
+  </details>
 <footer>YAME PICK ─ 八女でピックルボール</footer>
 
 <script>
@@ -683,7 +683,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-16", VERSION_LABEL = "12/7版 No.16";
+const VERSION = "2026-12-07-17", VERSION_LABEL = "12/7版 No.17";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
