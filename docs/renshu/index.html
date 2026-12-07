@@ -194,6 +194,7 @@ body { padding-bottom:80px !important; }
 .saved b { font-size:15px; display:block; } .saved small { font-size:11.5px; color:#666; font-weight:700; }
 .saved button { border:2px solid var(--ink); background:#fff; border-radius:10px; padding:6px 8px; font-weight:900; font-size:13px; font-family:inherit; color:var(--ink); white-space:nowrap; }
 .saved .ld { background:var(--brand); }
+.step5 { grid-column:3; justify-self:center; font-size:11px; color:#888; font-weight:800; margin-top:-4px; }
 .cathead { font-size:15px; font-weight:900; margin:14px 0 2px; padding:4px 10px; background:var(--ink); color:var(--brand); border-radius:8px; display:inline-block; }
 #picks .cathead:first-child, #list .cathead:first-child { margin-top:2px; } #list .cathead { margin:6px 0 8px; }
 .ebox select { width:100%; border:2px solid var(--ink); border-radius:10px; padding:9px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; }
@@ -262,7 +263,7 @@ body { padding-bottom:80px !important; }
     <div class="lvbtns" id="lvbtns"></div>
   </div>
   <div class="card">
-    <label>③ やる練習を決める（はじめは全部チェックが入っています。やらない練習はチェックを外してください。▲▼で順番、時間・中身の変更や追加もできます）</label>
+    <label>③ やる練習を決める（人数でできない練習は出ません。はじめは全部チェックが入っています。やらない練習はチェックを外してください。▲▼で順番、時間・中身の変更や追加もできます）</label>
     <div id="picks"></div>
     <div class="total" id="total"></div>
     <button class="btn" id="allOn" style="margin-top:8px;font-size:14px;padding:9px 4px">☑ 全部チェックに戻す</button>
@@ -468,17 +469,17 @@ function drawLog(){
   el.innerHTML = log.slice(-15).reverse().map(r => `<tr><td>${esc(r.date)}</td><td>👥 ${r.people}人</td><td>${LEVELS[r.level] ? LEVELS[r.level].icon + LEVELS[r.level].name : ""}</td><td>${r.done}/${r.n}終了</td></tr>`).join("");
 } // チェックを外した練習も表示するか
 function drawPicks(){
-  const M = menus[level], use = d => d.on && fits(d), vis = M.map((d, n) => n);
+  const M = menus[level], use = d => d.on && fits(d), vis = M.map((d, n) => n).filter(n => fits(M[n]));
   let k = 0; const num = M.map(d => use(d) ? ++k : 0);
   $("picks").innerHTML = vis.map((n, v) => { const d = M[n], c = catOf(d), head = (v === 0 || catOf(M[vis[v - 1]]) !== c) ? catHead(c) : ""; return `${head}<div class="pick${use(d) ? "" : " off"}" data-n="${n}">
     <input type="checkbox" data-n="${n}"${d.on && fits(d) ? " checked" : ""}${fits(d) ? "" : " disabled"}>
     <div><div class="pt">${use(d) ? num[n] + ". " : !fits(d) ? `（${people}人ではできない）` : "（やらない）"}${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div></div>
-    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div><div class="prow"><button class="det${openD.has(d) ? " on" : ""}" data-n="${n}">${openD.has(d) ? "▲ とじる" : "📖 くわしく"}</button><button class="mv" data-n="${n}" data-d="-1"${v === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${v === vis.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div>${openD.has(d) ? `<ul class="pdet">${pointsFor(d, people) || "<li>（やり方はまだ書かれていません）</li>"}</ul>` : ""}</div>`; }).join("")
+    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div>${catOf(d) === "game" ? `<div class="step5">5分ずつ</div>` : ""}<div class="prow"><button class="det${openD.has(d) ? " on" : ""}" data-n="${n}">${openD.has(d) ? "▲ とじる" : "📖 くわしく"}</button><button class="mv" data-n="${n}" data-d="-1"${v === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${v === vis.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div>${openD.has(d) ? `<ul class="pdet">${pointsFor(d, people) || "<li>（やり方はまだ書かれていません）</li>"}</ul>` : ""}</div>`; }).join("")
     || `<div class="note">練習がありません。下の「＋ 練習を追加」で作ってください。</div>`;
   $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => {
     const d = M[+c.dataset.n]; d.on = c.checked; save(); drawPicks();
   });
-  $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; d.min = Math.min(60, Math.max(1, d.min + (+b.dataset.d))); drawPicks(); save(); });
+  $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; const st = catOf(d) === "game" ? 5 : 1, dir = +b.dataset.d; d.min = Math.min(90, Math.max(st, st === 5 ? (dir > 0 ? Math.floor(d.min / 5) * 5 + 5 : Math.ceil(d.min / 5) * 5 - 5) : d.min + dir)); drawPicks(); save(); });
   $("picks").querySelectorAll(".editd").forEach(b => b.onclick = () => openEdit(+b.dataset.n));
   $("picks").querySelectorAll(".det").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; openD.has(d) ? openD.delete(d) : openD.add(d); drawPicks(); });
   $("picks").querySelectorAll(".mv").forEach(b => b.onclick = () => {
@@ -686,7 +687,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-32", VERSION_LABEL = "No.32";
+const VERSION = "renshu-2026-12-07-33", VERSION_LABEL = "No.33";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
