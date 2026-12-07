@@ -46,7 +46,9 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 #call { position:fixed; inset:0; background:var(--ink); color:#fff; z-index:50; display:flex; flex-direction:column;
   padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px); }
 .callhead { display:flex; justify-content:space-between; align-items:center; font-size:30px; font-weight:900; color:var(--brand); }
-.callhead button { background:#333; color:#fff; border:none; border-radius:999px; padding:8px 14px; font-size:15px; font-weight:900; font-family:inherit; }
+.callhead small { font-size:18px; color:#aaa; }
+.donetag { font-size:15px; background:#888; color:#fff; border-radius:999px; padding:3px 10px; margin-left:8px; vertical-align:6px; }
+.callhead button { white-space:nowrap; flex-shrink:0; background:#333; color:#fff; border:none; border-radius:999px; padding:8px 14px; font-size:15px; font-weight:900; font-family:inherit; }
 #callBody { flex:1; overflow:auto; padding-top:10px; }
 .ccourt { background:#fff; color:var(--ink); border-radius:18px; padding:10px 12px 12px; margin-bottom:12px; }
 .ccourt .cn { display:inline-block; background:var(--y); border:2px solid var(--ink); border-radius:10px; padding:2px 10px; font-size:18px; font-weight:900; }
@@ -68,6 +70,15 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .lnums button.m { color:#1565C0; } .lnums button.w { color:#D81B60; }
 .lnums button.off { background:#555; color:#fff; text-decoration:line-through; }
 select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; color:var(--ink); }
+.round h3 { display:flex; justify-content:space-between; align-items:center; }
+.donebtn { background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:4px 12px; font-size:14px; font-weight:900; font-family:inherit; }
+.round.done { background:#d9d9d9; filter:grayscale(1); opacity:.55; }
+.round.done .donebtn { background:#fff; }
+.progress { font-weight:900; text-align:center; margin:0 0 10px; font-size:16px; }
+.progress:empty { display:none; }
+.calldone { margin:6px 0 0; font-size:18px; padding:14px; }
+#call.done #callBody { filter:grayscale(1); opacity:.5; }
+#call.done .calldone { background:#fff; }
 .callnav { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
 .callnav .btn { font-size:18px; }
 .modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
@@ -113,6 +124,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   <div class="card guidecard"><div id="guide2"></div>
   <button class="btn go copy" id="callBtn">📣 呼び出し画面（1試合ずつ大きく表示）</button>
   <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button></div>
+  <div id="progress" class="progress"></div>
   <div id="plan"></div>
   <div class="card"><div style="font-weight:900;margin-bottom:6px">📊 一人ずつの試合数・休み <span id="fair"></span></div><div class="stats" id="stats"></div></div>
   <div class="card"><div style="font-weight:900">LINE に貼る文章</div><textarea id="text" readonly style="min-height:140px;margin-top:6px"></textarea>
@@ -132,6 +144,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 <div id="call" class="hidden">
   <div class="callhead"><span id="callTitle"></span><button id="callClose">✕ 閉じる</button></div>
   <div id="callBody"></div>
+  <button class="btn go copy calldone" id="callDone"></button>
   <button class="leavebtn" id="callLeave">🚪 途中で抜ける人・戻る人</button>
   <div class="callnav"><button class="btn" id="callPrev">◀ 前の試合</button><button class="btn go" id="callNext">次の試合 ▶</button></div>
 </div>
@@ -253,7 +266,19 @@ document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
   document.querySelectorAll(".mode").forEach(x => x.classList.toggle("on", x === b));
   mode = b.dataset.m;
   $("boxAny").classList.toggle("hidden", mode !== "any"); $("boxMW").classList.toggle("hidden", mode === "any");
-  setFair();
+  function save(){
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+}
+setFair();
+try {
+  const sv = JSON.parse(localStorage.getItem("yp_taisen") || "null");
+  if (sv && sv.plan && sv.plan.length){
+    const u = sv.ui || {}; ["n","nm","nw","c","r"].forEach(id => { if (u[id]) $(id).value = u[id]; });
+    const btn = document.querySelector(`.mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
+    if (u.r) $("r").value = u.r; info();
+    delete sv.ui; last = {...sv, away: new Set(sv.away || [])}; render();
+  }
+} catch(e){}
 });
 // 参加者には番号を配る。男女を分けるときは、男性が1番から、女性はその続きの番号。
 function people(){
@@ -283,7 +308,7 @@ function kindTag(m, g){
 }
 function render(){
   const {players, plan, gender} = last;
-  $("plan").innerHTML = plan.map((rd,i) => `<div class="round"><h3>第${i+1}試合</h3>` +
+  $("plan").innerHTML = plan.map((rd,i) => `<div class="round${rd.done ? " done" : ""}" id="rd${i}"><h3>第${i+1}試合${rd.done ? "（終了）" : ""}<button class="donebtn" data-i="${i}">${rd.done ? "↩ 戻す" : "✅ 終了"}</button></h3>` +
     rd.courts.map((m,c) => `<div class="court"><span class="c">コート${c+1}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}${kindTag(m, gender)}</span></div>`).join("") +
     (rd.rest.length ? `<div class="rest">休み：<b>${rd.rest.map(nm).join("、")}</b></div>` : "") +
     (rd.away && rd.away.length ? `<div class="rest away">🚪 抜けた人：<b>${rd.away.map(nm).join("、")}</b></div>` : "") + `</div>`).join("");
@@ -297,11 +322,16 @@ function render(){
   $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered ? [numberGuide().replace(/<[^>]+>/g, "").replace(" の番号を配ってください。", "")] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
     rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`), rd.rest.length ? [`休み：${rd.rest.join("・")}番`] : [], rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
   $("guide2").innerHTML = "🎫 " + numberGuide();
+  document.querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i));
+  const left = plan.filter(rd => !rd.done).length;
+  $("progress").textContent = left ? `${plan.length - left} / ${plan.length} 試合終了（次は第${plan.findIndex(rd => !rd.done) + 1}試合）` : `🎉 全${plan.length}試合 終了！`;
+  save();
   $("out").classList.remove("hidden"); $("again").disabled = false;
 }
 function make(){
   const c=+$("c").value, r=+$("r").value;
   if (total() < 4) { info(); return; }
+  if (last && last.plan.some(rd => rd.done) && !confirm("いまの対戦表は消えて、新しく作り直します。よろしいですか？")) return;
   const {players, gender} = people();
   last = {players, gender, mode, courts: c, gendered: mode !== "any", away: new Set(), plan: rotation(players, r, c, Date.now() % 1000000, gender, mode)};
   render(); $("plan").scrollIntoView({behavior:"smooth"});
@@ -310,14 +340,22 @@ let cur = 0;
 const nums = arr => arr.map(nm).join("・");
 function showCall(){
   const rd = last.plan[cur];
-  $("callTitle").textContent = `第${cur+1}試合 / 全${last.plan.length}試合`;
+  $("callTitle").innerHTML = `第${cur+1}試合<small> / 全${last.plan.length}</small>${rd.done ? '<span class="donetag">終了</span>' : ""}`;
+  $("call").classList.toggle("done", !!rd.done);
+  $("callDone").textContent = rd.done ? "↩ 終了を取り消す" : "✅ この試合を終了する";
   $("callBody").innerHTML = rd.courts.map((m,c) => `<div class="ccourt"><span class="cn">コート${c+1}</span>${kindTag(m, last.gender)}
     <div class="cteams"><span class="t">${nums(m.team1)}</span><span class="vs">vs</span><span class="t">${nums(m.team2)}</span></div></div>`).join("") +
     (rd.rest.length ? `<div class="crest">☕ 休み<br><span class="t">${rd.rest.map(nm).join("・")}</span></div>` : "") +
     (rd.away && rd.away.length ? `<div class="crest away">🚪 抜けた人：${rd.away.map(nm).join("・")}</div>` : "");
   $("callPrev").disabled = cur === 0; $("callNext").disabled = cur === last.plan.length - 1;
 }
-$("callBtn").onclick = () => { cur = 0; callOpen = true; showCall(); $("call").classList.remove("hidden"); };
+function nextUndone(){ const i = last.plan.findIndex(rd => !rd.done); return i < 0 ? last.plan.length - 1 : i; }
+function toggleDone(i){
+  last.plan[i].done = !last.plan[i].done; render();
+  if (!callOpen && last.plan[i].done) { const n = $("rd" + nextUndone()); if (n && nextUndone() !== i) n.scrollIntoView({behavior:"smooth", block:"center"}); }
+}
+$("callDone").onclick = () => { toggleDone(cur); showCall(); };
+$("callBtn").onclick = () => { cur = nextUndone(); callOpen = true; showCall(); $("call").classList.remove("hidden"); };
 $("callClose").onclick = () => { callOpen = false; $("call").classList.add("hidden"); };
 $("callPrev").onclick = () => { if (cur > 0) { cur--; showCall(); } };
 $("callNext").onclick = () => { if (cur < last.plan.length - 1) { cur++; showCall(); } };
@@ -330,7 +368,8 @@ function openLeave(){
     const p = b.dataset.p; pending.has(p) ? pending.delete(p) : pending.add(p); b.classList.toggle("off", pending.has(p));
   });
   // 呼び出し画面からなら「いま表示している試合の次」、一覧からなら最初が初期値
-  const start = callOpen ? Math.min(cur + 1, last.plan.length - 1) : 0;
+  // 初期値は「まだ終わっていない最初の試合」（呼び出し画面で表示中の試合が始まっていれば、その次）
+  const start = callOpen && !last.plan[cur].done ? Math.min(cur + 1, last.plan.length - 1) : nextUndone();
   $("lfrom").innerHTML = last.plan.map((_, i) => `<option value="${i}"${i === start ? " selected" : ""}>第${i+1}試合から${callOpen && i === cur ? "（いま表示中の試合）" : ""}</option>`).join("");
   $("lmsg").textContent = ""; $("leave").classList.remove("hidden");
 }
@@ -343,7 +382,7 @@ $("lok").onclick = () => {
   const rest = rotation(active, last.plan.length - from, last.courts, Date.now() % 1000000, last.gender, last.mode, keep);
   const away = [...pending].sort((a,b) => +a - +b);
   rest.forEach(rd => rd.away = away);
-  last.away = new Set(pending); last.plan = keep.concat(rest);
+  last.away = new Set(pending); last.plan = keep.concat(rest);  // 組み直した試合はまだ「終了」ではない
   $("leave").classList.add("hidden"); render();
   if (callOpen) { cur = from; showCall(); }
 };
@@ -353,7 +392,19 @@ $("copy").onclick = async () => {
   catch(e){ $("text").select(); $("copy").textContent = "選んだ文字を長押しでコピーしてください"; }
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
+function save(){
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+}
 setFair();
+try {
+  const sv = JSON.parse(localStorage.getItem("yp_taisen") || "null");
+  if (sv && sv.plan && sv.plan.length){
+    const u = sv.ui || {}; ["n","nm","nw","c","r"].forEach(id => { if (u[id]) $(id).value = u[id]; });
+    const btn = document.querySelector(`.mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
+    if (u.r) $("r").value = u.r; info();
+    delete sv.ui; last = {...sv, away: new Set(sv.away || [])}; render();
+  }
+} catch(e){}
 // 一度開けば、次からはインターネットがなくても開けるようにする
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 </script>
