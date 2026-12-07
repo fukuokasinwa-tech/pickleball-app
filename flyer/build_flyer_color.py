@@ -37,7 +37,7 @@ INFO = [("📅 日時", "毎月開催！ 最新の日程は下のQRから"),
 
 def flyer():
     pts = "".join(f'<div class="pt" style="background:{bg}"><div class="no">{ic}</div><div><div class="t">{t}</div><div class="d">{d}</div></div></div>'
-                  for (ic, t, d), bg in zip(POINTS, ["#FFE9C7", "#DDF5E4", "#FFE3EE"]))
+                  for (ic, t, d), bg in zip(POINTS, ["#FE971A"] * 3))
     info = "".join(f"<tr><th>{k}</th><td>{v}</td></tr>" for k, v in INFO)
     return f"""<section class="flyer"><div class="card">
 <header><div class="ht"><div class="kicker">PICKLEBALL COMMUNITY in 八女</div>
@@ -61,13 +61,13 @@ html,body{{width:297mm;height:210mm;background:#fff}}
 body{{font-family:MPR,"Noto Color Emoji",sans-serif;font-weight:700;color:var(--ink);display:flex;-webkit-print-color-adjust:exact;print-color-adjust:exact}}
 .flyer{{width:148.5mm;height:210mm;padding:6mm}}
 .card{{height:100%;border:.7mm solid var(--ink);border-radius:5mm;padding:4mm 5mm 0;background:#FFFDF7;display:flex;flex-direction:column;gap:2.6mm}}
-header{{display:flex;justify-content:space-between;align-items:flex-start;gap:3mm;background:linear-gradient(135deg,#FFE9C7,#FFF6D6);border:.6mm solid var(--ink);border-radius:4mm;padding:3mm 3.5mm}}
+header{{display:flex;justify-content:space-between;align-items:flex-start;gap:3mm;background:#fff;border:.6mm solid var(--ink);border-radius:4mm;padding:3mm 3.5mm}}
 .kicker{{color:var(--acc);font-size:2.8mm;letter-spacing:.12em;font-weight:900}}
 h1{{font-size:10mm;line-height:1.18;font-weight:900;margin-top:1.6mm}}
 h1{{color:var(--ink)}} h1 .o{{color:var(--acc)}}
 .lead{{font-size:3.8mm;margin-top:1.6mm}}
 .logo{{width:27mm;flex:none;transform:rotate(-8deg)}}
-.what{{background:var(--b);border:.5mm solid var(--ink);border-radius:3.5mm;padding:2.4mm 3.6mm;box-shadow:1mm 1.2mm 0 var(--acc)}}
+.what{{background:#fff;border:.5mm solid var(--ink);border-radius:3.5mm;padding:2.4mm 3.6mm;box-shadow:1mm 1.2mm 0 var(--acc)}}
 h2{{font-size:4.4mm;font-weight:900;margin-bottom:1mm}} h2::before{{content:"🏓 "}}
 .what p{{font-size:3.2mm;line-height:1.7}}
 b{{font-weight:900;border-bottom:.6mm solid var(--acc)}}
@@ -76,7 +76,7 @@ b{{font-weight:900;border-bottom:.6mm solid var(--acc)}}
 .no{{font-size:6mm;line-height:1}}
 .pt .t{{font-size:3.4mm;font-weight:900}}.pt .d{{font-size:2.5mm;line-height:1.45;margin-top:.4mm}}
 .theme{{text-align:center;font-size:3.3mm;font-weight:900}}
-.theme span{{display:inline-block;color:var(--ink);background:var(--y);border:.4mm solid var(--ink);border-radius:99mm;padding:.4mm 2.6mm;margin:0 .6mm}}
+.theme span{{display:inline-block;color:var(--acc);background:var(--ink);border:.4mm solid var(--ink);border-radius:99mm;padding:.4mm 2.6mm;margin:0 .6mm}}
 .info{{width:100%;border-collapse:collapse;font-size:3.1mm;line-height:1.5;background:#fff;border:.5mm solid var(--ink);border-radius:3.5mm;overflow:hidden}}.info tr:nth-child(odd){{background:#FFF8EC}}.info th{{padding-left:2.5mm !important}}
 .info th{{text-align:left;white-space:nowrap;padding:1.3mm 3mm 1.3mm 0;font-weight:900;vertical-align:top;width:18mm}}
 .info td{{padding:1.3mm 0}}
