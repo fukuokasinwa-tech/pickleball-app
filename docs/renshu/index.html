@@ -269,6 +269,7 @@ const LEVELS = {
   beg: {name: "はじめての方", icon: "🌱", desc: "ディンクとサーブ・リターンの基本から", drills: [
     {t: "ディンクの基本", min: 8, goal: "ネット前でやさしくつなぐ感覚をつかむ", p: ["キッチンライン（ネット前の線）に<em>2人で向かい合う</em>", "パドルを<em>下から前へ押し出す</em>ように、ふわっと返す", "<em>ひざを曲げて</em>低く構える", "時間いっぱい<em>やさしく続ける</em>"]},
     {t: "ディンク2タッチ練習", min: 5, goal: "勢いを消して、パドルの面でコントロールする", p: ["2人で<em>交互に</em>ディンクを打つ", "自分の番は、<em>1回目</em>で真上に<em>軽く浮かせる</em>", "<em>2回目</em>で相手に<em>返す</em>"]},
+    {t: "キッチン内に落とす練習", min: 5, goal: "相手のキッチン（ネット前の線の内側）にやさしく落とす", p: ["キッチンラインで<em>2人で向かい合う</em>", "相手の<em>キッチンの中</em>にボールが<em>落ちる</em>ように打つ", "強く打たずに<em>ふわっと</em>、ネットの<em>少し上</em>を通す", "時間いっぱい<em>くり返す</em>"]},
     {t: "ラリー練習（うしろから）", min: 8, goal: "ベースラインから、まっすぐ深く打ち合う", p: ["ベースライン（いちばん後ろの線）から<em>打ち合う</em>", "強さより<em>相手のコートに入れる</em>ことを大切に", "打ったら<em>真ん中に戻って</em>構える"]},
     {t: "サーブ練習", min: 8, goal: "下から打つサーブを、ななめのコートに入れる", p: ["<em>腰より下</em>で、<em>下から上へ</em>打つ", "<em>ななめ向こう</em>のコートをねらう", "入らなくても<em>同じフォーム</em>で打ち続ける"]},
     {t: "リターン練習", min: 6, goal: "サーブを深く返して、前に出る", p: ["サーブを<em>深く（うしろの方へ）</em>返す", "返したら<em>ネット前まで歩いて出る</em>", "キッチンラインで<em>止まって構える</em>"]},
@@ -484,7 +485,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-6", VERSION_LABEL = "No.6";
+const VERSION = "renshu-2026-12-07-7", VERSION_LABEL = "No.7";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
