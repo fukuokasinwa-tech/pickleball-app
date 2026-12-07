@@ -155,6 +155,9 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .tag.mx { background:#8E24AA; } .tag.mm { background:#1565C0; } .tag.ww { background:#D81B60; } .tag.mw { background:#777; }
 .copy { width:100%; margin-top:8px; }
 footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
+.tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0 12px; position:sticky; top:0; z-index:20; background:var(--bg,#F2F2EE); padding:4px 0; }
+.tabs a { display:block; text-align:center; padding:10px 4px; border:2.5px solid var(--ink); border-radius:999px; font-weight:900; font-size:15px; color:var(--ink); text-decoration:none; background:#fff; }
+.tabs a.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
 </style>
 </head>
 <body>
@@ -162,6 +165,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 <div class="note" style="color:#ccc;margin:6px 0 0">インターネットがなくても使えます（一度開けばOK）</div>
 <div class="verbar"><span class="verlabel" id="verLabel"></span><span class="verstate" id="verState">確認中…</span>
 <button id="updBtn" class="updbtn">🔄 更新</button></div></header>
+<nav class="tabs"><a href="../taisen/" class="on">⚡ 対戦表</a><a href="../renshu/" class="">🏓 練習メニュー</a></nav>
 <div id="newVer" class="newver hidden">🆕 新しい版があります <button id="newVerBtn">今すぐ更新する</button></div>
 <div id="toast" class="toast hidden"></div>
 <div id="alarm" class="alarm hidden">
@@ -687,7 +691,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-23", VERSION_LABEL = "12/7版 No.23";
+const VERSION = "2026-12-07-24", VERSION_LABEL = "12/7版 No.24";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
@@ -713,6 +717,8 @@ $("newVerBtn").onclick = () => location.reload();
 checkUpdate(false);
 // 一度開けば、次からはインターネットがなくても開けるようにする
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+// もう一方の画面もオフラインで開けるように、いっしょに保存しておく
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../renshu/sw.js", {scope: "../renshu/"}).catch(()=>{});
 </script>
 </body>
 </html>

@@ -1,0 +1,3 @@
+{ "name": "YAME PICK 練習メニュー", "short_name": "練習", "start_url": "./", "scope": "./",
+  "display": "standalone", "background_color": "#F2F2EE", "theme_color": "#111111",
+  "icons": [{ "src": "../logo.png", "sizes": "512x512", "type": "image/png" }] }

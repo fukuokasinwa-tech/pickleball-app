@@ -1,0 +1,459 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YAME PICK 練習メニュー</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../logo.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/* インターネットがなくても動くよう、フォント・部品はすべてこのファイルの中だけで完結 */
+:root { --ink:#111; --brand:#FE971A; --bg:#F2F2EE; --y:#FFE14D; }
+* { box-sizing:border-box; }
+/* スマホでボタンを押したときにすぐ反応するように（ダブルタップ拡大の待ち時間をなくす） */
+button, select, input, summary { touch-action:manipulation; -webkit-tap-highlight-color:transparent; }
+button { transition:transform .06s, filter .06s; }
+button:active { transform:scale(.93); filter:brightness(.85); }
+@keyframes pop { 0% { transform:scale(1); } 40% { transform:scale(1.12); } 100% { transform:scale(1); } }
+.pop { animation:pop .25s ease-out; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+  font-weight:700; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); }
+header { background:var(--ink); color:#fff; border-radius:0 0 22px 22px; margin:0 -14px 14px; padding:12px 16px 12px; }
+header small { color:var(--brand); letter-spacing:.14em; font-size:12px; font-weight:900; }
+header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand); }
+.card { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:14px; box-shadow:4px 5px 0 var(--brand); margin-bottom:16px; }
+.row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+label { display:block; font-size:13px; margin-bottom:4px; }
+.num { display:flex; border:2px solid var(--ink); border-radius:12px; overflow:hidden; background:#fff; }
+.num button { width:34px; border:none; background:#FFF1DE; font-size:20px; font-weight:900; color:var(--ink); }
+.num input { width:100%; min-width:0; border:none; text-align:center; font-size:20px; font-weight:900; font-family:inherit; }
+textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:8px; font-size:15px; font-family:inherit; min-height:80px; }
+.note { font-size:12.5px; color:#555; margin:8px 0; line-height:1.5; font-weight:700; }
+.btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+.btn { border:2.5px solid var(--ink); border-radius:999px; padding:12px; font-size:16px; font-weight:900; font-family:inherit; box-shadow:3px 4px 0 var(--ink); background:#fff; color:var(--ink); }
+.btn.go { background:var(--brand); }
+.btn:active { transform:translate(2px,3px); box-shadow:1px 1px 0 var(--ink); }
+.btn:disabled { opacity:.4; }
+.round { background:#fff; border:2.5px solid var(--ink); border-radius:16px; margin-bottom:12px; overflow:hidden; }
+.round h3 { margin:0; background:var(--ink); color:var(--brand); font-size:15px; padding:6px 12px; }
+.court { display:grid; grid-template-columns:64px 1fr auto 1fr; gap:4px 8px; align-items:center; padding:8px 10px; border-bottom:1.5px dashed #ddd; font-size:18px; }
+.court > span:nth-child(2) { text-align:right; } .court > span { white-space:nowrap; }
+.court .tags { grid-column:2 / -1; display:flex; justify-content:center; gap:4px; flex-wrap:wrap; margin-top:-2px; }
+.court .tags .tag { margin:0; }
+.court .c { background:var(--y); border:2px solid var(--ink); border-radius:8px; text-align:center; font-size:12px; padding:2px 0; white-space:nowrap; }
+.court .vs { color:#E60012; font-weight:900; }
+.rest { padding:6px 10px 8px; font-size:13px; color:#555; } .rest b { color:var(--ink); }
+.stats { font-size:14px; line-height:1.8; }
+.ok { color:#0a8a3a; font-weight:900; }
+.hidden { display:none !important; }
+.lmodes { grid-template-columns:1fr 1fr 1fr; }
+.lmode { border:2.5px solid var(--ink); border-radius:14px; padding:8px 4px; background:#fff; font-family:inherit; font-weight:900; font-size:13.5px; color:var(--ink); line-height:1.3; }
+.lmode small { display:block; font-size:10.5px; color:#666; font-weight:700; }
+.lmode.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
+.lmode.on small { color:#ddd; }
+.lvgrid button { position:relative; padding:6px 0 4px; line-height:1.1; }
+.lvgrid button small { display:block; font-size:12px; margin-top:2px; border-radius:6px; color:#fff; padding:1px 0; margin:3px 6px 0; }
+.lvt { color:#fff; border-radius:5px; padding:0 5px; }
+.lv3 { background:#E65100; } .lv2 { background:#F9A825; } .lv1 { background:#2E7D32; }
+.tag.lvA { background:#E65100; } .tag.lvB { background:#F9A825; } .tag.lvC { background:#2E7D32; } .tag.lvX { background:#777; }
+.verbar { display:flex; align-items:center; flex-wrap:nowrap; gap:5px; margin-top:8px; }
+.verlabel { background:#333; color:#fff; border-radius:999px; padding:4px 8px; font-size:12px; white-space:nowrap; }
+.verstate { border-radius:999px; padding:4px 8px; font-size:12px; background:#555; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
+.verstate.ok { background:#0a8a3a; } .verstate.off { background:#666; } .verstate.new { background:#E60012; }
+.updbtn { margin-left:auto; flex-shrink:0; white-space:nowrap; background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:4px 10px; font-size:13px; font-weight:900; font-family:inherit; }
+.newver { background:#E60012; color:#fff; font-weight:900; border-radius:14px; padding:10px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.newver button { background:#fff; color:#E60012; border:none; border-radius:999px; padding:8px 12px; font-weight:900; font-family:inherit; font-size:15px; }
+.toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translateX(-50%); z-index:80; background:#0a8a3a; color:#fff;
+  font-weight:900; padding:12px 18px; border-radius:999px; box-shadow:0 6px 18px rgba(0,0,0,.3); font-size:16px; white-space:nowrap; }
+.guide { background:#FFF6D6; border:2px solid var(--ink); border-radius:12px; padding:8px 10px; font-size:14px; line-height:1.6; margin-top:6px; }
+.guide:empty { display:none; }
+.guidecard { font-size:15px; line-height:1.6; }
+.court span.m, .court span.w, .rest span { font-weight:900; }
+#call { position:fixed; inset:0; background:var(--ink); color:#fff; z-index:50; display:flex; flex-direction:column;
+  padding: calc(env(safe-area-inset-top) + 10px) 14px calc(env(safe-area-inset-bottom) + 12px); }
+.callhead { display:flex; justify-content:space-between; align-items:center; font-size:26px; font-weight:900; color:var(--brand); }
+.callhead small { font-size:18px; color:#aaa; }
+.donetag { font-size:15px; background:#888; color:#fff; border-radius:999px; padding:3px 10px; margin-left:8px; vertical-align:6px; }
+.callhead button { white-space:nowrap; flex-shrink:0; background:#333; color:#fff; border:none; border-radius:999px; padding:8px 14px; font-size:15px; font-weight:900; font-family:inherit; }
+#callBody { flex:1; overflow:auto; padding-top:10px; }
+.ccourt { background:#fff; color:var(--ink); border-radius:16px; padding:6px 12px 6px; margin-bottom:7px; }
+.ccourt .tag { font-size:12px; }
+.ccourt .cn { display:inline-block; background:var(--y); border:2px solid var(--ink); border-radius:10px; padding:2px 10px; font-size:18px; font-weight:900; }
+.cteams { display:grid; grid-template-columns:1fr auto 1fr; align-items:center; text-align:center; margin-top:6px; }
+.cteams .t { font-size:31px; white-space:nowrap; font-weight:900; letter-spacing:.02em; line-height:1.1; }
+.cteams .vs { color:#E60012; font-size:22px; font-weight:900; padding:0 6px; }
+.crest { background:#333; border-radius:18px; padding:8px 14px; font-size:16px; }
+.crest .t { font-size:30px; vertical-align:-3px; font-weight:900; color:#fff; }
+.crest .m, #call .t .m { color:#64B5F6; } .crest .w { color:#F48FB1; }
+.ccourt .m { color:#1565C0; } .ccourt .w { color:#D81B60; }
+.away { color:#E60012 !important; }
+.crest.away { background:#4a1f1f; font-size:16px; margin-top:10px; color:#fff !important; }
+.leavebtn { background:#333; color:#fff; border:2px solid #555; border-radius:999px; padding:7px; font-size:15px; font-weight:900; font-family:inherit; margin:8px 0 10px; }
+#leave { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:14px; }
+.lbox { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:14px; width:100%; max-width:420px; max-height:92vh; overflow:auto; }
+.lhead { font-size:19px; font-weight:900; }
+.lnums { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin:10px 0 12px; }
+.lnums button { border:2.5px solid var(--ink); border-radius:12px; background:#fff; padding:10px 0; font-size:20px; font-weight:900; font-family:inherit; }
+.lnums button.m { color:#1565C0; } .lnums button.w { color:#D81B60; }
+.lnums button.off { background:#555; color:#fff; text-decoration:line-through; }
+select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; color:var(--ink); }
+.round h3 { display:flex; justify-content:space-between; align-items:center; }
+.donebtn { background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:4px 12px; font-size:14px; font-weight:900; font-family:inherit; }
+.round.done { background:#d9d9d9; filter:grayscale(1); opacity:.55; }
+.round.done .donebtn { background:#fff; }
+.progress { font-weight:900; text-align:center; margin:0 0 10px; font-size:16px; }
+.progress:empty { display:none; }
+.calldone { margin:6px 0 0; font-size:17px; padding:10px; }
+#call.done #callBody { filter:grayscale(1); opacity:.5; }
+#call.done .calldone { background:#fff; }
+.tag.sg { background:#0a8a3a; }
+.court.singles { background:#EAF7EE; }
+.court.free { color:#999; }
+.ccourt.freec { background:#555; color:#ddd; font-size:20px; font-weight:900; }
+.ccourt.freec .cn { color:var(--ink); }
+.rest.single { background:#FFF6D6; color:var(--ink); }
+.svs { color:#FF6B6B; font-size:22px; }
+#plan .timer { margin:-4px 0 14px; box-shadow:4px 5px 0 var(--brand); }
+.timer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 8px; background:#222; border:2px solid #444; border-radius:16px; padding:6px 10px; margin-top:8px; }
+.tlabel { font-size:12px; color:#aaa; }
+.ttime { font-size:36px; font-weight:900; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:.02em; color:#fff; }
+.timer.warn { border-color:#FFD600; } .timer.warn .ttime { color:#FFD600; }
+.timer.over { border-color:#FF3B30; background:#3a0d0d; } .timer.over .ttime { color:#FF3B30; }
+.tbtns { display:flex; gap:6px; }
+.tadj { display:flex; gap:5px; width:100%; align-items:center; border-top:1px solid #444; padding-top:6px; }
+.tadj span { font-size:11px; color:#aaa; white-space:nowrap; margin-right:auto; }
+.tadj button { background:#444; color:#fff; border:1.5px solid #666; border-radius:999px; padding:7px 9px; font-size:13px; white-space:nowrap; font-weight:900; font-family:inherit; }
+.tbtns button { border:none; border-radius:999px; padding:12px 14px; font-size:16px; font-weight:900; font-family:inherit; background:#444; color:#fff; white-space:nowrap; }
+.tbtns .tgo { background:#0a8a3a; } .tbtns .tgo.pause { background:#F9A825; color:var(--ink); }
+.alarm { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:16px; animation:flash .6s steps(1) infinite; }
+@keyframes flash { 0% { background:rgba(230,0,18,.92); } 50% { background:rgba(0,0,0,.9); } }
+.abox { background:#fff; border:4px solid var(--ink); border-radius:22px; padding:18px; width:100%; max-width:380px; text-align:center; }
+.aicon { font-size:64px; line-height:1; } .atitle { font-size:34px; font-weight:900; color:#E60012; margin:6px 0 2px; }
+.asub { font-size:16px; margin-bottom:12px; }
+.abox .btn { width:100%; margin-top:8px; font-size:18px; }
+.mini { position:sticky; top:6px; z-index:20; margin:0 auto 10px; width:max-content; background:var(--ink); color:#fff; border-radius:999px; padding:6px 14px; font-weight:900; font-size:16px; font-variant-numeric:tabular-nums; }
+.mini.warn { color:#FFD600; } .mini.over { background:#E60012; }
+.aselect { width:100%; border:2px solid var(--ink); border-radius:12px; padding:9px 8px; font-size:16px; font-family:inherit; font-weight:900; background:#fff; color:var(--ink); }
+.aset { border:3px solid var(--ink); border-radius:18px; padding:12px 14px; margin-top:16px; background:#FFF8EC; }
+.aset summary { font-weight:900; font-size:15px; cursor:pointer; }
+.aset summary span { font-size:12px; color:#666; font-weight:700; }
+.arow { display:grid; grid-template-columns:96px 1fr; align-items:center; gap:8px; margin-top:8px; }
+.arow label { margin:0; font-size:14px; }
+.arow input[type=range] { width:100%; accent-color:var(--brand); }
+.callnav { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.callnav .btn { font-size:17px; padding:10px; }
+.modes { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+.mode { border:2.5px solid var(--ink); border-radius:14px; padding:8px 6px; background:#fff; font-family:inherit; font-weight:900; font-size:15px; color:var(--ink); line-height:1.3; }
+.mode small { display:block; font-size:11px; color:#666; font-weight:700; }
+.mode.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
+.mode.on small { color:#ddd; }
+.row.two { grid-template-columns:1fr 1fr; margin-top:10px; }
+.m { color:#1565C0; } .w { color:#D81B60; }
+.tag { font-size:11px; border-radius:6px; padding:2px 7px; margin-left:4px; color:#fff; vertical-align:2px; white-space:nowrap; display:inline-block; line-height:1.4; }
+.tag.mx { background:#8E24AA; } .tag.mm { background:#1565C0; } .tag.ww { background:#D81B60; } .tag.mw { background:#777; }
+.copy { width:100%; margin-top:8px; }
+footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
+
+/* ---- 練習メニュー用 ---- */
+.lvbtns { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+.lvb { border:2.5px solid var(--ink); border-radius:14px; background:#fff; padding:10px 4px; font-family:inherit; font-weight:900; font-size:15px; color:var(--ink); line-height:1.3; }
+.lvb .i { font-size:26px; display:block; } .lvb small { display:block; font-size:10.5px; color:#666; font-weight:700; margin-top:2px; }
+.lvb.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); } .lvb.on small { color:#ddd; }
+.pick { display:grid; grid-template-columns:30px 1fr auto; gap:8px; align-items:center; padding:9px 0; border-bottom:1.5px dashed #ddd; }
+.pick input[type=checkbox] { width:24px; height:24px; accent-color:var(--brand); }
+.pick .pt { font-size:15px; font-weight:900; } .pick .pg { font-size:12px; color:#666; font-weight:700; }
+.pick.off .pt, .pick.off .pg { opacity:.4; text-decoration:line-through; }
+.pick .num { width:112px; } .pick .num input { font-size:16px; } .pick .num button { width:30px; font-size:18px; }
+.total { text-align:right; font-size:14px; margin-top:8px; }
+.drill { background:#fff; border:2.5px solid var(--ink); border-radius:16px; margin-bottom:12px; overflow:hidden; }
+.drill h3 { margin:0; background:var(--ink); color:var(--brand); font-size:16px; padding:8px 12px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
+.drill h3 .mins { color:#fff; font-size:12px; background:#333; border-radius:999px; padding:2px 8px; white-space:nowrap; }
+.drill .body { padding:8px 12px 10px; }
+.drill .goal { font-size:14px; margin-bottom:6px; } .drill .goal b { color:#E65100; }
+.drill ul { margin:0; padding-left:20px; font-size:14px; line-height:1.6; font-weight:700; }
+.drill em { font-style:normal; background:linear-gradient(transparent 55%, #FFE14D 55%); font-weight:900; }
+.drill.done { filter:grayscale(1); opacity:.5; }
+.drill.cur { border-color:var(--brand); box-shadow:0 0 0 3px var(--brand); }
+.drill .donebtn { background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:4px 12px; font-size:13px; font-weight:900; font-family:inherit; white-space:nowrap; }
+#run .timer { margin:-4px 0 14px; box-shadow:4px 5px 0 var(--brand); }
+.nav { text-align:center; font-size:12px; margin-top:10px; } .nav a { color:var(--ink); }
+.tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0 12px; position:sticky; top:0; z-index:20; background:var(--bg,#F2F2EE); padding:4px 0; }
+.tabs a { display:block; text-align:center; padding:10px 4px; border:2.5px solid var(--ink); border-radius:999px; font-weight:900; font-size:15px; color:var(--ink); text-decoration:none; background:#fff; }
+.tabs a.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
+</style>
+</head>
+<body>
+<header><small>YAME PICK</small><h1>🏓 練習<span>メニュー</span></h1>
+<div class="note" style="color:#ccc;margin:6px 0 0">インターネットがなくても使えます（一度開けばOK）</div>
+<div class="verbar"><span class="verlabel" id="verLabel"></span><span class="verstate" id="verState">確認中…</span>
+<button id="updBtn" class="updbtn">🔄 更新</button></div></header>
+<nav class="tabs"><a href="../taisen/" class="">⚡ 対戦表</a><a href="../renshu/" class="on">🏓 練習メニュー</a></nav>
+<div id="newVer" class="newver hidden">🆕 新しい版があります <button id="newVerBtn">今すぐ更新する</button></div>
+<div id="toast" class="toast hidden"></div>
+<div id="alarm" class="alarm hidden">
+  <div class="abox">
+    <div class="aicon">⏰</div>
+    <div class="atitle">時間です！</div>
+    <div class="asub" id="aSub"></div>
+    <button class="btn go" id="aDone">✅ 次の練習へ</button>
+    <button class="btn" id="aStop">🔕 音を止める</button>
+  </div>
+</div>
+
+<div id="setup">
+  <div class="card">
+    <label>① レベルを選ぶ</label>
+    <div class="lvbtns" id="lvbtns"></div>
+  </div>
+  <div class="card">
+    <label>② やる練習を決める（チェックを外すとやりません・時間も変えられます）</label>
+    <div id="picks"></div>
+    <div class="total" id="total"></div>
+    <button class="btn go copy" id="startBtn">▶ この練習で始める</button>
+  </div>
+</div>
+
+<div id="run" class="hidden">
+  <div class="card guidecard"><div id="runHead" style="font-size:16px"></div>
+    <button class="btn copy" id="editBtn">✏️ メニューを選び直す</button></div>
+  <div id="mini" class="mini hidden"></div>
+  <div id="progress" class="progress"></div>
+  <div id="list"></div>
+  <div class="timer" id="timer">
+    <div class="tleft"><div class="tlabel" id="tLabel">⏱ 練習時間</div><div class="ttime" id="tTime">8:00</div></div>
+    <div class="tbtns"><button id="tStart" class="tgo">▶ スタート</button><button id="tReset">↺ リセット</button></div>
+    <div class="tadj" id="tSet"><span>時間を変える</span><button data-adj="-60">−1分</button><button data-adj="60">＋1分</button><button data-adj="-15">−15秒</button><button data-adj="15">＋15秒</button></div>
+  </div>
+</div>
+
+<details class="aset card" id="aset">
+    <summary>🔔 アラームの設定 <span id="aSum"></span></summary>
+    <div class="arow"><label for="aWarn">予告アラーム</label>
+      <select id="aWarn" class="aselect"><option value="0">鳴らさない</option><option value="30">残り30秒</option><option value="60" selected>残り1分</option><option value="120">残り2分</option><option value="180">残り3分</option><option value="300">残り5分</option></select></div>
+    <div class="arow"><label for="aType">音の種類</label>
+      <select id="aType" class="aselect"><option value="beep">ピピピ</option><option value="bell">ベル</option><option value="chime">キンコン</option><option value="buzzer">ブザー</option><option value="whistle">ホイッスル</option></select></div>
+    <div class="arow"><label for="aVol">音の大きさ <b id="aVolL">8</b></label>
+      <input id="aVol" type="range" min="1" max="10" value="8"></div>
+    <div class="arow"><label for="aLen">鳴らす長さ</label>
+      <select id="aLen" class="aselect"><option value="10">10秒</option><option value="30">30秒</option><option value="60" selected>1分</option><option value="0">止めるまで</option></select></div>
+    <div class="btns" style="margin-top:6px"><button class="btn" id="aTryW">🔊 予告の音</button><button class="btn" id="aTryE">🔊 終了の音</button></div>
+    <div class="note">スマホの音量も上げてください。iPhoneはマナーモードを切ってください。</div>
+  </details>
+<footer>YAME PICK ─ 八女でピックルボール</footer>
+
+<script>
+const $ = id => document.getElementById(id);
+
+// ---- 練習メニュー（レベル別）。min＝目安の分数 ----
+const LEVELS = {
+  beg: {name: "はじめての方", icon: "🌱", desc: "ディンクとサーブ・リターンの基本から", drills: [
+    {t: "ディンクの基本", min: 8, goal: "ネット前でやさしくつなぐ感覚をつかむ", p: ["キッチンライン（ネット前の線）に<em>2人で向かい合う</em>", "パドルを<em>下から前へ押し出す</em>ように、ふわっと返す", "<em>ひざを曲げて</em>低く構える", "まずは<em>10回続ける</em>のが目標"]},
+    {t: "ディンク2タッチ練習", min: 5, goal: "勢いを消して、パドルの面でコントロールする", p: ["2人で<em>交互に</em>ディンクを打つ", "自分の番は、<em>1回目</em>で真上に<em>軽く浮かせる</em>", "<em>2回目</em>で相手に<em>返す</em>"]},
+    {t: "ラリー練習（うしろから）", min: 8, goal: "ベースラインから、まっすぐ深く打ち合う", p: ["ベースライン（いちばん後ろの線）から<em>打ち合う</em>", "強さより<em>相手のコートに入れる</em>ことを大切に", "打ったら<em>真ん中に戻って</em>構える"]},
+    {t: "サーブ練習", min: 8, goal: "下から打つサーブを、ななめのコートに入れる", p: ["<em>腰より下</em>で、<em>下から上へ</em>打つ", "<em>ななめ向こう</em>のコートをねらう", "<em>10本中何本入るか</em>数えてみる"]},
+    {t: "リターン練習", min: 6, goal: "サーブを深く返して、前に出る", p: ["サーブを<em>深く（うしろの方へ）</em>返す", "返したら<em>ネット前まで歩いて出る</em>", "キッチンラインで<em>止まって構える</em>"]},
+    {t: "ミニゲーム", min: 10, goal: "ここまでの練習を試合で使ってみる", p: ["<em>7点先取</em>のダブルス", "得点の数え方は<em>ゆっくり確認しながら</em>でOK", "ネット前では<em>ディンク</em>を使ってみる"]},
+  ]},
+  mid: {name: "中級", icon: "🏓", desc: "続ける力と、前に出る動き", drills: [
+    {t: "ディンク20回連続", min: 8, goal: "ネット前のやさしいボールを、ミスなく続ける", p: ["<em>正面</em>の相手とディンクを<em>20回連続</em>", "<em>クロス（ななめ）</em>の相手とディンクを<em>20回連続</em>"]},
+    {t: "止まって打つ練習", min: 8, goal: "打つ瞬間に体を止めて、ミスを減らす", p: ["ボールが飛んでいる間に<em>動いて</em>、打つ場所に入る", "<em>相手が打つ瞬間</em>は止まって構える", "<em>自分が打つ瞬間</em>も、止まってから打つ"]},
+    {t: "サードショット・ドロップ", min: 10, goal: "うしろからキッチンにやわらかく落とす", p: ["ベースラインから<em>山なり</em>に打って、相手のキッチンに<em>落とす</em>", "相手はキッチンラインで受けて、<em>深く</em>返す", "<em>10本中何本</em>キッチンに落ちたか数える"]},
+    {t: "前に詰める練習", min: 8, goal: "ドロップのあと、止まりながら前に出る", p: ["ドロップを打ったら<em>2〜3歩前へ</em>", "相手が打つ瞬間は<em>止まる</em>", "これをくり返して<em>キッチンラインまで</em>行く"]},
+    {t: "ボレーの打ち合い", min: 6, goal: "ネット前で、パドルを前に出して打ち合う", p: ["キッチンラインで向かい合い、<em>ノーバウンド</em>で打ち合う", "パドルは<em>胸の前</em>、<em>振りすぎない</em>", "強さより<em>続けること</em>を大切に"]},
+    {t: "ゲーム形式", min: 10, goal: "ドロップとディンクを試合で使う", p: ["<em>11点先取</em>のダブルス", "サーブ側は<em>3球目をドロップ</em>にしてみる"]},
+  ]},
+  adv: {name: "上級", icon: "🔥", desc: "攻めと守りの切りかえ", drills: [
+    {t: "ねらうディンク", min: 8, goal: "動きながら、ねらった所にディンクを打つ", p: ["<em>クロス</em>のディンクで、相手の<em>足元</em>をねらう", "<em>動きながら</em>でも、打つ瞬間は止まる", "浮いた球は<em>見のがさず</em>攻める準備"]},
+    {t: "スピードアップと守り", min: 8, goal: "ディンクから攻める・攻められたら守る", p: ["ディンクの途中で、相手の<em>肩・利き手側</em>へ速い球", "受ける側は<em>パドルを前</em>にして<em>ブロック</em>", "攻めと守りを<em>交代</em>しながら"]},
+    {t: "3球目の打ち分け", min: 10, goal: "ドライブとドロップを使い分ける", p: ["ベースラインから<em>ドライブ（速い球）</em>と<em>ドロップ</em>を<em>交互に</em>", "ドライブのあとは<em>5球目のドロップ</em>までセットで", "相手の位置を見て<em>選ぶ</em>"]},
+    {t: "リセット練習", min: 8, goal: "速い球を、キッチンにやわらかく落として立て直す", p: ["相手がネット前から<em>速い球</em>を打つ", "受ける側は<em>力を抜いて</em>キッチンに<em>落とす</em>", "<em>10本中何本</em>落とせたか数える"]},
+    {t: "サイドの攻め（アーニー）", min: 6, goal: "サイドライン際の球をネット横から攻める", p: ["相手のディンクが<em>サイドライン際</em>に来たら", "キッチンの<em>外側（横）</em>に出てノーバウンドで打つ", "<em>キッチンに足を入れない</em>ように注意"]},
+    {t: "ゲーム形式", min: 12, goal: "ポイントの取り方を意識して試合をする", p: ["<em>11点先取</em>のダブルス", "1ポイントごとに<em>何で決まったか</em>をペアで話す"]},
+  ]},
+};
+
+// ---- 画面の状態（スマホに保存して、閉じても続きから） ----
+let level = "beg", sel = null, run = null; // sel: {level, items:[{i, on, min}]}, run: {level, items:[{i, min, done}]}
+function defaultSel(lv){ return {level: lv, items: LEVELS[lv].drills.map((d, i) => ({i, on: true, min: d.min}))}; }
+function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, sel, run})); } catch(e){} }
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+function drawLevels(){
+  $("lvbtns").innerHTML = Object.entries(LEVELS).map(([k, v]) =>
+    `<button class="lvb${k === level ? " on" : ""}" data-k="${k}"><span class="i">${v.icon}</span>${v.name}<small>${v.desc}</small></button>`).join("");
+  $("lvbtns").querySelectorAll("button").forEach(b => b.onclick = () => { level = b.dataset.k; sel = defaultSel(level); drawLevels(); drawPicks(); save(); });
+}
+function drawPicks(){
+  const L = LEVELS[level];
+  $("picks").innerHTML = sel.items.map((it, n) => { const d = L.drills[it.i]; return `<div class="pick${it.on ? "" : " off"}">
+    <input type="checkbox" data-n="${n}"${it.on ? " checked" : ""}>
+    <div><div class="pt">${n + 1}. ${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div></div>
+    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${it.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div></div>`; }).join("");
+  $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => { sel.items[+c.dataset.n].on = c.checked; drawPicks(); save(); });
+  $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const it = sel.items[+b.dataset.n]; it.min = Math.min(60, Math.max(1, it.min + (+b.dataset.d))); drawPicks(); save(); });
+  const on = sel.items.filter(x => x.on), sum = on.reduce((a, x) => a + x.min, 0);
+  $("total").textContent = `${on.length}メニュー・合計 約${sum}分`;
+  $("startBtn").disabled = !on.length;
+}
+$("startBtn").onclick = () => {
+  if (run && run.items.some(x => x.done) && !confirm("いま進めている練習は消えて、最初から始めます。よろしいですか？")) return;
+  run = {level, items: sel.items.filter(x => x.on).map(x => ({i: x.i, min: x.min, done: false}))};
+  save(); showRun(); timerReset(); window.scrollTo({top: 0});
+};
+$("editBtn").onclick = () => { $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawLevels(); drawPicks(); window.scrollTo({top: 0}); };
+
+const curIdx = () => { const i = run.items.findIndex(x => !x.done); return i < 0 ? run.items.length - 1 : i; };
+function showRun(){
+  $("setup").classList.add("hidden"); $("run").classList.remove("hidden");
+  const L = LEVELS[run.level], t = $("timer"), ci = curIdx(), left = run.items.filter(x => !x.done).length;
+  $("runHead").innerHTML = `${L.icon} <b>${L.name}</b>のメニュー（${run.items.length}つ・約${run.items.reduce((a, x) => a + x.min, 0)}分）`;
+  $("list").innerHTML = run.items.map((it, n) => { const d = L.drills[it.i]; return `<div class="drill${it.done ? " done" : ""}${!it.done && n === ci ? " cur" : ""}" id="dr${n}">
+    <h3><span>${n + 1}. ${esc(d.t)}${it.done ? "（終了）" : ""}</span><span><span class="mins">⏱ ${it.min}分</span> <button class="donebtn" data-n="${n}">${it.done ? "↩ 戻す" : "✅ 終了"}</button></span></h3>
+    <div class="body"><div class="goal">🎯 <b>ねらい：</b>${esc(d.goal)}</div><ul>${d.p.map(x => `<li>${x}</li>`).join("")}</ul></div></div>`; }).join("");
+  $("list").querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.n));
+  const box = $("dr" + ci); if (box) box.after(t);
+  $("progress").textContent = left ? `${run.items.length - left} / ${run.items.length} 終了（いまは「${L.drills[run.items[ci].i].t}」）` : `🎉 全部の練習が終わりました！おつかれさまでした`;
+  t.classList.toggle("hidden", !left);
+}
+function toggleDone(n){
+  const it = run.items[n]; it.done = !it.done; save(); showRun(); timerReset();
+  if (it.done) { const nx = $("dr" + curIdx()); if (nx) nx.scrollIntoView({behavior: "smooth", block: "start"}); }
+}
+function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
+
+// ---- タイマーとアラーム（対戦表と同じ音・同じ設定） ----
+let tm = {running: false, endAt: 0, left: 0, warned: false, rang: false}, tick = null, ac = null, wake = null, ringT = null, extra = 0;
+const fullSec = () => run ? Math.max(15, run.items[curIdx()].min * 60 + extra) : 480;
+const fmt = sec => { const a = Math.abs(Math.round(sec)); return (sec < 0 ? "-" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0"); };
+// 音の設定（スマホに保存）
+const AS = {warn: 60, type: "beep", vol: 8, len: 60};
+try { Object.assign(AS, JSON.parse(localStorage.getItem("yp_alarm") || "{}")); } catch(e){}
+function audio(){ if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } if (ac && ac.state === "suspended") ac.resume(); }
+// 1つの音：周波数・開始・長さ・波の形・減衰（ベルのように消えていく音なら true）
+function tone(freq, when, dur, wave, decay, vib){
+  if (!ac) return; const t = ac.currentTime + when, peak = 0.75 * AS.vol / 10;
+  const o = ac.createOscillator(), g = ac.createGain(); o.type = wave; o.frequency.value = freq;
+  if (vib){ const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 14; lg.gain.value = 120; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
+  if (decay) g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+  else { g.gain.setValueAtTime(peak, t + dur - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
+  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
+}
+// kind: "warn"（予告）/ "end"（終了）
+function playPattern(kind){
+  const e = kind === "end", T = AS.type;
+  if (T === "beep"){ if (e) for (let i = 0; i < 4; i++) tone(i % 2 ? 2000 : 1600, i * 0.18, 0.14, "square"); else { tone(1400, 0, 0.18, "square"); tone(1400, 0.3, 0.18, "square"); } }
+  if (T === "bell"){ const n = e ? 6 : 2; for (let i = 0; i < n; i++){ tone(1320, i * 0.16, 0.5, "sine", true); tone(2640, i * 0.16, 0.35, "sine", true); tone(3960, i * 0.16, 0.2, "triangle", true); } }
+  if (T === "chime"){ const seq = e ? [784, 659, 523, 659, 784] : [784, 659]; seq.forEach((f, i) => { tone(f, i * 0.42, 1.0, "sine", true); tone(f * 2, i * 0.42, 0.6, "sine", true); }); }
+  if (T === "buzzer"){ if (e) { tone(220, 0, 0.6, "sawtooth"); tone(330, 0, 0.6, "sawtooth"); tone(220, 0.75, 0.6, "sawtooth"); tone(330, 0.75, 0.6, "sawtooth"); } else { tone(220, 0, 0.3, "sawtooth"); tone(330, 0, 0.3, "sawtooth"); } }
+  if (T === "whistle"){ if (e) { tone(2700, 0, 0.35, "sine", false, true); tone(2700, 0.45, 0.35, "sine", false, true); tone(2700, 0.9, 0.6, "sine", false, true); } else tone(2700, 0, 0.3, "sine", false, true); }
+}
+function warnSound(){ audio(); playPattern("warn"); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
+function ring(){ // 終了の音を、設定した長さだけくり返す（「止めるまで」は最大10分）
+  audio(); let n = 0; clearInterval(ringT);
+  const times = AS.len > 0 ? Math.ceil(AS.len / 2) : 300;
+  const once = () => { playPattern("end"); if (navigator.vibrate) navigator.vibrate([400, 150, 400]); if (++n >= times) stopRing(); };
+  once(); ringT = setInterval(once, 2000);
+}
+function beep(freq, ms, when){ tone(freq, when || 0, ms / 1000, "square"); }
+function stopRing(){ clearInterval(ringT); ringT = null; if (navigator.vibrate) navigator.vibrate(0); }
+async function keepAwake(on){
+  try { if (on && "wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => wake = null); }
+        if (!on && wake) { await wake.release(); wake = null; } } catch(e){}
+}
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && tm.running) keepAwake(true); });
+function remaining(){ return tm.running ? (tm.endAt - Date.now()) / 1000 : tm.left; }
+function drawTimer(){
+  const r = remaining(), cls = r <= 0 ? "over" : (AS.warn && r <= AS.warn) ? "warn" : "";
+  $("tTime").textContent = fmt(Math.ceil(r));
+  $("timer").className = "timer " + cls + (run && run.items.every(x => x.done) ? " hidden" : "");
+  $("tLabel").textContent = r <= 0 ? "⏰ 時間オーバー" : tm.running ? "⏱ 残り時間" : (r < fullSec() ? "⏸ 一時停止中" : `⏱ 練習時間 ${fmt(fullSec())}`);
+  const st = $("tStart"); st.textContent = tm.running ? "⏸ 止める" : (r < fullSec() ? "▶ 再開" : "▶ スタート"); st.classList.toggle("pause", tm.running);
+  $("tSet").classList.toggle("hidden", tm.running);
+  const mini = $("mini"), show = tm.running || r < fullSec();
+  mini.className = "mini " + cls + (show ? "" : " hidden");
+  mini.textContent = (r <= 0 ? "⏰ 時間です " : "⏱ 残り ") + fmt(Math.ceil(r));
+}
+function onTick(){
+  const r = remaining();
+  if (tm.running && !tm.warned && AS.warn && r <= AS.warn && fullSec() > AS.warn){ tm.warned = true; warnSound(); toast("⏱ 残り" + (AS.warn >= 60 ? AS.warn / 60 + "分" : AS.warn + "秒") + "です"); }
+  if (tm.running && !tm.rang && r <= 0){
+    tm.rang = true; ring();
+    const L = LEVELS[run.level], ci = curIdx(), nx = run.items[ci + 1];
+    $("aSub").textContent = `「${L.drills[run.items[ci].i].t}」の時間が終わりました` + (nx ? `\n次は「${L.drills[nx.i].t}」` : "");
+    $("aDone").textContent = nx ? "✅ 次の練習へ" : "✅ 練習を終わる";
+    $("alarm").classList.remove("hidden");
+  }
+  drawTimer();
+}
+function saveTimer(){ try { localStorage.setItem("yp_renshu_timer", JSON.stringify({...tm, extra})); } catch(e){} }
+function timerStart(){
+  audio();
+  const left = remaining() > 0 ? remaining() : fullSec();
+  tm = {running: true, endAt: Date.now() + left * 1000, left, warned: !AS.warn || left <= AS.warn, rang: false};
+  clearInterval(tick); tick = setInterval(onTick, 250); keepAwake(true); saveTimer(); drawTimer();
+}
+function timerPause(){ tm.left = remaining(); tm.running = false; clearInterval(tick); keepAwake(false); saveTimer(); drawTimer(); }
+function timerReset(keepExtra){ if (!keepExtra) extra = 0; stopRing(); clearInterval(tick); keepAwake(false); $("alarm").classList.add("hidden");
+  tm = {running: false, endAt: 0, left: fullSec(), warned: false, rang: false}; saveTimer(); drawTimer(); }
+function feedback(msg){
+  audio(); tone(900, 0, 0.05, "sine"); if (navigator.vibrate) navigator.vibrate(30);
+  const t = $("tTime"); t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop"); if (msg) toast(msg);
+}
+$("tStart").onclick = () => { const r = tm.running; r ? timerPause() : timerStart(); feedback(r ? "⏸ 止めました" : "▶ スタート！"); };
+$("tReset").onclick = () => { timerReset(); feedback("↺ " + fmt(fullSec()) + " に戻しました"); };
+document.querySelectorAll("#tSet button").forEach(b => b.onclick = () => {
+  const base = run.items[curIdx()].min * 60; extra = Math.min(90 * 60 - base, Math.max(15 - base, extra + (+b.dataset.adj))); timerReset(true); feedback();
+});
+$("aStop").onclick = () => { stopRing(); $("alarm").classList.add("hidden"); };
+$("aDone").onclick = () => { stopRing(); $("alarm").classList.add("hidden"); toggleDone(curIdx()); };
+function drawAlarmSet(){
+  $("aWarn").value = AS.warn; $("aType").value = AS.type; $("aVol").value = AS.vol; $("aLen").value = AS.len; $("aVolL").textContent = AS.vol;
+  $("aSum").textContent = `（${$("aType").selectedOptions[0].text.split("（")[0]}・音量${AS.vol}・予告${AS.warn ? $("aWarn").selectedOptions[0].text.replace("残り", "") : "なし"}）`;
+}
+function saveAlarm(){ AS.warn = +$("aWarn").value; AS.type = $("aType").value; AS.vol = +$("aVol").value; AS.len = +$("aLen").value;
+  try { localStorage.setItem("yp_alarm", JSON.stringify(AS)); } catch(e){} drawAlarmSet(); drawTimer(); }
+["aWarn","aType","aLen"].forEach(id => $(id).addEventListener("change", saveAlarm));
+$("aVol").addEventListener("input", saveAlarm);
+$("aTryW").onclick = () => { audio(); playPattern("warn"); };
+$("aTryE").onclick = () => { audio(); playPattern("end"); };
+drawAlarmSet();
+
+// ---- 最初の表示（保存していた続きがあれば、そこから） ----
+try { const sv = JSON.parse(localStorage.getItem("yp_renshu") || "null");
+  if (sv) { level = sv.level || "beg"; sel = sv.sel; run = sv.run; } } catch(e){}
+if (!sel || !LEVELS[sel.level] || sel.items.length !== LEVELS[sel.level].drills.length) sel = defaultSel(level);
+drawLevels(); drawPicks();
+if (run && LEVELS[run.level]) showRun(); else run = null;
+try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
+  if (st && run) { extra = st.extra || 0; if (st.running && st.endAt > Date.now()) { tm = st; tick = setInterval(onTick, 250); } else timerReset(true); }
+  else if (run) timerReset();
+} catch(e){}
+drawTimer();
+
+// ---- 版（バージョン）の表示と更新 ----
+const VERSION = "renshu-2026-12-07-1", VERSION_LABEL = "No.1";
+$("verLabel").textContent = "📦 " + VERSION_LABEL;
+try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
+function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
+async function checkUpdate(byButton){
+  try {
+    if (!navigator.onLine) throw new Error("offline");
+    const res = await fetch("./index.html?check=" + Date.now(), {cache: "no-store"});
+    if (!res.ok) throw new Error();
+    const m = (await res.text()).match(/const VERSION = "([^"]+)"/);
+    if (m && m[1] !== VERSION){ setState("new", "🆕 新しい版あり"); $("newVer").classList.remove("hidden"); if (byButton) location.reload(); }
+    else { setState("ok", "✅ 最新版"); if (byButton) toast("✅ いまの版が最新です"); }
+  } catch(e){ setState("off", "📴 オフライン"); if (byButton) toast("📴 ネットにつながっていません"); }
+}
+$("updBtn").onclick = () => checkUpdate(true);
+$("newVerBtn").onclick = () => location.reload();
+checkUpdate(false);
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+// もう一方の画面もオフラインで開けるように、いっしょに保存しておく
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("../taisen/sw.js", {scope: "../taisen/"}).catch(()=>{});
+</script>
+</body>
+</html>
