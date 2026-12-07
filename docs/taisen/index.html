@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YAME PICK かんたん対戦表</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../logo.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/* インターネットがなくても動くよう、フォント・部品はすべてこのファイルの中だけで完結 */
+:root { --ink:#111; --brand:#FE971A; --bg:#F2F2EE; --y:#FFE14D; }
+* { box-sizing:border-box; }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+  font-weight:700; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); }
+header { background:var(--ink); color:#fff; border-radius:0 0 24px 24px; margin:0 -14px 16px; padding:18px 20px 16px; }
+header small { color:var(--brand); letter-spacing:.14em; font-size:12px; font-weight:900; }
+header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand); }
+.card { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:14px; box-shadow:4px 5px 0 var(--brand); margin-bottom:16px; }
+.row { display:grid; grid-template-columns:1fr 1fr 1fr; gap:10px; }
+label { display:block; font-size:13px; margin-bottom:4px; }
+.num { display:flex; border:2px solid var(--ink); border-radius:12px; overflow:hidden; background:#fff; }
+.num button { width:34px; border:none; background:#FFF1DE; font-size:20px; font-weight:900; color:var(--ink); }
+.num input { width:100%; min-width:0; border:none; text-align:center; font-size:20px; font-weight:900; font-family:inherit; }
+textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:8px; font-size:15px; font-family:inherit; min-height:80px; }
+.note { font-size:12.5px; color:#555; margin:8px 0; line-height:1.5; font-weight:700; }
+.btns { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-top:10px; }
+.btn { border:2.5px solid var(--ink); border-radius:999px; padding:12px; font-size:16px; font-weight:900; font-family:inherit; box-shadow:3px 4px 0 var(--ink); background:#fff; color:var(--ink); }
+.btn.go { background:var(--brand); }
+.btn:active { transform:translate(2px,3px); box-shadow:1px 1px 0 var(--ink); }
+.btn:disabled { opacity:.4; }
+.round { background:#fff; border:2.5px solid var(--ink); border-radius:16px; margin-bottom:12px; overflow:hidden; }
+.round h3 { margin:0; background:var(--ink); color:var(--brand); font-size:15px; padding:6px 12px; }
+.court { display:grid; grid-template-columns:58px 1fr auto 1fr; gap:6px; align-items:center; padding:8px 10px; border-bottom:1.5px dashed #ddd; font-size:15px; }
+.court .c { background:var(--y); border:2px solid var(--ink); border-radius:8px; text-align:center; font-size:12px; padding:2px 0; }
+.court .vs { color:#E60012; font-weight:900; }
+.rest { padding:6px 10px 8px; font-size:13px; color:#555; } .rest b { color:var(--ink); }
+.stats { font-size:14px; line-height:1.8; }
+.ok { color:#0a8a3a; font-weight:900; }
+.hidden { display:none !important; }
+.copy { width:100%; margin-top:8px; }
+footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
+</style>
+</head>
+<body>
+<header><small>YAME PICK</small><h1>⚡ かんたん<span>対戦表</span></h1>
+<div class="note" style="color:#ccc;margin:6px 0 0">インターネットがなくても使えます（一度開けばOK）</div></header>
+
+<div class="card">
+  <div class="row">
+    <div><label for="n">人数</label><div class="num"><button data-t="n" data-d="-1">−</button><input id="n" type="number" inputmode="numeric" value="10" min="4" max="40"><button data-t="n" data-d="1">＋</button></div></div>
+    <div><label for="c">コート数</label><div class="num"><button data-t="c" data-d="-1">−</button><input id="c" type="number" inputmode="numeric" value="3" min="1" max="6"><button data-t="c" data-d="1">＋</button></div></div>
+    <div><label for="r">試合数</label><div class="num"><button data-t="r" data-d="-1">−</button><input id="r" type="number" inputmode="numeric" value="10" min="1" max="40"><button data-t="r" data-d="1">＋</button></div></div>
+  </div>
+  <div class="note" id="info"></div>
+  <label for="names">名前（任意・1行に1人）</label>
+  <textarea id="names" placeholder="空欄なら「1番・2番…」で作ります"></textarea>
+  <div class="btns"><button class="btn go" id="make">⚡ 対戦表を作る</button><button class="btn" id="again" disabled>🔀 組み直す</button></div>
+</div>
+
+<div id="out" class="hidden">
+  <div id="plan"></div>
+  <div class="card"><div style="font-weight:900;margin-bottom:6px">📊 一人ずつの試合数・休み <span id="fair"></span></div><div class="stats" id="stats"></div></div>
+  <div class="card"><div style="font-weight:900">LINE に貼る文章</div><textarea id="text" readonly style="min-height:140px;margin-top:6px"></textarea>
+  <button class="btn copy" id="copy">📋 コピーする</button></div>
+</div>
+<footer>YAME PICK ─ 八女でピックルボール</footer>
+
+<script>
+// ---- 対戦表の作り方（アプリの matchmaker.py と同じ考え方） ----
+// 毎試合ペアを入れ替える。試合数が少ない人・続けて休んでいる人・続けて出ていない人を優先して出場させ、
+// 休みは全員に順番に回る。同じペア・同じ相手もなるべく減らす。
+const SPLITS = [[[0,1],[2,3]],[[0,2],[1,3]],[[0,3],[1,2]]];
+function rng(seed){ return function(){ seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }; }
+const key = (a,b) => a < b ? a + "|" + b : b + "|" + a;
+function rotation(players, rounds, courts, seed){
+  const rand = rng(seed), games={}, rested={}, restS={}, playS={}, partner={}, opp={};
+  players.forEach(p => { games[p]=0; rested[p]=0; restS[p]=0; playS[p]=0; });
+  const plan = [];
+  for (let r=0; r<rounds; r++){
+    const k = Math.min(courts, Math.floor(players.length/4)); if (!k) break;
+    const tie = {}; players.forEach(p => tie[p] = rand());
+    const order = players.slice().sort((a,b) => games[a]-games[b] || restS[b]-restS[a] || playS[a]-playS[b] || rested[b]-rested[a] || tie[a]-tie[b]);
+    const playing = order.slice(0, 4*k), resting = order.slice(4*k);
+    let best=null, bestScore=null;
+    for (let t=0; t<300; t++){
+      const pool = playing.slice();
+      for (let i=pool.length-1; i>0; i--){ const j=Math.floor(rand()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
+      const cp=[]; let score=0;
+      for (let c=0; c<k; c++){
+        const g = pool.slice(c*4, c*4+4); let opt=null;
+        for (const [t1,t2] of SPLITS){
+          const a=g[t1[0]], b=g[t1[1]], c_=g[t2[0]], d=g[t2[1]];
+          let s = ((partner[key(a,b)]||0) + (partner[key(c_,d)]||0)) * 10;
+          for (const x of [a,b]) for (const y of [c_,d]) s += (opp[key(x,y)]||0) * 3;
+          if (!opt || s < opt[0]) opt = [s, [a,b], [c_,d]];
+        }
+        score += opt[0]; cp.push({team1: opt[1], team2: opt[2]});
+      }
+      if (bestScore===null || score < bestScore){ best=cp; bestScore=score; if (!score) break; }
+    }
+    for (const m of best){
+      const [a,b]=m.team1, [c_,d]=m.team2;
+      partner[key(a,b)]=(partner[key(a,b)]||0)+1; partner[key(c_,d)]=(partner[key(c_,d)]||0)+1;
+      for (const x of [a,b]) for (const y of [c_,d]) opp[key(x,y)]=(opp[key(x,y)]||0)+1;
+      for (const p of [a,b,c_,d]){ games[p]++; restS[p]=0; playS[p]++; }
+    }
+    for (const p of resting){ rested[p]++; restS[p]++; playS[p]=0; }
+    plan.push({courts: best, rest: resting.sort((a,b)=>players.indexOf(a)-players.indexOf(b))});
+  }
+  return plan;
+}
+const gcd = (a,b) => b ? gcd(b, a%b) : a;
+function defaultRounds(n, courts){ const on = Math.min(courts, Math.max(1, Math.floor(n/4)))*4; return n<4 ? 0 : Math.max(6, Math.min(12, Math.round(6*n/on))); }
+function fairRounds(n, courts){
+  if (n < 4) return 0; const k = Math.min(courts, Math.floor(n/4)), r = n-4*k, target = defaultRounds(n, courts);
+  if (!r) return target; const base = n / gcd(n, r); if (base > 16) return target;
+  return base * Math.max(1, Math.round(target/base));
+}
+// ---- 画面 ----
+const $ = id => document.getElementById(id);
+let last = null;
+function info(){
+  const n=+$("n").value, c=+$("c").value, k=Math.min(c, Math.floor(n/4));
+  $("info").textContent = n<4 ? "4人以上にしてください。" : `1試合あたり：${k}コートで ${4*k}人が試合、${n-4*k}人が休み` + (c>k ? `（${n}人だと同時に使えるのは${k}コートまで）` : "");
+}
+function setFair(){ $("r").value = fairRounds(+$("n").value, +$("c").value) || 1; info(); }
+document.querySelectorAll(".num button").forEach(b => b.onclick = () => {
+  const el=$(b.dataset.t); el.value = Math.min(+el.max, Math.max(+el.min, (+el.value||0) + (+b.dataset.d)));
+  if (b.dataset.t !== "r") setFair(); else info();
+});
+["n","c"].forEach(id => $(id).addEventListener("change", setFair)); $("r").addEventListener("change", info);
+function names(n){
+  const list=[...new Set($("names").value.split("\n").map(s=>s.trim()).filter(Boolean))].slice(0,n);
+  for (let i=1; list.length<n; i++) if (!list.includes(i+"番")) list.push(i+"番");
+  return list;
+}
+const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+function render(){
+  const {players, plan} = last;
+  $("plan").innerHTML = plan.map((rd,i) => `<div class="round"><h3>第${i+1}試合</h3>` +
+    rd.courts.map((m,c) => `<div class="court"><span class="c">コート${c+1}</span><span>${m.team1.map(esc).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(esc).join("・")}</span></div>`).join("") +
+    (rd.rest.length ? `<div class="rest">休み：<b>${rd.rest.map(esc).join("、")}</b></div>` : "") + `</div>`).join("");
+  const st = {}; players.forEach(p => st[p]={g:0,r:0});
+  plan.forEach(rd => { rd.courts.forEach(m => m.team1.concat(m.team2).forEach(p => st[p].g++)); rd.rest.forEach(p => st[p].r++); });
+  $("stats").innerHTML = players.map(p => `${esc(p)}：${st[p].g}試合・休み${st[p].r}回`).join("<br>");
+  const rs = new Set(players.map(p=>st[p].r));
+  $("fair").innerHTML = rs.size===1 ? '<span class="ok">✅ 全員の休みが同じ回数です</span>' : "（休みの差は1回まで）";
+  $("text").value = ["【YAME PICK 対戦表】"].concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
+    rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")} vs ${m.team2.join("・")}`), rd.rest.length ? [`休み：${rd.rest.join("、")}`] : []))).join("\n");
+  $("out").classList.remove("hidden"); $("again").disabled = false;
+}
+function make(){
+  const n=+$("n").value, c=+$("c").value, r=+$("r").value;
+  if (n<4) { info(); return; }
+  const players = names(n);
+  last = {players, plan: rotation(players, r, c, Date.now() % 1000000)};
+  render(); $("plan").scrollIntoView({behavior:"smooth"});
+}
+$("make").onclick = make; $("again").onclick = make;
+$("copy").onclick = async () => {
+  try { await navigator.clipboard.writeText($("text").value); $("copy").textContent = "✅ コピーしました"; }
+  catch(e){ $("text").select(); $("copy").textContent = "選んだ文字を長押しでコピーしてください"; }
+  setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
+};
+setFair();
+// 一度開けば、次からはインターネットがなくても開けるようにする
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
+</script>
+</body>
+</html>
