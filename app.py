@@ -2448,6 +2448,13 @@ OFFLINE_PAGES = [
 ]
 
 
+def secret_section(name: str) -> dict:
+    try:
+        return dict(st.secrets[name])
+    except Exception:
+        return {}
+
+
 def admin_offline_links() -> None:
     """ネットがなくても使える対戦表・練習メニューのページへのリンク。"""
     with st.container(border=True):
@@ -2459,6 +2466,14 @@ def admin_offline_links() -> None:
                 st.code(url, language=None, wrap_lines=True)
         st.caption("一度ネットのある所で開いておくと、コートなどネットがない所でも使えます。"
                    "2つのページは上のボタンで行き来できます。")
+    # アプリが使っている大元のスプレッドシート（似た名前のコピーとまちがえないように）
+    target = str(secret_section("gsheets").get("spreadsheet", ""))
+    if target:
+        url = target if target.startswith("http") else f"https://docs.google.com/spreadsheets/d/{target}/edit"
+        with st.container(border=True):
+            md("**📄 このアプリが使っているスプレッドシート**")
+            st.link_button("📄 スプレッドシートを開く", url, use_container_width=True)
+            st.caption("同じような名前のコピーがあっても、このボタンで開くものが大元です。")
 
 
 def admin_events(data: dict) -> None:
