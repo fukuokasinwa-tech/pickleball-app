@@ -337,7 +337,7 @@ function render(){
   assignSpare(plan);
   $("plan").innerHTML = plan.map((rd,i) => `<div class="round${rd.done ? " done" : ""}" id="rd${i}"><h3>第${i+1}試合${rd.done ? "（終了）" : ""}<button class="donebtn" data-i="${i}">${rd.done ? "↩ 戻す" : "✅ 終了"}</button></h3>` +
     rd.courts.map((m,c) => `<div class="court"><span class="c">コート${c+1}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}${kindTag(m, gender)}</span></div>`).join("") +
-    (sp => sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}<span class="tag sg">シングル練習</span></span></div>`).join("") +
+    (sp => sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}<span class="tag sg">シングル練習 or 休憩</span></span></div>`).join("") +
       sp.free.map(c => `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`).join("") +
       (sp.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
         : sp.rest.length ? `<div class="rest">休み：<b>${sp.rest.map(nm).join("、")}</b></div>` : ""))(spare(rd)) +
@@ -351,7 +351,7 @@ function render(){
   $("fair").innerHTML = diff === 0 ? '<span class="ok">✅ 全員の休みが同じ回数です</span>'
     : diff === 1 ? "（休みの差は1回まで）" : `（男女の組み方を優先したので、休みに最大${diff}回の差があります）`;
   $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered ? [numberGuide().replace(/<[^>]+>/g, "").replace(" の番号を配ってください。", "")] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
-    rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`), (sp => sp.singles.map(x => `コート${x.court}：${x.pair.join("番 vs ")}番（シングル練習）`).concat(sp.free.map(c => `コート${c}：空き`),
+    rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`), (sp => sp.singles.map(x => `コート${x.court}：${x.pair.join("番 vs ")}番（シングル練習 or 休憩）`).concat(sp.free.map(c => `コート${c}：空き`),
       sp.rest.length === 2 ? [`休憩 または シングル練習：${sp.rest.join("番 vs ")}番`] : sp.rest.length ? [`休み：${sp.rest.join("・")}番`] : []))(spare(rd)), rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
   $("guide2").innerHTML = "🎫 " + numberGuide();
   document.querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i));
@@ -377,7 +377,7 @@ function showCall(){
   $("callDone").textContent = rd.done ? "↩ 終了を取り消す" : "✅ この試合を終了する";
   $("callBody").innerHTML = rd.courts.map((m,c) => `<div class="ccourt"><span class="cn">コート${c+1}</span>${kindTag(m, last.gender)}
     <div class="cteams"><span class="t">${nums(m.team1)}</span><span class="vs">vs</span><span class="t">${nums(m.team2)}</span></div></div>`).join("") +
-    (sp => sp.singles.map(x => `<div class="ccourt"><span class="cn">コート${x.court}</span><span class="tag sg">シングル練習</span>
+    (sp => sp.singles.map(x => `<div class="ccourt"><span class="cn">コート${x.court}</span><span class="tag sg">シングル練習 or 休憩</span>
       <div class="cteams"><span class="t">${nm(x.pair[0])}</span><span class="vs">vs</span><span class="t">${nm(x.pair[1])}</span></div></div>`).join("") +
       sp.free.map(c => `<div class="ccourt freec"><span class="cn">コート${c}</span>　空き</div>`).join("") +
       (sp.rest.length === 2 ? `<div class="crest">☕ 休憩 または 🏓 シングル練習<br><span class="t">${sp.rest.map(nm).join('<span class="svs"> vs </span>')}</span></div>`
@@ -443,7 +443,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-10", VERSION_LABEL = "12/7版 No.10";
+const VERSION = "2026-12-07-11", VERSION_LABEL = "12/7版 No.11";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
