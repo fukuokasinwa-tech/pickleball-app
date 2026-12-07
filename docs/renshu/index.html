@@ -195,6 +195,8 @@ body { padding-bottom:80px !important; }
 .saved button { border:2px solid var(--ink); background:#fff; border-radius:10px; padding:6px 8px; font-weight:900; font-size:13px; font-family:inherit; color:var(--ink); white-space:nowrap; }
 .saved .ld { background:var(--brand); }
 .step5 { grid-column:3; justify-self:center; font-size:11px; color:#888; font-weight:800; margin-top:-4px; }
+.sync summary { font-weight:900; cursor:pointer; } .sync summary span { font-size:12px; color:#666; }
+.syncrow { display:grid; grid-template-columns:1fr auto; gap:8px; } .syncrow input { border:2px solid var(--ink); border-radius:10px; padding:9px; font-size:16px; font-family:inherit; } .syncrow .btn { margin:0; padding:8px 14px; font-size:14px; }
 .cathead { font-size:15px; font-weight:900; margin:14px 0 2px; padding:4px 10px; background:var(--ink); color:var(--brand); border-radius:8px; display:inline-block; }
 #picks .cathead:first-child, #list .cathead:first-child { margin-top:2px; } #list .cathead { margin:6px 0 8px; }
 .ebox select { width:100%; border:2px solid var(--ink); border-radius:10px; padding:9px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; }
@@ -290,6 +292,15 @@ body { padding-bottom:80px !important; }
   </div>
 </div>
 
+<details class="card sync" id="syncBox"><summary>☁️ 練習メニューの記録（スプレッドシート） <span id="syncSum"></span></summary>
+  <div class="note" id="syncMsg" style="margin:8px 0"></div>
+  <div id="syncEdit">
+    <label>🔑 編集する人の合言葉（入れたスマホ・パソコンで変えた内容が、みんなに届きます）</label>
+    <div class="syncrow"><input id="syncPass" type="password" placeholder="合言葉"><button class="btn" id="syncPassBtn">登録</button></div>
+  </div>
+  <div id="syncEditor" class="hidden"><div class="note">✅ このスマホ（パソコン）は<b>編集する人</b>として登録されています。練習の追加・変更・順番・時間・保存した練習は、ネットがつながると自動でスプレッドシートに記録されます。</div>
+    <div class="ebtns"><button class="btn" id="syncNow">🔄 今すぐ記録・読み込み</button><button class="btn" id="syncOff">登録を外す</button></div></div>
+</details>
 <details class="aset card" id="aset">
     <summary>🔔 アラームの設定 <span id="aSum"></span></summary>
     <div class="arow"><label for="aWarn">予告アラーム</label>
@@ -386,7 +397,7 @@ for (const k in LEVELS) LEVELS[k].drills = LEVELS[k].drills.map((d, i) => ({...d
 const catHead = c => `<div class="cathead">${CATNAME[c]}</div>`;
 const toText = h => h.replace(/<em>(.*?)<\/em>/g, "【$1】");
 const baseMenu = lv => LEVELS[lv].drills.map(d => ({t: d.t, cat: d.cat, ...(d.ppl ? {ppl: d.ppl} : {}), goal: d.goal, p: d.p.map(toText), min: d.min, on: true}));
-function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, run, people})); const own = {}; for (const k in menus) if (JSON.stringify(menus[k]) !== JSON.stringify(baseMenu(k))) own[k] = menus[k]; localStorage.setItem("yp_renshu_menus", JSON.stringify(own)); } catch(e){} }
+function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, run, people})); const own = {}; for (const k in menus) if (JSON.stringify(menus[k]) !== JSON.stringify(baseMenu(k))) own[k] = menus[k]; localStorage.setItem("yp_renshu_menus", JSON.stringify(own)); } catch(e){} if (window.syncSoon) syncSoon(); }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mark = s => esc(s).replace(/【(.+?)】/g, "<em>$1</em>");
 
@@ -429,7 +440,7 @@ function withHalf(html, min){
 // ---- 練習を名前をつけて保存・呼び出し（このスマホに保存） ----
 let saved = [];
 try { saved = JSON.parse(localStorage.getItem("yp_renshu_saved") || "[]"); } catch(e){}
-const saveSaved = () => { try { localStorage.setItem("yp_renshu_saved", JSON.stringify(saved)); } catch(e){} };
+const saveSaved = () => { try { localStorage.setItem("yp_renshu_saved", JSON.stringify(saved)); } catch(e){} if (window.syncSoon) syncSoon(); };
 const copyD = d => ({...d, p: d.p.slice(), ...(d.ppl ? {ppl: d.ppl.slice()} : {})});
 function savePreset(lv, ppl, items, defName){
   const name = (prompt("練習の名前をつけてください", defName) || "").trim(); if (!name) return;
@@ -448,7 +459,7 @@ $("saveRun").onclick = () => {
   savePreset(run.level, run.people || people, [...did, ...rest], defName());
 };
 function drawSaved(){
-  $("savedList").innerHTML = saved.length ? saved.map((r, i) => { const L = LEVELS[r.level] || LEVELS.beg, on = r.items.filter(x => x.on);
+  $("savedList").innerHTML = saved.length ? saved.map((r, i) => { const L = LEVELS[r.level] || LEVELS.beg, on = r.items.filter(x => x.on && pplOf(x).includes(r.people || 4));
     return `<div class="saved"><div><b>${esc(r.name)}</b><small>${L.icon}${L.name}・👥${r.people}人・${on.length}メニュー・約${on.reduce((a, x) => a + x.min, 0)}分（${esc(r.date)}保存）</small></div>
     <button class="ld" data-i="${i}">📂 呼び出す</button><button class="rm" data-i="${i}">🗑</button></div>`; }).join("")
     : `<div class="note">まだありません。練習を選んだあと、下のボタンで保存できます。</div>`;
@@ -691,7 +702,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-36", VERSION_LABEL = "No.36";
+const VERSION = "renshu-2026-12-07-37", VERSION_LABEL = "No.37";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
@@ -711,6 +722,97 @@ checkUpdate(false);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 // もう一方の画面もオフラインで開けるように、いっしょに保存しておく
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../taisen/sw.js", {scope: "../taisen/"}).catch(()=>{});
+// ---- スプレッドシートに記録・読み込み（ネットがあるときだけ。なくてもふつうに動く） ----
+// 窓口（Google Apps Script）のURL。設定するまでは記録しない
+const SYNC_URL = window.TEST_SYNC_URL || "";
+let SY = {pulled: {}, snap: {}, savedNames: [], savedSnap: "", pass: "", last: 0};
+try { Object.assign(SY, JSON.parse(localStorage.getItem("yp_sync") || "{}")); } catch(e){}
+const saveSY = () => { try { localStorage.setItem("yp_sync", JSON.stringify(SY)); } catch(e){} };
+const strip = d => { const { on, ...x } = d; return x; };
+const content = lv => JSON.stringify(menus[lv].map(strip));
+const savedContent = () => JSON.stringify(saved.map(r => ({...r, items: r.items.map(strip)})));
+let syncBusy = false, syncTimer = null, syncErr = "";
+window.syncSoon = () => { if (!SYNC_URL || !SY.pass) return; clearTimeout(syncTimer); syncTimer = setTimeout(() => syncNow(), 1500); drawSync(); };
+const pending = () => Object.keys(LEVELS).some(k => SY.snap[k] !== undefined ? SY.snap[k] !== content(k) : JSON.stringify(menus[k]) !== JSON.stringify(baseMenu(k))) || (SY.savedSnap !== savedContent() && (saved.length || SY.savedNames.length));
+// 前に記録した内容に、あとから増えた練習（こちらで追加したもの）を足す
+function mergeMenu(lv, remote){
+  const on = Object.fromEntries(menus[lv].map(d => [d.t, d.on])), have = new Set(remote.items.map(d => d.t)), known = new Set(remote.known || []);
+  const add = baseMenu(lv).filter(d => !have.has(d.t) && !known.has(d.t));
+  const items = remote.items.map(d => ({...d, on: on[d.t] !== undefined ? on[d.t] : true}));
+  add.forEach(d => { let at = items.length; for (let i = items.length - 1; i >= 0; i--) { if (CATORD[catOf(items[i])] <= CATORD[catOf(d)]) { at = i + 1; break; } at = i; } items.splice(at, 0, d); });
+  return items;
+}
+async function syncPull(){
+  const res = await fetch(SYNC_URL + "?t=" + Date.now(), {cache: "no-store"}); const j = await res.json(); if (!j.ok) throw new Error(j.error || "read");
+  const rows = j.rows || {}; let changed = false;
+  for (const lv in LEVELS){
+    const r = rows["menu_" + lv]; if (!r || r.updated <= (SY.pulled["menu_" + lv] || 0)) continue;
+    if (SY.pass && SY.snap[lv] !== undefined && SY.snap[lv] !== content(lv)) continue; // まだ送っていない自分の変更を優先
+    try { menus[lv] = mergeMenu(lv, JSON.parse(r.value)); SY.snap[lv] = content(lv); SY.pulled["menu_" + lv] = r.updated; changed = true; } catch(e){}
+  }
+  const rs = Object.entries(rows).filter(([k]) => k.startsWith("saved:")), maxU = Math.max(0, ...rs.map(([, r]) => r.updated));
+  const removed = rows.saved_removed ? +rows.saved_removed.updated : 0, top = Math.max(maxU, removed);
+  if (top > (SY.pulled.saved || 0) && !(SY.pass && SY.savedSnap && SY.savedSnap !== savedContent())){
+    const remote = rs.map(([, r]) => { try { return JSON.parse(r.value); } catch(e){ return null; } }).filter(Boolean), names = new Set(remote.map(r => r.name)), was = new Set(SY.savedNames);
+    const localOnly = saved.filter(r => !names.has(r.name) && !was.has(r.name));
+    saved = [...remote.map(r => ({...r, items: r.items.map(d => ({...d, on: d.on !== false}))})), ...localOnly];
+    SY.savedNames = [...names]; SY.savedSnap = savedContent(); SY.pulled.saved = top; changed = true;
+    try { localStorage.setItem("yp_renshu_saved", JSON.stringify(saved)); } catch(e){}
+  }
+  if (changed){ const w = window.syncSoon; window.syncSoon = null; save(); window.syncSoon = w; drawPicks(); drawSaved(); toast("☁️ 最新の練習メニューを読み込みました"); }
+}
+async function syncPush(){
+  if (!SY.pass) return;
+  const rows = [], remove = [];
+  for (const lv in LEVELS){
+    const c = content(lv), base = JSON.stringify(baseMenu(lv).map(strip));
+    if (SY.snap[lv] === undefined ? c !== base : SY.snap[lv] !== c) rows.push({id: "menu_" + lv, value: JSON.stringify({items: menus[lv].map(strip), known: LEVELS[lv].drills.map(d => d.t)})});
+  }
+  if (SY.savedSnap !== savedContent()){
+    saved.forEach(r => rows.push({id: "saved:" + r.name, value: JSON.stringify({...r, items: r.items.map(d => ({...strip(d), on: d.on}))})}));
+    SY.savedNames.filter(n => !saved.some(r => r.name === n)).forEach(n => remove.push("saved:" + n));
+    if (remove.length) rows.push({id: "saved_removed", value: remove.join("\n")});
+  }
+  if (!rows.length && !remove.length) return;
+  const res = await fetch(SYNC_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({pass: SY.pass, rows, remove})});
+  const j = await res.json(); if (!j.ok) throw new Error(j.error === "pass" ? "合言葉がちがいます" : (j.error || "write"));
+  for (const r of rows) if (r.id.startsWith("menu_")) { const lv = r.id.slice(5); SY.snap[lv] = JSON.stringify(JSON.parse(r.value).items); SY.pulled[r.id] = j.updated; }
+  SY.savedNames = saved.map(r => r.name); SY.savedSnap = savedContent(); SY.pulled.saved = j.updated;
+}
+async function syncNow(byHand){
+  if (!SYNC_URL || syncBusy) { drawSync(); return; }
+  if (!navigator.onLine) { syncErr = "offline"; drawSync(); return; }
+  syncBusy = true; drawSync();
+  try { await syncPush(); await syncPull(); SY.last = Date.now(); syncErr = ""; saveSY(); if (byHand) toast("☁️ 記録・読み込みしました"); }
+  catch(e){ syncErr = e.message || "error"; if (byHand) toast("⚠ " + (syncErr === "合言葉がちがいます" ? syncErr : "記録できませんでした（あとでもう一度ためします）")); }
+  syncBusy = false; drawSync();
+}
+function drawSync(){
+  const box = $("syncBox"); if (!box) return;
+  const t = SY.last ? new Date(SY.last) : null, ts = t ? `${t.getMonth() + 1}/${t.getDate()} ${t.getHours()}:${String(t.getMinutes()).padStart(2, "0")}` : "まだ";
+  let sum, msg;
+  if (!SYNC_URL){ sum = "（準備中）"; msg = "スプレッドシートの窓口がまだ設定されていません。設定がすむと、ここで記録できるようになります。"; }
+  else if (syncBusy){ sum = "🔄 記録中…"; msg = "記録・読み込みをしています…"; }
+  else if (syncErr === "offline"){ sum = "📴 オフライン"; msg = "ネットがつながったら自動で記録・読み込みします。オフラインでもふつうに使えます。"; }
+  else if (syncErr){ sum = "⚠ 失敗"; msg = "前回は記録できませんでした（" + esc(syncErr) + "）。「今すぐ記録」で、もう一度ためせます。"; }
+  else if (SY.pass && pending()){ sum = "⏳ 未記録の変更あり"; msg = "変更があります。少しすると自動で記録します。"; }
+  else { sum = "✅ " + ts; msg = `最後の記録・読み込み：${ts}` + (SY.pass ? "" : "<br>このスマホで変えた内容は、このスマホだけに残ります（みんなのメニューが更新されると、それに入れかわります）。"); }
+  $("syncSum").textContent = sum; $("syncMsg").innerHTML = msg;
+  $("syncEdit").classList.toggle("hidden", !SYNC_URL || !!SY.pass); $("syncEditor").classList.toggle("hidden", !SYNC_URL || !SY.pass);
+}
+$("syncPassBtn").onclick = async () => {
+  const p = $("syncPass").value.trim(); if (!p) return;
+  if (!navigator.onLine) { toast("📴 ネットがつながっているときに登録してください"); return; }
+  try { const res = await fetch(SYNC_URL, {method: "POST", headers: {"Content-Type": "text/plain;charset=utf-8"}, body: JSON.stringify({pass: p, check: true})}); const j = await res.json();
+    if (!j.ok) { toast("⚠ 合言葉がちがいます"); return; }
+    SY.pass = p; $("syncPass").value = ""; saveSY(); await syncPull(); syncNow(true); toast("🔑 編集する人として登録しました");
+  } catch(e){ toast("⚠ 登録できませんでした"); }
+};
+$("syncOff").onclick = () => { if (!confirm("このスマホ（パソコン）の編集登録を外しますか？")) return; SY.pass = ""; saveSY(); drawSync(); };
+$("syncNow").onclick = () => syncNow(true);
+addEventListener("online", () => syncNow()); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") syncNow(); });
+drawSync(); if (SYNC_URL) syncNow();
+
 // ---- 対戦表と行き来しても、同じスクロール位置に戻す ----
 const keepPos = () => { try { sessionStorage.setItem("yp_pos_renshu", String(scrollY)); } catch(e){} };
 addEventListener("pagehide", keepPos); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") keepPos(); });
