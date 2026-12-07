@@ -81,7 +81,7 @@ b{{font-weight:900;border-bottom:.6mm solid var(--acc)}}
 .info th{{text-align:left;white-space:nowrap;padding:1.3mm 3mm 1.3mm 0;font-weight:900;vertical-align:top;width:18mm}}
 .info td{{padding:1.3mm 0}}
 .info tr{{border-bottom:.25mm dashed #999}}
-.cta{{display:flex;gap:2.4mm;align-items:center;background:var(--y);border:.7mm solid var(--ink);box-shadow:1mm 1.2mm 0 var(--acc);border-radius:3.5mm;padding:2.2mm 2.6mm}}
+.cta{{display:flex;gap:2.4mm;align-items:center;background:#fff;border:.7mm solid var(--ink);box-shadow:1mm 1.2mm 0 var(--acc);border-radius:3.5mm;padding:2.2mm 2.6mm}}
 .ct{{flex:1}}.c1{{font-size:3.1mm}}.c2{{font-size:4.1mm;font-weight:900;margin-top:.4mm;color:#E60012}}.c3{{font-size:2.5mm;color:#444;margin-top:.8mm}}
 .qr{{background:#fff;border-radius:2mm;padding:1mm;width:20mm;text-align:center;font-size:2.1mm;font-weight:900;line-height:1.2}}.qr svg{{width:100%;height:auto;display:block}}
 footer{{margin-top:auto;background:var(--acc);border-radius:3mm 3mm 0 0;font-weight:900;text-align:center;font-size:2.7mm;padding:2mm 0}}"""
