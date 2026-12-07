@@ -176,6 +176,9 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 .drill.done { filter:grayscale(1); opacity:.5; }
 .drill.cur { border-color:var(--brand); box-shadow:0 0 0 3px var(--brand); }
 .drill .donebtn { background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:4px 12px; font-size:13px; font-weight:900; font-family:inherit; white-space:nowrap; }
+.cathead { font-size:15px; font-weight:900; margin:14px 0 2px; padding:4px 10px; background:var(--ink); color:var(--brand); border-radius:8px; display:inline-block; }
+#picks .cathead:first-child, #list .cathead:first-child { margin-top:2px; } #list .cathead { margin:6px 0 8px; }
+.ebox select { width:100%; border:2px solid var(--ink); border-radius:10px; padding:9px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; }
 .prow { display:flex; gap:6px; margin-top:5px; align-items:center; }
 .mv { width:38px; height:30px; border:2px solid var(--ink); background:#fff; border-radius:8px; font-size:14px; font-weight:900; font-family:inherit; color:var(--ink); padding:0; }
 .mv:disabled { opacity:.25; } .pick.moved { background:#FFF3D6; transition:background .6s; }
@@ -216,6 +219,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <label>ねらい（なくてもOK）</label><input id="eGoal" maxlength="60" placeholder="例：ミスなく続ける">
     <label>やり方・ポイント（1行に1つ）</label><textarea id="eP" rows="5" placeholder="例：【正面】の相手と打つ&#10;ひざを曲げて低く構える"></textarea>
     <div class="ehint">【 】でかこむと黄色のマーカーになります</div>
+    <label>種類</label><select id="eCat"></select>
     <label>時間（分）</label><input id="eMin" type="number" min="1" max="60" inputmode="numeric">
     <div class="erow"><button class="btn" id="eUp">▲ 上へ</button><button class="btn" id="eDown">▼ 下へ</button></div>
     <button class="btn go" id="eSave">✅ 保存する</button>
@@ -316,8 +320,20 @@ const LEVELS = {
 
 // ---- 画面の状態（スマホに保存して、閉じても続きから） ----
 let level = "beg", menus = null, run = null; // menus: {beg:[{t,goal,p,min,on}],...}, run: {level, items:[{t,goal,p,min,done}]}
+// ---- 練習の種類（この順番で並べて、種類ごとに見出しをつける） ----
+const CATS = [["dink","🏓 ディンク"],["basic","🦶 基本・動き"],["lob","🌈 ロブ"],["serve","🎾 サーブ・レシーブ"],["drop","🎯 ドロップ・3球目"],["volley","✋ ボレー"],["attack","⚡ 攻め・守り"],["game","🏆 ゲーム"],["other","📝 その他"]];
+const CATNAME = Object.fromEntries(CATS), CATORD = Object.fromEntries(CATS.map((c, i) => [c[0], i]));
+function guessCat(t){
+  if (/ゲーム/.test(t)) return "game"; if (/ロブ/.test(t)) return "lob"; if (/ボレー/.test(t)) return "volley";
+  if (/ドロップ|3球目|サード|前に詰める|リセット/.test(t)) return "drop"; if (/サーブ|リターン|レシーブ/.test(t)) return "serve";
+  if (/スピードアップ|アーニー|攻め/.test(t)) return "attack"; if (/ディンク|キッチン/.test(t)) return "dink";
+  if (/止まって|ラリー|壁/.test(t)) return "basic"; return "other";
+}
+const catOf = d => CATNAME[d.cat] ? d.cat : guessCat(d.t);
+for (const k in LEVELS) LEVELS[k].drills = LEVELS[k].drills.map((d, i) => ({...d, cat: catOf(d), _i: i})).sort((a, b) => CATORD[a.cat] - CATORD[b.cat] || a._i - b._i);
+const catHead = c => `<div class="cathead">${CATNAME[c]}</div>`;
 const toText = h => h.replace(/<em>(.*?)<\/em>/g, "【$1】");
-const baseMenu = lv => LEVELS[lv].drills.map(d => ({t: d.t, goal: d.goal, p: d.p.map(toText), min: d.min, on: true}));
+const baseMenu = lv => LEVELS[lv].drills.map(d => ({t: d.t, cat: d.cat, goal: d.goal, p: d.p.map(toText), min: d.min, on: true}));
 function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, run})); const own = {}; for (const k in menus) if (JSON.stringify(menus[k]) !== JSON.stringify(baseMenu(k))) own[k] = menus[k]; localStorage.setItem("yp_renshu_menus", JSON.stringify(own)); } catch(e){} }
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mark = s => esc(s).replace(/【(.+?)】/g, "<em>$1</em>");
@@ -331,7 +347,7 @@ let showOff = false; // チェックを外した練習も表示するか
 function drawPicks(){
   const M = menus[level], vis = M.map((d, n) => n).filter(n => showOff || M[n].on), offN = M.length - M.filter(x => x.on).length;
   let k = 0; const num = M.map(d => d.on ? ++k : 0);
-  $("picks").innerHTML = vis.map((n, v) => { const d = M[n]; return `<div class="pick${d.on ? "" : " off"}" data-n="${n}">
+  $("picks").innerHTML = vis.map((n, v) => { const d = M[n], c = catOf(d), head = (v === 0 || catOf(M[vis[v - 1]]) !== c) ? catHead(c) : ""; return `${head}<div class="pick${d.on ? "" : " off"}" data-n="${n}">
     <input type="checkbox" data-n="${n}"${d.on ? " checked" : ""}>
     <div><div class="pt">${d.on ? num[n] + ". " : "（外した）"}${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div><div class="prow"><button class="mv" data-n="${n}" data-d="-1"${v === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${v === vis.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div></div>
     <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div></div>`; }).join("")
@@ -359,6 +375,7 @@ let editN = -1;
 function openEdit(n){
   editN = n; const d = n < 0 ? {t: "", goal: "", p: [], min: 8} : menus[level][n];
   $("eHead").textContent = n < 0 ? "＋ 練習を追加（" + LEVELS[level].name + "）" : "✏️ 練習を変える";
+  $("eCat").innerHTML = CATS.map(([k, v]) => `<option value="${k}">${v}</option>`).join(""); $("eCat").value = n < 0 ? "dink" : catOf(d);
   $("eT").value = d.t; $("eGoal").value = d.goal; $("eP").value = d.p.join("\n"); $("eMin").value = d.min;
   $("eDel").classList.toggle("hidden", n < 0); $("eUp").parentNode.classList.toggle("hidden", n < 0);
   $("edit").classList.remove("hidden"); $("eT").focus();
@@ -367,9 +384,9 @@ const closeEdit = () => $("edit").classList.add("hidden");
 $("eCancel").onclick = closeEdit;
 $("eSave").onclick = () => {
   const t = $("eT").value.trim(); if (!t){ toast("⚠ 練習の名前を入れてください"); $("eT").focus(); return; }
-  const d = {t, goal: $("eGoal").value.trim(), p: $("eP").value.split("\n").map(x => x.trim()).filter(Boolean),
+  const d = {t, cat: $("eCat").value, goal: $("eGoal").value.trim(), p: $("eP").value.split("\n").map(x => x.trim()).filter(Boolean),
     min: Math.min(60, Math.max(1, Math.round(+$("eMin").value) || 8)), on: true};
-  if (editN < 0) menus[level].push(d); else { d.on = menus[level][editN].on; menus[level][editN] = d; }
+  if (editN < 0) { const M = menus[level]; let at = M.length; for (let i = M.length - 1; i >= 0; i--) if (CATORD[catOf(M[i])] <= CATORD[d.cat]) { at = i + 1; break; } else at = i; M.splice(at, 0, d); } else { d.on = menus[level][editN].on; menus[level][editN] = d; }
   save(); closeEdit(); drawPicks(); toast(editN < 0 ? "＋ 追加しました" : "✅ 変更しました");
 };
 $("eDel").onclick = () => { if (!confirm("「" + menus[level][editN].t + "」を消しますか？")) return; menus[level].splice(editN, 1); save(); closeEdit(); drawPicks(); toast("🗑 消しました"); };
@@ -381,7 +398,7 @@ $("resetMenu").onclick = () => { if (!confirm(LEVELS[level].name + "の練習を
 
 $("startBtn").onclick = () => {
   if (run && run.items.some(x => x.done) && !confirm("いま進めている練習は消えて、最初から始めます。よろしいですか？")) return;
-  run = {level, items: menus[level].filter(x => x.on).map(x => ({t: x.t, goal: x.goal, p: x.p.slice(), min: x.min, done: false}))};
+  run = {level, items: menus[level].filter(x => x.on).map(x => ({t: x.t, cat: catOf(x), goal: x.goal, p: x.p.slice(), min: x.min, done: false}))};
   save(); showRun(); timerReset(); window.scrollTo({top: 0});
 };
 $("editBtn").onclick = () => { $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawLevels(); drawPicks(); window.scrollTo({top: 0}); };
@@ -391,7 +408,7 @@ function showRun(){
   $("setup").classList.add("hidden"); $("run").classList.remove("hidden");
   const L = LEVELS[run.level], t = $("timer"), ci = curIdx(), left = run.items.filter(x => !x.done).length;
   $("runHead").innerHTML = `${L.icon} <b>${L.name}</b>のメニュー（${run.items.length}つ・約${run.items.reduce((a, x) => a + x.min, 0)}分）`;
-  $("list").innerHTML = run.items.map((it, n) => { const d = it; return `<div class="drill${it.done ? " done" : ""}${!it.done && n === ci ? " cur" : ""}" id="dr${n}">
+  $("list").innerHTML = run.items.map((it, n) => { const d = it, c = catOf(it), head = (n === 0 || catOf(run.items[n - 1]) !== c) ? catHead(c) : ""; return `${head}<div class="drill${it.done ? " done" : ""}${!it.done && n === ci ? " cur" : ""}" id="dr${n}">
     <h3><span>${n + 1}. ${esc(d.t)}${it.done ? "（終了）" : ""}</span><span><span class="mins">⏱ ${it.min}分</span> <button class="donebtn" data-n="${n}">${it.done ? "↩ 戻す" : "✅ 終了"}</button></span></h3>
     <div class="body">${d.goal ? `<div class="goal">🎯 <b>ねらい：</b>${esc(d.goal)}</div>` : ""}<ul>${d.p.map(x => `<li>${mark(x)}</li>`).join("")}</ul></div></div>`; }).join("");
   $("list").querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.n));
@@ -520,7 +537,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-17", VERSION_LABEL = "No.17";
+const VERSION = "renshu-2026-12-07-18", VERSION_LABEL = "No.18";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
