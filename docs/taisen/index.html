@@ -692,7 +692,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-27", VERSION_LABEL = "12/7版 No.27";
+const VERSION = "2026-12-07-28", VERSION_LABEL = "12/7版 No.28";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
@@ -720,6 +720,11 @@ checkUpdate(false);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 // もう一方の画面もオフラインで開けるように、いっしょに保存しておく
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../renshu/sw.js", {scope: "../renshu/"}).catch(()=>{});
+// ---- 練習メニューと行き来しても、同じスクロール位置に戻す ----
+const keepPos = () => { try { sessionStorage.setItem("yp_pos_taisen", String(scrollY)); } catch(e){} };
+addEventListener("pagehide", keepPos); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") keepPos(); });
+document.querySelectorAll(".tabs a").forEach(a => a.addEventListener("click", keepPos));
+try { const y = +sessionStorage.getItem("yp_pos_taisen"); if (y) requestAnimationFrame(() => setTimeout(() => scrollTo(0, y), 30)); } catch(e){}
 </script>
 </body>
 </html>

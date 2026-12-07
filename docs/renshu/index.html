@@ -190,6 +190,10 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 .sumbar b { color:var(--brand); } .sumbar button { background:var(--brand); color:var(--ink); border:none; border-radius:999px; padding:7px 14px; font-weight:900; font-size:14px; font-family:inherit; white-space:nowrap; }
 body { padding-bottom:80px !important; }
 @media (min-width:640px){ .sumbar { max-width:560px; margin:0 auto; border-radius:14px 14px 0 0; } }
+.saved { display:grid; grid-template-columns:1fr auto auto; gap:6px; align-items:center; padding:8px 0; border-bottom:1.5px dashed #ddd; }
+.saved b { font-size:15px; display:block; } .saved small { font-size:11.5px; color:#666; font-weight:700; }
+.saved button { border:2px solid var(--ink); background:#fff; border-radius:10px; padding:6px 8px; font-weight:900; font-size:13px; font-family:inherit; color:var(--ink); white-space:nowrap; }
+.saved .ld { background:var(--brand); }
 .cathead { font-size:15px; font-weight:900; margin:14px 0 2px; padding:4px 10px; background:var(--ink); color:var(--brand); border-radius:8px; display:inline-block; }
 #picks .cathead:first-child, #list .cathead:first-child { margin-top:2px; } #list .cathead { margin:6px 0 8px; }
 .ebox select { width:100%; border:2px solid var(--ink); border-radius:10px; padding:9px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; }
@@ -258,20 +262,23 @@ body { padding-bottom:80px !important; }
     <div class="lvbtns" id="lvbtns"></div>
   </div>
   <div class="card">
-    <label>③ やる練習を決める（人数に合う練習だけ出ます。チェックを外した練習はかくれます。▲▼で順番、時間・中身の変更や追加もできます）</label>
+    <label>③ やる練習を決める（はじめは全部チェックが入っています。やらない練習はチェックを外してください。▲▼で順番、時間・中身の変更や追加もできます）</label>
     <div id="picks"></div>
     <div class="total" id="total"></div>
-    <button class="btn hidden" id="offBtn" style="margin-top:8px;font-size:14px;padding:9px 4px"></button>
+    <button class="btn" id="allOn" style="margin-top:8px;font-size:14px;padding:9px 4px">☑ 全部チェックに戻す</button>
     <div class="ebtns"><button class="btn" id="addBtn">＋ 練習を追加</button><button class="btn" id="resetMenu">↺ 最初の内容に戻す</button></div>
     <button class="btn go copy" id="startBtn">▶ この練習で始める</button>
   </div>
-</div>
-
+  <div class="card" id="savedBox"><label>💾 保存した練習（名前をつけて呼び出せます）</label>
+  <div id="savedList"></div>
+  <button class="btn" id="saveSetup" style="margin-top:8px;font-size:14px;padding:9px 4px">💾 いまの練習を名前をつけて保存</button></div>
 <div id="logBox" class="card hidden"><label>📒 練習の記録（このスマホ）</label><table class="logt"><tbody id="logList"></tbody></table>
   <button class="btn" id="logClear" style="margin-top:8px;font-size:13px;padding:7px">🗑 記録を消す</button></div>
+</div>
+
 <div id="run" class="hidden">
   <div class="card guidecard"><div id="runHead" style="font-size:16px"></div>
-    <button class="btn copy" id="editBtn">✏️ メニューを選び直す</button></div>
+    <div class="ebtns"><button class="btn" id="editBtn">✏️ 選び直す</button><button class="btn" id="saveRun">💾 名前をつけて保存</button></div></div>
   <div id="mini" class="mini hidden"></div>
   <div id="progress" class="progress"></div>
   <div id="list"></div>
@@ -311,7 +318,7 @@ const LEVELS = {
     {t: "リターン練習", min: 6, goal: "サーブを深く返して、前に出る", p: ["サーブを<em>深く（うしろの方へ）</em>返す", "返したら<em>ネット前まで歩いて出る</em>", "キッチンラインで<em>止まって構える</em>"]},
     {t: "ミニゲーム", min: 10, goal: "ここまでの練習を試合で使ってみる", p: ["時間いっぱい<em>ゲーム</em>", "得点の数え方は<em>ゆっくり確認しながら</em>でOK", "ネット前では<em>ディンク</em>を使ってみる", "<em>2人</em>：<em>シングルス</em>でゲーム", "<em>3人</em>：2対1で、1人側は<em>半面（片側）だけ</em>守る。1ゲームごとに1人側を交代", "<em>4人</em>：<em>ダブルス</em>でゲーム"]},
     {t: "壁打ち（ひとり）", ppl: [1], min: 8, goal: "ひとりで、打つ感覚とリズムをつかむ", p: ["壁から<em>2〜3m</em>はなれて、<em>ワンバウンド</em>で打ち続ける", "慣れたら<em>ノーバウンド（ボレー）</em>でも打つ", "打つ瞬間は<em>止まって</em>、ひざを曲げる"]},
-    {t: "フットワーク（ひとり）", ppl: [1], min: 5, goal: "構えと足の動きを体に覚えさせる", p: ["キッチンラインで<em>構える</em>", "<em>左右・前後</em>に2〜3歩すばやく動いて、<em>素振り</em>する", "打つ形のときは<em>止まって構える</em>"]},
+    {t: "フットワーク（ひとり）", cat: "basic", ppl: [1], min: 5, goal: "構えと足の動きを体に覚えさせる", p: ["キッチンラインで<em>構える</em>", "<em>左右・前後</em>に2〜3歩すばやく動いて、<em>素振り</em>する", "打つ形のときは<em>止まって構える</em>"]},
   ]},
   mid: {name: "中級", icon: "🏓", desc: "続ける力と、前に出る動き", drills: [
     {t: "ディンクを続ける（正面・クロス）", min: 8, goal: "ネット前のやさしいボールを、ミスなく続ける", p: ["前半は<em>正面</em>の相手とディンク", "後半は<em>クロス（ななめ）</em>の相手とディンク", "ミスしても<em>すぐ再開</em>して時間いっぱい続ける"]},
@@ -329,7 +336,7 @@ const LEVELS = {
     {t: "ロールボレー", min: 8, goal: "下から上へこすり上げるボレーで、相手の足元に沈める", p: ["1人は<em>キッチンライン</em>、もう1人は<em>キッチンラインとエンドラインの間</em>に立つ", "キッチンラインの人が<em>相手の胸〜腰の高さ</em>に球を送る", "うしろの人は<em>ノーバウンド</em>で、パドルを<em>下から上へこすり上げて</em>回転をかける", "大きく振らず<em>コンパクトに</em>。相手の<em>足元</em>に沈める", "<em>2人</em>：時間の半分で<em>位置を交代</em>", "<em>3人</em>：キッチンラインの人1人、うしろの人2人で<em>1球ずつ交代</em>。2分ごとに前の人を回す", "<em>4人</em>：<em>クロス</em>と<em>ストレート</em>の2か所で同時に。時間の半分で交代"]},
     {t: "ゲーム形式", min: 10, goal: "ドロップとディンクを試合で使う", p: ["時間いっぱい<em>ゲーム</em>", "サーブ側は<em>3球目をドロップ</em>にしてみる", "<em>2人</em>：<em>シングルス</em>でゲーム", "<em>3人</em>：2対1で、1人側は<em>半面（片側）だけ</em>守る。1ゲームごとに1人側を交代", "<em>4人</em>：<em>ダブルス</em>でゲーム"]},
     {t: "壁打ち（ひとり）", ppl: [1], min: 8, goal: "ひとりで、打つ感覚とリズムをつかむ", p: ["壁から<em>2〜3m</em>はなれて、<em>ワンバウンド</em>で打ち続ける", "慣れたら<em>ノーバウンド（ボレー）</em>でも打つ", "打つ瞬間は<em>止まって</em>、ひざを曲げる"]},
-    {t: "フットワーク（ひとり）", ppl: [1], min: 5, goal: "構えと足の動きを体に覚えさせる", p: ["キッチンラインで<em>構える</em>", "<em>左右・前後</em>に2〜3歩すばやく動いて、<em>素振り</em>する", "打つ形のときは<em>止まって構える</em>"]},
+    {t: "フットワーク（ひとり）", cat: "basic", ppl: [1], min: 5, goal: "構えと足の動きを体に覚えさせる", p: ["キッチンラインで<em>構える</em>", "<em>左右・前後</em>に2〜3歩すばやく動いて、<em>素振り</em>する", "打つ形のときは<em>止まって構える</em>"]},
     {t: "サーブのねらい打ち（ひとり）", ppl: [1], min: 8, goal: "ねらった場所にサーブを入れる", p: ["ボールを何球か持って、<em>ベースライン</em>からななめのコートへサーブ", "<em>深い所・浅い所</em>など、ねらう場所を決めて打つ", "打ったら<em>拾い集めて</em>くり返す"]},
     {t: "ひとりドロップ練習", ppl: [1], min: 8, goal: "うしろからキッチンへ、山なりで落とす感覚をつかむ", p: ["ボールを手で落として<em>ワンバウンド</em>させ、<em>ベースライン</em>から打つ", "相手の<em>キッチン</em>に落ちる<em>山なり</em>の高さを意識", "打ったら<em>拾い集めて</em>くり返す"]},
     {t: "浮いた球をたたく", cat: "attack", min: 8, goal: "浮いたチャンスボールを見のがさず、相手の足元へ打ち込む", p: ["1人が<em>わざと少し高い球</em>を送る", "もう1人は<em>前に踏み込んで</em>、上から<em>相手の足元</em>へ打ち込む", "大きく振らず<em>コンパクトに</em>。打ったらすぐ<em>構えに戻る</em>", "<em>2人</em>：時間の半分で<em>交代</em>", "<em>3人</em>：球を送る人1人、打つ人2人で<em>1球ずつ交代</em>。2分ごとに送る人を回す", "<em>4人</em>：2人ずつ、<em>ストレート</em>と<em>クロス</em>の2か所で同時に"]},
@@ -352,7 +359,7 @@ const LEVELS = {
     {t: "サイドの攻め（アーニー）", min: 6, goal: "サイドライン際の球をネット横から攻める", p: ["相手のディンクが<em>サイドライン際</em>に来たら", "キッチンの<em>外側（横）</em>に出てノーバウンドで打つ", "<em>キッチンに足を入れない</em>ように注意"]},
     {t: "ゲーム形式", min: 12, goal: "ポイントの取り方を意識して試合をする", p: ["時間いっぱい<em>ゲーム</em>", "1ポイントごとに<em>何で決まったか</em>をペアで話す", "<em>2人</em>：<em>シングルス</em>でゲーム", "<em>3人</em>：2対1で、1人側は<em>半面（片側）だけ</em>守る。1ゲームごとに1人側を交代", "<em>4人</em>：<em>ダブルス</em>でゲーム"]},
     {t: "壁打ち（ひとり）", ppl: [1], min: 8, goal: "ひとりで、打つ感覚とリズムをつかむ", p: ["壁から<em>2〜3m</em>はなれて、<em>ワンバウンド</em>で打ち続ける", "慣れたら<em>ノーバウンド（ボレー）</em>でも打つ", "打つ瞬間は<em>止まって</em>、ひざを曲げる"]},
-    {t: "フットワーク（ひとり）", ppl: [1], min: 5, goal: "構えと足の動きを体に覚えさせる", p: ["キッチンラインで<em>構える</em>", "<em>左右・前後</em>に2〜3歩すばやく動いて、<em>素振り</em>する", "打つ形のときは<em>止まって構える</em>"]},
+    {t: "フットワーク（ひとり）", cat: "basic", ppl: [1], min: 5, goal: "構えと足の動きを体に覚えさせる", p: ["キッチンラインで<em>構える</em>", "<em>左右・前後</em>に2〜3歩すばやく動いて、<em>素振り</em>する", "打つ形のときは<em>止まって構える</em>"]},
     {t: "サーブのねらい打ち（ひとり）", ppl: [1], min: 8, goal: "ねらった場所にサーブを入れる", p: ["ボールを何球か持って、<em>ベースライン</em>からななめのコートへサーブ", "<em>深い所・浅い所</em>など、ねらう場所を決めて打つ", "打ったら<em>拾い集めて</em>くり返す"]},
     {t: "ひとりドロップ練習", ppl: [1], min: 8, goal: "うしろからキッチンへ、山なりで落とす感覚をつかむ", p: ["ボールを手で落として<em>ワンバウンド</em>させ、<em>ベースライン</em>から打つ", "相手の<em>キッチン</em>に落ちる<em>山なり</em>の高さを意識", "打ったら<em>拾い集めて</em>くり返す"]},
     {t: "浮いた球をたたく", cat: "attack", min: 8, goal: "浮いたチャンスボールを見のがさず、相手の足元へ打ち込む", p: ["1人が<em>わざと少し高い球</em>を送る", "もう1人は<em>前に踏み込んで</em>、上から<em>相手の足元</em>へ打ち込む", "大きく振らず<em>コンパクトに</em>。打ったらすぐ<em>構えに戻る</em>", "<em>2人</em>：時間の半分で<em>交代</em>", "<em>3人</em>：球を送る人1人、打つ人2人で<em>1球ずつ交代</em>。2分ごとに送る人を回す", "<em>4人</em>：2人ずつ、<em>ストレート</em>と<em>クロス</em>の2か所で同時に"]},
@@ -393,7 +400,7 @@ let people = 4;
 function pplOf(d){
   if (Array.isArray(d.ppl) && d.ppl.length) return d.ppl;
   const f = [...new Set(d.p.map(x => (x.match(/^【(\d)人】：/) || [])[1]).filter(Boolean).map(Number))];
-  return f.length ? f : [2, 3, 4];
+  return f.length >= 2 ? f : [...new Set([2, 3, 4, ...f])].sort();
 }
 const fits = d => pplOf(d).includes(people);
 const PPLNOTE = {1: "ひとりでできる練習（壁打ち・サーブなど）だけが出ます", 2: "2人で向かい合ってやる形になります", 3: "2人＋1人で、交代しながらやる形になります", 4: "2対2、または2人ずつ2か所でやる形になります"};
@@ -416,6 +423,39 @@ function withHalf(html, min){
   const h = `<span class="half">⏱${halfStr(min)}</span>`;
   return html.replace(/時間の半分/g, "時間の半分" + h).replace(/前半/g, "前半" + h).replace(/後半/g, "後半" + h);
 }
+// ---- 練習を名前をつけて保存・呼び出し（このスマホに保存） ----
+let saved = [];
+try { saved = JSON.parse(localStorage.getItem("yp_renshu_saved") || "[]"); } catch(e){}
+const saveSaved = () => { try { localStorage.setItem("yp_renshu_saved", JSON.stringify(saved)); } catch(e){} };
+const copyD = d => ({...d, p: d.p.slice(), ...(d.ppl ? {ppl: d.ppl.slice()} : {})});
+function savePreset(lv, ppl, items, defName){
+  const name = (prompt("練習の名前をつけてください", defName) || "").trim(); if (!name) return;
+  const old = saved.findIndex(x => x.name === name);
+  if (old >= 0 && !confirm(`「${name}」はもうあります。上書きしますか？`)) return;
+  const now = new Date(), rec = {name, level: lv, people: ppl, date: `${now.getMonth() + 1}/${now.getDate()}`, items: items.map(copyD)};
+  if (old >= 0) saved[old] = rec; else saved.push(rec);
+  saveSaved(); drawSaved(); toast(`💾 「${name}」を保存しました`);
+}
+const defName = () => { const n = new Date(); return `${n.getMonth() + 1}/${n.getDate()} ${LEVELS[level].name} ${people}人`; };
+$("saveSetup").onclick = () => savePreset(level, people, menus[level], defName());
+$("saveRun").onclick = () => {
+  // 練習した順番で保存。やらなかった練習はチェックなしで後ろにつける
+  const did = run.items.map(x => { const { done, ...d } = x; return {...d, on: true}; }), names = new Set(did.map(x => x.t));
+  const rest = (menus[run.level] || []).filter(x => !names.has(x.t)).map(x => ({...x, on: false}));
+  savePreset(run.level, run.people || people, [...did, ...rest], defName());
+};
+function drawSaved(){
+  $("savedList").innerHTML = saved.length ? saved.map((r, i) => { const L = LEVELS[r.level] || LEVELS.beg, on = r.items.filter(x => x.on);
+    return `<div class="saved"><div><b>${esc(r.name)}</b><small>${L.icon}${L.name}・👥${r.people}人・${on.length}メニュー・約${on.reduce((a, x) => a + x.min, 0)}分（${esc(r.date)}保存）</small></div>
+    <button class="ld" data-i="${i}">📂 呼び出す</button><button class="rm" data-i="${i}">🗑</button></div>`; }).join("")
+    : `<div class="note">まだありません。練習を選んだあと、下のボタンで保存できます。</div>`;
+  $("savedList").querySelectorAll(".ld").forEach(b => b.onclick = () => {
+    const r = saved[+b.dataset.i]; level = LEVELS[r.level] ? r.level : "beg"; people = r.people || people;
+    menus[level] = r.items.map(copyD); save(); drawLevels(); drawPeople(); drawPicks(); toast(`📂 「${r.name}」を呼び出しました`);
+    $("picks").scrollIntoView({behavior: "smooth", block: "start"});
+  });
+  $("savedList").querySelectorAll(".rm").forEach(b => b.onclick = () => { const r = saved[+b.dataset.i]; if (!confirm(`「${r.name}」を消しますか？`)) return; saved.splice(+b.dataset.i, 1); saveSaved(); drawSaved(); });
+}
 // ---- 練習の記録（いつ・何人・どのレベル・いくつやったか） ----
 let log = [];
 try { log = JSON.parse(localStorage.getItem("yp_renshu_log") || "[]"); } catch(e){}
@@ -426,22 +466,20 @@ function drawLog(){
   el.innerHTML = log.slice(-15).reverse().map(r => `<tr><td>${esc(r.date)}</td><td>👥 ${r.people}人</td><td>${LEVELS[r.level] ? LEVELS[r.level].icon + LEVELS[r.level].name : ""}</td><td>${r.done}/${r.n}終了</td></tr>`).join("");
 } // チェックを外した練習も表示するか
 function drawPicks(){
-  const M = menus[level], use = d => d.on && fits(d), vis = M.map((d, n) => n).filter(n => showOff || use(M[n])), offN = M.length - M.filter(use).length;
+  const M = menus[level], use = d => d.on && fits(d), vis = M.map((d, n) => n);
   let k = 0; const num = M.map(d => use(d) ? ++k : 0);
   $("picks").innerHTML = vis.map((n, v) => { const d = M[n], c = catOf(d), head = (v === 0 || catOf(M[vis[v - 1]]) !== c) ? catHead(c) : ""; return `${head}<div class="pick${use(d) ? "" : " off"}" data-n="${n}">
-    <input type="checkbox" data-n="${n}"${d.on ? " checked" : ""}>
-    <div><div class="pt">${use(d) ? num[n] + ". " : d.on ? `（${people}人ではできない）` : "（外した）"}${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div></div>
+    <input type="checkbox" data-n="${n}"${d.on && fits(d) ? " checked" : ""}${fits(d) ? "" : " disabled"}>
+    <div><div class="pt">${use(d) ? num[n] + ". " : !fits(d) ? `（${people}人ではできない）` : "（やらない）"}${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div></div>
     <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div><div class="prow"><button class="det${openD.has(d) ? " on" : ""}" data-n="${n}">${openD.has(d) ? "▲ とじる" : "📖 くわしく"}</button><button class="mv" data-n="${n}" data-d="-1"${v === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${v === vis.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div>${openD.has(d) ? `<ul class="pdet">${pointsFor(d, people) || "<li>（やり方はまだ書かれていません）</li>"}</ul>` : ""}</div>`; }).join("")
-    || `<div class="note">${M.length ? "表示する練習がありません。下の「外した練習を表示」で戻せます。" : "練習がありません。下の「＋ 練習を追加」で作ってください。"}</div>`;
+    || `<div class="note">練習がありません。下の「＋ 練習を追加」で作ってください。</div>`;
   $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => {
     const d = M[+c.dataset.n]; d.on = c.checked; save(); drawPicks();
-    if (!d.on && !showOff) toast("🙈 かくしました");
   });
   $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; d.min = Math.min(60, Math.max(1, d.min + (+b.dataset.d))); drawPicks(); save(); });
   $("picks").querySelectorAll(".editd").forEach(b => b.onclick = () => openEdit(+b.dataset.n));
   $("picks").querySelectorAll(".det").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; openD.has(d) ? openD.delete(d) : openD.add(d); drawPicks(); });
   $("picks").querySelectorAll(".mv").forEach(b => b.onclick = () => {
-    // 見えている練習の1つ上（下）へ動かす。隠れている練習は飛ばす
     const i = +b.dataset.n, p = vis.indexOf(i) + (+b.dataset.d); if (p < 0 || p >= vis.length) return;
     const j = vis[p], d = M.splice(i, 1)[0]; M.splice(j, 0, d); save(); drawPicks();
     const row = $("picks").querySelector(`.pick[data-n="${M.indexOf(d)}"]`); if (row){ row.classList.add("moved"); setTimeout(() => row.classList.remove("moved"), 600); }
@@ -450,8 +488,6 @@ function drawPicks(){
   $("total").textContent = `${on.length}メニュー・合計 約${sum}分`;
   drawSum();
   $("startBtn").disabled = !on.length;
-  const sb = $("offBtn"); sb.classList.toggle("hidden", !offN);
-  sb.textContent = showOff ? "🙈 外した練習をかくす" : `👁 外した練習・${people}人でできない練習を表示（${offN}つ）`;
 }
 // ---- 練習の追加・変更（スマホに保存。ネットなしでもOK） ----
 let editN = -1;
@@ -479,7 +515,7 @@ $("eDel").onclick = () => { if (!confirm("「" + menus[level][editN].t + "」を
 const move = dir => { const M = menus[level], j = editN + dir; if (j < 0 || j >= M.length) return; [M[editN], M[j]] = [M[j], M[editN]]; editN = j; save(); drawPicks(); toast(`↕ ${j + 1}番目にしました`); };
 $("eUp").onclick = () => move(-1); $("eDown").onclick = () => move(1);
 $("addBtn").onclick = () => openEdit(-1);
-$("offBtn").onclick = () => { showOff = !showOff; drawPicks(); };
+$("allOn").onclick = () => { menus[level].forEach(d => d.on = true); save(); drawPicks(); toast("☑ 全部チェックしました"); };
 $("resetMenu").onclick = () => { if (!confirm(LEVELS[level].name + "の練習を、最初の内容に戻しますか？（追加・変更した分は消えます）")) return; menus[level] = baseMenu(level); save(); drawPicks(); toast("↺ 最初の内容に戻しました"); };
 
 $("startBtn").onclick = () => {
@@ -489,7 +525,7 @@ $("startBtn").onclick = () => {
   run = {level, people, logId: id, items: menus[level].filter(x => x.on && fits(x)).map(x => ({t: x.t, cat: catOf(x), ppl: pplOf(x), goal: x.goal, p: x.p.slice(), min: x.min, done: false}))};
   save(); showRun(); timerReset(); window.scrollTo({top: 0});
 };
-$("editBtn").onclick = () => { $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawLevels(); drawPicks(); drawSum(); window.scrollTo({top: 0}); };
+$("editBtn").onclick = () => { try { localStorage.setItem("yp_renshu_view", "setup"); } catch(e){} $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawLevels(); drawPicks(); drawSum(); window.scrollTo({top: 0}); };
 
 const curIdx = () => { const i = run.items.findIndex(x => !x.done); return i < 0 ? run.items.length - 1 : i; };
 // 合計時間：練習を選ぶ画面では「全部で何分」、練習中は「あと何分」
@@ -508,6 +544,7 @@ function drawSum(){
 }
 $("sumGo").onclick = () => $("startBtn").click();
 function showRun(){
+  try { localStorage.setItem("yp_renshu_view", "run"); } catch(e){}
   $("setup").classList.add("hidden"); $("run").classList.remove("hidden");
   const L = LEVELS[run.level], t = $("timer"), ci = curIdx(), left = run.items.filter(x => !x.done).length;
   const P = run.people || 0;
@@ -636,9 +673,10 @@ if (!menus || typeof menus !== "object") menus = {};
 for (const k in LEVELS) if (!Array.isArray(menus[k])) menus[k] = baseMenu(k);
 // 前の版で始めた練習の続き（番号で持っていた形）を、中身つきの形に直す
 if (run && LEVELS[run.level] && Array.isArray(run.items)) run.items = run.items.map(x => x.t ? x : {...LEVELS[run.level].drills[x.i], p: LEVELS[run.level].drills[x.i].p.map(toText), min: x.min, done: x.done});
-drawLevels(); drawPicks(); drawPeople(); drawLog();
+drawLevels(); drawPicks(); drawPeople(); drawLog(); drawSaved();
 $("logClear").onclick = () => { if (!confirm("練習の記録をすべて消しますか？")) return; log = []; saveLog(); drawLog(); };
-if (run && LEVELS[run.level]) showRun(); else run = null;
+const view0 = (() => { try { return localStorage.getItem("yp_renshu_view"); } catch(e){ return ""; } })();
+if (run && LEVELS[run.level]) { showRun(); if (view0 === "setup") { try { localStorage.setItem("yp_renshu_view", "setup"); } catch(e){} $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawSum(); } } else run = null;
 try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
   if (st && run) { extra = st.extra || 0; if (st.running && st.endAt > Date.now()) { tm = st; tick = setInterval(onTick, 250); } else timerReset(true); }
   else if (run) timerReset();
@@ -646,7 +684,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-26", VERSION_LABEL = "No.26";
+const VERSION = "renshu-2026-12-07-28", VERSION_LABEL = "No.28";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
@@ -666,6 +704,11 @@ checkUpdate(false);
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(()=>{});
 // もう一方の画面もオフラインで開けるように、いっしょに保存しておく
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("../taisen/sw.js", {scope: "../taisen/"}).catch(()=>{});
+// ---- 対戦表と行き来しても、同じスクロール位置に戻す ----
+const keepPos = () => { try { sessionStorage.setItem("yp_pos_renshu", String(scrollY)); } catch(e){} };
+addEventListener("pagehide", keepPos); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") keepPos(); });
+document.querySelectorAll(".tabs a").forEach(a => a.addEventListener("click", keepPos));
+try { const y = +sessionStorage.getItem("yp_pos_renshu"); if (y) requestAnimationFrame(() => setTimeout(() => scrollTo(0, y), 30)); } catch(e){}
 </script>
 </body>
 </html>
