@@ -127,8 +127,7 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .tadj button { background:#444; color:#fff; border:1.5px solid #666; border-radius:999px; padding:7px 9px; font-size:13px; white-space:nowrap; font-weight:900; font-family:inherit; }
 .tbtns button { border:none; border-radius:999px; padding:12px 14px; font-size:16px; font-weight:900; font-family:inherit; background:#444; color:#fff; white-space:nowrap; }
 .tbtns .tgo { background:#0a8a3a; } .tbtns .tgo.pause { background:#F9A825; color:var(--ink); }
-.alarm { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:16px; animation:flash .6s steps(1) infinite; }
-@keyframes flash { 0% { background:rgba(230,0,18,.92); } 50% { background:rgba(0,0,0,.9); } }
+.alarm { position:fixed; inset:0; z-index:90; display:flex; align-items:center; justify-content:center; padding:16px; background:rgba(0,0,0,.75); }
 .abox { background:#fff; border:4px solid var(--ink); border-radius:22px; padding:18px; width:100%; max-width:380px; text-align:center; }
 .aicon { font-size:64px; line-height:1; } .atitle { font-size:34px; font-weight:900; color:#E60012; margin:6px 0 2px; }
 .asub { font-size:16px; margin-bottom:12px; }
@@ -691,7 +690,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-24", VERSION_LABEL = "12/7版 No.24";
+const VERSION = "2026-12-07-25", VERSION_LABEL = "12/7版 No.25";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
