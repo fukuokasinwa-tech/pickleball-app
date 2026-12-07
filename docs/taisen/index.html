@@ -109,6 +109,7 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .ccourt.freec .cn { color:var(--ink); }
 .rest.single { background:#FFF6D6; color:var(--ink); }
 .svs { color:#FF6B6B; font-size:22px; }
+#plan .timer { margin:-4px 0 14px; box-shadow:4px 5px 0 var(--brand); }
 .timer { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:6px 8px; background:#222; border:2px solid #444; border-radius:16px; padding:6px 10px; margin-top:8px; }
 .tlabel { font-size:12px; color:#aaa; }
 .ttime { font-size:36px; font-weight:900; line-height:1; font-variant-numeric:tabular-nums; letter-spacing:.02em; color:#fff; }
@@ -202,11 +203,17 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 
 <div id="out" class="hidden">
   <div class="card guidecard"><div id="guide2"></div>
-  <button class="btn go copy" id="callBtn">📣 呼び出し画面</button>
   <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button></div>
   <div id="mini" class="mini hidden"></div>
   <div id="progress" class="progress"></div>
   <div id="plan"></div>
+  <div class="timer" id="timer">
+    <div class="tleft"><div class="tlabel" id="tLabel">⏱ 試合時間</div><div class="ttime" id="tTime">10:00</div>
+      <input id="tm" type="hidden" value="10"><input id="ts" type="hidden" value="0"></div>
+    <div class="tbtns"><button id="tStart" class="tgo">▶ スタート</button><button id="tReset">↺ リセット</button></div>
+    <div class="tadj" id="tSet"><span>時間を変える</span><button data-adj="-60">−1分</button><button data-adj="60">＋1分</button><button data-adj="-15">−15秒</button><button data-adj="15">＋15秒</button></div>
+  </div>
+
   <div class="card"><div style="font-weight:900;margin-bottom:6px">📊 一人ずつの試合数・休み <span id="fair"></span></div><div class="stats" id="stats"></div></div>
   <div class="card"><div style="font-weight:900">LINE に貼る文章</div><textarea id="text" readonly style="min-height:140px;margin-top:6px"></textarea>
   <button class="btn copy" id="copy">📋 コピーする</button></div>
@@ -221,19 +228,6 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div class="btns"><button class="btn" id="lcancel">やめる</button><button class="btn go" id="lok">組み直す</button></div>
     <div class="note" id="lmsg" style="color:#E60012"></div>
   </div>
-</div>
-<div id="call" class="hidden">
-  <div class="callhead"><span id="callTitle"></span><button id="callClose">✕ 閉じる</button></div>
-  <div class="timer" id="timer">
-    <div class="tleft"><div class="tlabel" id="tLabel">⏱ 試合時間</div><div class="ttime" id="tTime">10:00</div>
-      <input id="tm" type="hidden" value="10"><input id="ts" type="hidden" value="0"></div>
-    <div class="tbtns"><button id="tStart" class="tgo">▶ スタート</button><button id="tReset">↺ リセット</button></div>
-    <div class="tadj" id="tSet"><span>時間を変える</span><button data-adj="-60">−1分</button><button data-adj="60">＋1分</button><button data-adj="-15">−15秒</button><button data-adj="15">＋15秒</button></div>
-  </div>
-  <div id="callBody"></div>
-  <button class="btn go copy calldone" id="callDone"></button>
-  <button class="leavebtn" id="callLeave">🚪 途中で抜ける人・戻る人</button>
-  <div class="callnav"><button class="btn" id="callPrev">◀ 前の試合</button><button class="btn go" id="callNext">次の試合 ▶</button></div>
 </div>
 <details class="aset card" id="aset">
     <summary>🔔 アラームの設定 <span id="aSum"></span></summary>
@@ -469,6 +463,7 @@ const spare = rd => rd.sp || {singles: [], free: [], rest: rd.rest};
 function render(){
   const {players, plan, gender} = last;
   assignSpare(plan);
+  const tEl = $("timer"); // タイマーは消さずに、作り直したあと置き直す
   $("plan").innerHTML = plan.map((rd,i) => `<div class="round${rd.done ? " done" : ""}" id="rd${i}"><h3>第${i+1}試合${rd.done ? "（終了）" : ""}<button class="donebtn" data-i="${i}">${rd.done ? "↩ 戻す" : "✅ 終了"}</button></h3>` +
     rd.courts.map((m,c) => `<div class="court"><span class="c">コート${c+1}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender))}</div>`).join("") +
     (sp => sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}</span><div class="tags"><span class="tag sg">シングル練習 or 休憩</span></div></div>`).join("") +
@@ -490,6 +485,7 @@ function render(){
   $("guide2").innerHTML = "🎫 " + numberGuide();
   document.querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i));
   const left = plan.filter(rd => !rd.done).length;
+  if (tEl && !callOpen) { const box = $("rd" + (left ? plan.findIndex(rd => !rd.done) : plan.length - 1)); if (box) box.after(tEl); }
   $("progress").textContent = left ? `${plan.length - left} / ${plan.length} 試合終了（次は第${plan.findIndex(rd => !rd.done) + 1}試合）` : `🎉 全${plan.length}試合 終了！`;
   save();
   $("out").classList.remove("hidden"); $("again").disabled = false;
@@ -506,31 +502,20 @@ function make(){
 }
 let cur = 0;
 const nums = arr => arr.map(nm).join("・");
-function showCall(){
-  const rd = last.plan[cur];
-  $("callTitle").innerHTML = `第${cur+1}試合<small> / 全${last.plan.length}</small>${rd.done ? '<span class="donetag">終了</span>' : ""}`;
-  $("call").classList.toggle("done", !!rd.done);
-  $("callDone").textContent = rd.done ? "↩ 終了を取り消す" : "✅ この試合を終了する";
-  $("callBody").innerHTML = rd.courts.map((m,c) => `<div class="ccourt"><span class="cn">コート${c+1}</span>${kindTag(m, last.gender)}
-    <div class="cteams"><span class="t">${nums(m.team1)}</span><span class="vs">vs</span><span class="t">${nums(m.team2)}</span></div></div>`).join("") +
-    (sp => sp.singles.map(x => `<div class="ccourt"><span class="cn">コート${x.court}</span><span class="tag sg">シングル練習 or 休憩</span>
-      <div class="cteams"><span class="t">${nm(x.pair[0])}</span><span class="vs">vs</span><span class="t">${nm(x.pair[1])}</span></div></div>`).join("") +
-      sp.free.map(c => `<div class="ccourt freec"><span class="cn">コート${c}</span>　空き</div>`).join("") +
-      (sp.rest.length === 2 ? `<div class="crest">☕ 休憩 または 🏓 シングル練習<br><span class="t">${sp.rest.map(nm).join('<span class="svs"> vs </span>')}</span></div>`
-        : sp.rest.length ? `<div class="crest">☕ 休み　<span class="t">${sp.rest.map(nm).join("・")}</span></div>` : ""))(spare(rd)) +
-    (rd.away && rd.away.length ? `<div class="crest away">🚪 抜けた人：${rd.away.map(nm).join("・")}</div>` : "");
-  $("callPrev").disabled = cur === 0; $("callNext").disabled = cur === last.plan.length - 1;
-}
 function nextUndone(){ const i = last.plan.findIndex(rd => !rd.done); return i < 0 ? last.plan.length - 1 : i; }
+// タイマーの置き場所：一覧では「次にやる試合」のすぐ下、呼び出し画面ではいちばん上
+function placeTimer(){
+  const t = $("timer"); if (!t) return;
+  if (!last) return;
+  const i = nextUndone(), box = $("rd" + i);
+  if (box) box.after(t);
+}
 function toggleDone(i){
-  last.plan[i].done = !last.plan[i].done; render();
+  const nowDone = !last.plan[i].done;
+  last.plan[i].done = nowDone; render();
+  if (nowDone && typeof timerReset === "function") timerReset();
   if (!callOpen && last.plan[i].done) { const n = $("rd" + nextUndone()); if (n && nextUndone() !== i) n.scrollIntoView({behavior:"smooth", block:"center"}); }
 }
-$("callDone").onclick = () => { const was = last.plan[cur].done; toggleDone(cur); if (!was) timerReset(); showCall(); };
-$("callBtn").onclick = () => { cur = nextUndone(); callOpen = true; showCall(); $("call").classList.remove("hidden"); };
-$("callClose").onclick = () => { callOpen = false; $("call").classList.add("hidden"); };
-$("callPrev").onclick = () => { if (cur > 0) { cur--; showCall(); } };
-$("callNext").onclick = () => { if (cur < last.plan.length - 1) { cur++; showCall(); } };
 // ---- 途中で抜ける・戻る ----
 let pending = null, callOpen = false;
 function openLeave(){
@@ -545,7 +530,7 @@ function openLeave(){
   $("lfrom").innerHTML = last.plan.map((_, i) => `<option value="${i}"${i === start ? " selected" : ""}>第${i+1}試合から${callOpen && i === cur ? "（いま表示中の試合）" : ""}</option>`).join("");
   $("lmsg").textContent = ""; $("leave").classList.remove("hidden");
 }
-$("leaveBtn").onclick = openLeave; $("callLeave").onclick = openLeave;
+$("leaveBtn").onclick = openLeave;
 $("lcancel").onclick = () => $("leave").classList.add("hidden");
 $("lok").onclick = () => {
   const from = +$("lfrom").value, active = last.players.filter(p => !pending.has(p));
@@ -556,7 +541,6 @@ $("lok").onclick = () => {
   rest.forEach(rd => rd.away = away);
   last.away = new Set(pending); last.plan = keep.concat(rest);  // 組み直した試合はまだ「終了」ではない
   $("leave").classList.add("hidden"); render();
-  if (callOpen) { cur = from; showCall(); }
 };
 $("make").onclick = make; $("again").onclick = make;
 $("copy").onclick = async () => {
@@ -679,7 +663,7 @@ $("aStop").onclick = () => { stopRing(); $("alarm").classList.add("hidden"); };
 $("aDone").onclick = () => {
   stopRing(); $("alarm").classList.add("hidden");
   const i = last ? last.plan.findIndex(rd => !rd.done) : -1;
-  if (i >= 0) { toggleDone(i); if (callOpen) { cur = nextUndone(); showCall(); } }
+  if (i >= 0) toggleDone(i);
   timerReset();
 };
 try { const t0 = JSON.parse(localStorage.getItem("yp_time") || "null"); if (t0) { $("tm").value = t0.tm; $("ts").value = t0.ts; } } catch(e){}
@@ -690,7 +674,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-20", VERSION_LABEL = "12/7版 No.20";
+const VERSION = "2026-12-07-21", VERSION_LABEL = "12/7版 No.21";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
