@@ -741,7 +741,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-title { color: var(--ink); font-size: 1.45rem; font-weight: 900; margin-bottom: 4px; }
 .ev-tag { display: inline-block; vertical-align: middle; background: var(--red); color: #fff; font-size: .85rem;
   border-radius: 7px; padding: 2px 10px; margin-left: 6px; }
-.ev-desc { color: #777; font-weight: 700; }
+.ev-desc { color: #B45300; font-weight: 800; background: #FFF3D6; border-left: 4px solid #FE971A; border-radius: 8px; padding: 6px 10px; margin-top: 6px; }
 .ev-body { padding: 18px 18px 10px; }
 .ev-count { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 12px; font-weight: 900; }
 .ev-count .n { font-size: 2.7rem; line-height: 1; }
