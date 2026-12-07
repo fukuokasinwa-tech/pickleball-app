@@ -185,6 +185,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 .pbtns { display:grid; grid-template-columns:repeat(4,1fr); gap:6px; } .pb { border:2.5px solid var(--ink); border-radius:12px; background:#fff; padding:8px 0; font-size:18px; font-weight:900; font-family:inherit; color:var(--ink); } .pb.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
 .eppl { display:flex; gap:12px; flex-wrap:wrap; font-weight:900; } .eppl label { display:flex; align-items:center; gap:4px; margin:0; font-size:15px; } .eppl input { width:20px; height:20px; accent-color:var(--brand); }
 .pplnote { font-size:12.5px; color:#555; font-weight:700; margin-top:6px; }
+.half { display:inline-block; background:var(--ink); color:var(--brand); border-radius:999px; padding:0 7px; margin:0 3px; font-size:.85em; font-weight:900; line-height:1.5; }
 .cathead { font-size:15px; font-weight:900; margin:14px 0 2px; padding:4px 10px; background:var(--ink); color:var(--brand); border-radius:8px; display:inline-block; }
 #picks .cathead:first-child, #list .cathead:first-child { margin-top:2px; } #list .cathead { margin:6px 0 8px; }
 .ebox select { width:100%; border:2px solid var(--ink); border-radius:10px; padding:9px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; }
@@ -401,7 +402,14 @@ const AUTO = {3: "【3人】：2人で練習し、1人は<em>交代</em>で入�
 function pointsFor(d, P){
   const lines = d.p.filter(x => { const m = x.match(/^【(\d)人】：/); return !m || +m[1] === P; });
   if (P && !d.p.some(x => x.startsWith(`【${P}人】：`)) && AUTO[P] && pplOf(d).includes(P)) lines.push(AUTO[P].replace(/<em>(.*?)<\/em>/g, "【$1】"));
-  return lines.map(x => /^【\d人】：/.test(x) ? `<li class="fit">${mark(x)}</li>` : `<li>${mark(x)}</li>`).join("");
+  return lines.map(x => { const h = withHalf(mark(x), d.min); return /^【\d人】：/.test(x) ? `<li class="fit">${h}</li>` : `<li>${h}</li>`; }).join("");
+}
+// 「時間の半分で交代」「前半・後半」に、実際の分数をそえる（例：8分の練習なら「4分」）
+const halfStr = min => { const sec = Math.round(min * 30); return Math.floor(sec / 60) + "分" + (sec % 60 ? sec % 60 + "秒" : ""); };
+const hasHalf = d => d.p.some(x => /時間の半分|前半|後半/.test(x));
+function withHalf(html, min){
+  const h = `<span class="half">⏱${halfStr(min)}</span>`;
+  return html.replace(/時間の半分/g, "時間の半分" + h).replace(/前半/g, "前半" + h).replace(/後半/g, "後半" + h);
 }
 // ---- 練習の記録（いつ・何人・どのレベル・いくつやったか） ----
 let log = [];
@@ -484,7 +492,7 @@ function showRun(){
   const P = run.people || 0;
   $("runHead").innerHTML = `${L.icon} <b>${L.name}</b>のメニュー（${run.items.length}つ・約${run.items.reduce((a, x) => a + x.min, 0)}分）` + (P ? `<div class="pplbar">👥 今日は<b>${P}人</b>で練習</div>` : "");
   $("list").innerHTML = run.items.map((it, n) => { const d = it, c = catOf(it), head = (n === 0 || catOf(run.items[n - 1]) !== c) ? catHead(c) : ""; return `${head}<div class="drill${it.done ? " done" : ""}${!it.done && n === ci ? " cur" : ""}" id="dr${n}">
-    <h3><span>${n + 1}. ${esc(d.t)}${it.done ? "（終了）" : ""}</span><span><span class="mins">⏱ ${it.min}分</span> <button class="donebtn" data-n="${n}">${it.done ? "↩ 戻す" : "✅ 終了"}</button></span></h3>
+    <h3><span>${n + 1}. ${esc(d.t)}${it.done ? "（終了）" : ""}</span><span><span class="mins">⏱ ${it.min}分${hasHalf(it) ? `（交代 ${halfStr(it.min)}）` : ""}</span> <button class="donebtn" data-n="${n}">${it.done ? "↩ 戻す" : "✅ 終了"}</button></span></h3>
     <div class="body">${d.goal ? `<div class="goal">🎯 <b>ねらい：</b>${esc(d.goal)}</div>` : ""}<ul>${pointsFor(d, P)}</ul></div></div>`; }).join("");
   $("list").querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.n));
   const box = $("dr" + ci); if (box) box.after(t);
@@ -554,6 +562,8 @@ function drawTimer(){
 function onTick(){
   const r = remaining();
   if (tm.running && !tm.warned && AS.warn && r <= AS.warn && fullSec() > AS.warn){ tm.warned = true; warnSound(); toast("⏱ 残り" + (AS.warn >= 60 ? AS.warn / 60 + "分" : AS.warn + "秒") + "です"); }
+  // 交代のある練習は、半分の時間で知らせる
+  if (tm.running && !tm.halved && run && hasHalf(run.items[curIdx()]) && r <= fullSec() / 2 && r > 0){ tm.halved = true; warnSound(); toast("🔄 半分たちました。交代です"); }
   if (tm.running && !tm.rang && r <= 0){
     tm.rang = true; ring();
     const ci = curIdx(), nx = run.items[ci + 1];
@@ -567,7 +577,7 @@ function saveTimer(){ try { localStorage.setItem("yp_renshu_timer", JSON.stringi
 function timerStart(){
   audio();
   const left = remaining() > 0 ? remaining() : fullSec();
-  tm = {running: true, endAt: Date.now() + left * 1000, left, warned: !AS.warn || left <= AS.warn, rang: false};
+  tm = {running: true, endAt: Date.now() + left * 1000, left, warned: !AS.warn || left <= AS.warn, rang: false, halved: left <= fullSec() / 2};
   clearInterval(tick); tick = setInterval(onTick, 250); keepAwake(true); saveTimer(); drawTimer();
 }
 function timerPause(){ tm.left = remaining(); tm.running = false; clearInterval(tick); keepAwake(false); saveTimer(); drawTimer(); }
@@ -614,7 +624,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-23", VERSION_LABEL = "No.23";
+const VERSION = "renshu-2026-12-07-24", VERSION_LABEL = "No.24";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
