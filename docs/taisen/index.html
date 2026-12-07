@@ -14,7 +14,7 @@
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
   font-weight:700; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); }
-header { background:var(--ink); color:#fff; border-radius:0 0 24px 24px; margin:0 -14px 16px; padding:18px 20px 16px; }
+header { background:var(--ink); color:#fff; border-radius:0 0 22px 22px; margin:0 -14px 14px; padding:12px 16px 12px; }
 header small { color:var(--brand); letter-spacing:.14em; font-size:12px; font-weight:900; }
 header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand); }
 .card { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:14px; box-shadow:4px 5px 0 var(--brand); margin-bottom:16px; }
@@ -52,11 +52,11 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .lvt { color:#fff; border-radius:5px; padding:0 5px; }
 .lv3 { background:#E65100; } .lv2 { background:#F9A825; } .lv1 { background:#2E7D32; }
 .tag.lvA { background:#E65100; } .tag.lvB { background:#F9A825; } .tag.lvC { background:#2E7D32; } .tag.lvX { background:#777; }
-.verbar { display:flex; align-items:center; flex-wrap:wrap; gap:6px; margin-top:10px; }
-.verlabel { background:#333; color:#fff; border-radius:999px; padding:4px 10px; font-size:13px; }
-.verstate { border-radius:999px; padding:4px 10px; font-size:13px; background:#555; color:#fff; }
+.verbar { display:flex; align-items:center; flex-wrap:nowrap; gap:5px; margin-top:8px; }
+.verlabel { background:#333; color:#fff; border-radius:999px; padding:4px 8px; font-size:12px; white-space:nowrap; }
+.verstate { border-radius:999px; padding:4px 8px; font-size:12px; background:#555; color:#fff; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .verstate.ok { background:#0a8a3a; } .verstate.off { background:#666; } .verstate.new { background:#E60012; }
-.updbtn { margin-left:auto; background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:6px 12px; font-size:14px; font-weight:900; font-family:inherit; }
+.updbtn { margin-left:auto; flex-shrink:0; white-space:nowrap; background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:4px 10px; font-size:13px; font-weight:900; font-family:inherit; }
 .newver { background:#E60012; color:#fff; font-weight:900; border-radius:14px; padding:10px 12px; margin-bottom:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; }
 .newver button { background:#fff; color:#E60012; border:none; border-radius:999px; padding:8px 12px; font-weight:900; font-family:inherit; font-size:15px; }
 .toast { position:fixed; left:50%; top:calc(env(safe-area-inset-top) + 14px); transform:translateX(-50%); z-index:80; background:#0a8a3a; color:#fff;
@@ -155,7 +155,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 <header><small>YAME PICK</small><h1>⚡ かんたん<span>対戦表</span></h1>
 <div class="note" style="color:#ccc;margin:6px 0 0">インターネットがなくても使えます（一度開けばOK）</div>
 <div class="verbar"><span class="verlabel" id="verLabel"></span><span class="verstate" id="verState">確認中…</span>
-<button id="updBtn" class="updbtn">🔄 更新を確認</button></div></header>
+<button id="updBtn" class="updbtn">🔄 更新</button></div></header>
 <div id="newVer" class="newver hidden">🆕 新しい版があります <button id="newVerBtn">今すぐ更新する</button></div>
 <div id="toast" class="toast hidden"></div>
 <div id="alarm" class="alarm hidden">
@@ -674,8 +674,8 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-21", VERSION_LABEL = "12/7版 No.21";
-$("verLabel").textContent = "📦 " + VERSION_LABEL;
+const VERSION = "2026-12-07-22", VERSION_LABEL = "12/7版 No.22";
+$("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); setTimeout(() => el.classList.add("hidden"), 3500); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
@@ -687,11 +687,11 @@ async function checkUpdate(byButton){
     if (!res.ok) throw new Error();
     const m = (await res.text()).match(/const VERSION = "([^"]+)"/);
     if (m && m[1] !== VERSION){
-      setState("new", "🆕 新しい版があります"); $("newVer").classList.remove("hidden");
+      setState("new", "🆕 新しい版あり"); $("newVer").classList.remove("hidden");
       if (byButton) location.reload();
-    } else { setState("ok", "✅ 最新版です"); if (byButton) toast("✅ いまの版が最新です"); }
+    } else { setState("ok", "✅ 最新版"); if (byButton) toast("✅ いまの版が最新です"); }
   } catch(e){
-    setState("off", "📴 オフライン中（この版で使えます）");
+    setState("off", "📴 オフライン");
     if (byButton) toast("📴 ネットにつながっていません");
   }
 }
