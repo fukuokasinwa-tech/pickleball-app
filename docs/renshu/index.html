@@ -204,9 +204,21 @@ body { padding-bottom:80px !important; }
 .det.on { background:var(--brand); }
 .pdet { grid-column:1 / -1; margin:2px 0 0; padding:8px 10px 8px 26px; background:#FFFBEA; border-radius:10px; font-size:13px; line-height:1.6; font-weight:700; }
 .pdet em { font-style:normal; background:linear-gradient(transparent 55%, #FFE14D 55%); font-weight:900; }
-.prow { grid-column:2 / -1; margin-top:-2px; }
-.prow { display:flex; gap:6px; margin-top:5px; align-items:center; }
-.mv { width:38px; height:30px; border:2px solid var(--ink); background:#fff; border-radius:8px; font-size:14px; font-weight:900; font-family:inherit; color:var(--ink); padding:0; }
+.prow { grid-column:1 / -1; margin-top:-2px; }
+.prow { display:flex; flex-wrap:wrap; gap:4px; margin-top:5px; align-items:center; }
+.prow .qtb, .prow .det, .prow .editd { padding:3px 8px; }
+.mv { width:30px; height:30px; border:2px solid var(--ink); background:#fff; border-radius:8px; font-size:14px; font-weight:900; font-family:inherit; color:var(--ink); padding:0; }
+.qtb { white-space:nowrap; border:2px solid #0a8a3a; background:#E6F6EC; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:900; font-family:inherit; color:#0a6a2c; }
+.qtb.on { background:#0a8a3a; color:#fff; }
+.qt { position:fixed; left:0; right:0; bottom:0; z-index:40; background:#111; color:#fff; padding:10px 12px calc(10px + env(safe-area-inset-bottom)); box-shadow:0 -4px 14px rgba(0,0,0,.35); border-top:4px solid #0a8a3a; }
+.qt.warn { border-top-color:#FFD600; } .qt.warn .ttime { color:#FFD600; }
+.qt.over { border-top-color:#FF3B30; background:#3a0d0d; } .qt.over .ttime { color:#FF3B30; }
+.qhead { display:flex; justify-content:space-between; align-items:center; gap:8px; font-weight:900; font-size:15px; }
+.qhead small { color:#aaa; font-size:12px; } #qClose { background:#444; color:#fff; border:none; border-radius:999px; width:34px; height:34px; font-size:16px; font-weight:900; flex:none; }
+.qrow { display:flex; justify-content:space-between; align-items:center; gap:8px; margin:6px 0; }
+.qt .tadj { border-top-color:#333; }
+body.qton { padding-bottom:190px; }
+@media (min-width:640px){ .qt { max-width:560px; margin:0 auto; border-radius:14px 14px 0 0; } }
 .mv:disabled { opacity:.25; } .pick.moved { background:#FFF3D6; transition:background .6s; }
 .editd { white-space:nowrap; margin-top:0; border:1.5px solid #bbb; background:#fff; border-radius:999px; padding:3px 10px; font-size:12px; font-weight:800; font-family:inherit; color:#333; }
 .ebtns, .erow { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-top:10px; } .ebtns .btn, .erow .btn { margin:0; font-size:14px; padding:10px 4px; }
@@ -228,6 +240,12 @@ body { padding-bottom:80px !important; }
 <nav class="tabs"><a href="../taisen/" class="">⚡ 対戦表</a><a href="../renshu/" class="on">🏓 練習メニュー</a></nav>
 <div id="newVer" class="newver hidden">🆕 新しい版があります <button id="newVerBtn">今すぐ更新する</button></div>
 <div id="toast" class="toast hidden"></div>
+<div id="qt" class="qt hidden">
+  <div class="qhead"><div><span id="qTitle"></span><br><small id="qSub"></small></div><button id="qClose" aria-label="とじる">✕</button></div>
+  <div class="qrow"><div><div class="tlabel" id="qLabel"></div><div class="ttime" id="qTime">0:00</div></div>
+    <div class="tbtns"><button id="qStart" class="tgo">▶ スタート</button><button id="qReset">↺ リセット</button></div></div>
+  <div class="tadj" id="qAdj"><span>時間を変える</span><button data-adj="-60">−1分</button><button data-adj="60">＋1分</button><button data-adj="-15">−15秒</button><button data-adj="15">＋15秒</button></div>
+</div>
 <div id="sumbar" class="sumbar hidden"><span id="sumText"></span><button id="sumGo" class="hidden">▶ 始める</button></div>
 <div id="alarm" class="alarm hidden">
   <div class="abox">
@@ -265,7 +283,7 @@ body { padding-bottom:80px !important; }
     <div class="lvbtns" id="lvbtns"></div>
   </div>
   <div class="card">
-    <label>③ やる練習を決める（人数でできない練習は出ません。はじめは全部チェックが入っています。やらない練習はチェックを外すと自動でかくれます。▲▼で順番、時間・中身の変更や追加もできます）</label>
+    <label>③ やる練習を決める（人数でできない練習は出ません。はじめは全部チェックが入っています。やらない練習はチェックを外すと自動でかくれます。▲▼で順番、時間・中身の変更や追加もできます。⏱ タイマーで、その練習の時間だけ計れます）</label>
     <div id="picks"></div>
     <div class="total" id="total"></div>
     <div class="ebtns"><button class="btn hidden" id="offBtn"></button><button class="btn" id="allOn">☑ 全部チェックに戻す</button></div>
@@ -483,7 +501,7 @@ function drawPicks(){
   $("picks").innerHTML = vis.map((n, v) => { const d = M[n], c = catOf(d), head = (v === 0 || catOf(M[vis[v - 1]]) !== c) ? catHead(c) : ""; return `${head}<div class="pick${use(d) ? "" : " off"}" data-n="${n}">
     <input type="checkbox" data-n="${n}"${d.on && fits(d) ? " checked" : ""}${fits(d) ? "" : " disabled"}>
     <div><div class="pt">${use(d) ? num[n] + ". " : !fits(d) ? `（${people}人ではできない）` : "（やらない）"}${esc(d.t)}</div><div class="pg">${esc(d.goal)}</div></div>
-    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div>${catOf(d) === "game" ? `<div class="step5">5分ずつ</div>` : ""}<div class="prow"><button class="det${openD.has(d) ? " on" : ""}" data-n="${n}">${openD.has(d) ? "▲ とじる" : "📖 くわしく"}</button><button class="mv" data-n="${n}" data-d="-1"${v === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${v === vis.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div>${openD.has(d) ? `<ul class="pdet">${pointsFor(d, people) || "<li>（やり方はまだ書かれていません）</li>"}</ul>` : ""}</div>`; }).join("")
+    <div class="num"><button data-n="${n}" data-d="-1">−</button><input value="${d.min}分" readonly><button data-n="${n}" data-d="1">＋</button></div>${catOf(d) === "game" ? `<div class="step5">5分ずつ</div>` : ""}<div class="prow"><button class="qtb${qd === d ? " on" : ""}" data-n="${n}">⏱ タイマー</button><button class="det${openD.has(d) ? " on" : ""}" data-n="${n}">${openD.has(d) ? "▲ とじる" : "📖 くわしく"}</button><button class="mv" data-n="${n}" data-d="-1"${v === 0 ? " disabled" : ""}>▲</button><button class="mv" data-n="${n}" data-d="1"${v === vis.length - 1 ? " disabled" : ""}>▼</button><button class="editd" data-n="${n}">✏️ 変える</button></div>${openD.has(d) ? `<ul class="pdet">${pointsFor(d, people) || "<li>（やり方はまだ書かれていません）</li>"}</ul>` : ""}</div>`; }).join("")
     || `<div class="note">練習がありません。下の「＋ 練習を追加」で作ってください。</div>`;
   $("picks").querySelectorAll("input[type=checkbox]").forEach(c => c.onchange = () => {
     const d = M[+c.dataset.n]; d.on = c.checked; save(); drawPicks();
@@ -491,6 +509,7 @@ function drawPicks(){
   });
   $("picks").querySelectorAll(".num button").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; const st = catOf(d) === "game" ? 5 : 1, dir = +b.dataset.d; d.min = Math.min(90, Math.max(st, st === 5 ? (dir > 0 ? Math.floor(d.min / 5) * 5 + 5 : Math.ceil(d.min / 5) * 5 - 5) : d.min + dir)); drawPicks(); save(); });
   $("picks").querySelectorAll(".editd").forEach(b => b.onclick = () => openEdit(+b.dataset.n));
+  $("picks").querySelectorAll(".qtb").forEach(b => b.onclick = () => qOpen(M[+b.dataset.n]));
   $("picks").querySelectorAll(".det").forEach(b => b.onclick = () => { const d = M[+b.dataset.n]; openD.has(d) ? openD.delete(d) : openD.add(d); drawPicks(); });
   $("picks").querySelectorAll(".mv").forEach(b => b.onclick = () => {
     const i = +b.dataset.n, p = vis.indexOf(i) + (+b.dataset.d); if (p < 0 || p >= vis.length) return;
@@ -539,6 +558,7 @@ $("startBtn").onclick = () => {
   const now = new Date(), id = now.getTime();
   log.push({id, date: `${now.getMonth() + 1}/${now.getDate()} ${now.getHours()}:${String(now.getMinutes()).padStart(2, "0")}`, people, level, n: menus[level].filter(x => x.on && fits(x)).length, done: 0}); saveLog(); drawLog();
   run = {level, people, logId: id, items: menus[level].filter(x => x.on && fits(x)).map(x => ({t: x.t, cat: catOf(x), ppl: pplOf(x), goal: x.goal, p: x.p.slice(), min: x.min, done: false}))};
+  if (qd) $("qClose").click();
   save(); showRun(); timerReset(); window.scrollTo({top: 0});
 };
 $("editBtn").onclick = () => { try { localStorage.setItem("yp_renshu_view", "setup"); } catch(e){} $("run").classList.add("hidden"); $("setup").classList.remove("hidden"); drawLevels(); drawPicks(); drawSum(); window.scrollTo({top: 0}); };
@@ -681,6 +701,44 @@ $("aTryW").onclick = () => { audio(); playPattern("warn"); };
 $("aTryE").onclick = () => { audio(); playPattern("end"); };
 drawAlarmSet();
 
+// ---- 練習ごとのタイマー（メニューを選ぶ画面で、その練習の時間だけ計る） ----
+let qd = null, qs = {running: false, endAt: 0, left: 0, full: 0}, qtick = null;
+const qRemain = () => qs.running ? (qs.endAt - Date.now()) / 1000 : qs.left;
+function qOpen(d){
+  if (qd === d) { $("qt").classList.remove("hidden"); return; }
+  if (qs.running && !confirm("「" + qd.t + "」のタイマーが動いています。止めて「" + d.t + "」のタイマーにしますか？")) return;
+  qd = d; qSet(d.min * 60); $("qt").classList.remove("hidden"); document.body.classList.add("qton"); drawPicks(); audio();
+}
+function qSet(full){ clearInterval(qtick); stopRing(); keepAwake(false); qs = {running: false, endAt: 0, left: full, full}; qDraw(); }
+function qDraw(){
+  if (!qd) return; const r = qRemain(), cls = r <= 0 ? "over" : (AS.warn && r <= AS.warn) ? "warn" : "";
+  $("qt").className = "qt " + cls + ($("qt").classList.contains("hidden") ? " hidden" : "");
+  $("qTitle").textContent = "⏱ " + qd.t;
+  $("qSub").textContent = hasHalf(qd) ? `交代のある練習：${halfStr(qs.full / 60)}で「交代」を知らせます` : "";
+  $("qTime").textContent = fmt(Math.ceil(r));
+  $("qLabel").textContent = r <= 0 ? "⏰ 時間です" : qs.running ? "残り時間" : (r < qs.full ? "⏸ 一時停止中" : "練習時間 " + fmt(qs.full));
+  const st = $("qStart"); st.textContent = qs.running ? "⏸ 止める" : (r < qs.full ? "▶ 再開" : "▶ スタート"); st.classList.toggle("pause", qs.running);
+  $("qAdj").classList.toggle("hidden", qs.running);
+}
+function qOnTick(){
+  const r = qRemain();
+  if (!qs.warned && AS.warn && r <= AS.warn && qs.full > AS.warn){ qs.warned = true; warnSound(); toast("⏱ 残り" + (AS.warn >= 60 ? AS.warn / 60 + "分" : AS.warn + "秒") + "です"); }
+  if (!qs.halved && hasHalf(qd) && r <= qs.full / 2 && r > 0){ qs.halved = true; warnSound(); toast("🔄 半分たちました。交代です"); }
+  if (!qs.rang && r <= 0){ qs.rang = true; ring(); toast("⏰「" + qd.t + "」の時間です"); }
+  qDraw();
+}
+$("qStart").onclick = () => {
+  audio(); tone(900, 0, 0.05, "sine");
+  if (qs.running){ qs.left = qRemain(); qs.running = false; clearInterval(qtick); stopRing(); keepAwake(false); toast("⏸ 止めました"); }
+  else { const left = qRemain() > 0 ? qRemain() : qs.full;
+    qs = {...qs, running: true, endAt: Date.now() + left * 1000, left, warned: !AS.warn || left <= AS.warn, halved: left <= qs.full / 2, rang: false};
+    clearInterval(qtick); qtick = setInterval(qOnTick, 250); keepAwake(true); toast("▶ スタート！"); }
+  qDraw();
+};
+$("qReset").onclick = () => { qSet(qs.full); toast("↺ " + fmt(qs.full) + " に戻しました"); };
+document.querySelectorAll("#qAdj button").forEach(b => b.onclick = () => { qSet(Math.min(90 * 60, Math.max(15, qs.full + (+b.dataset.adj)))); audio(); tone(900, 0, 0.05, "sine"); });
+$("qClose").onclick = () => { qSet(0); qd = null; $("qt").classList.add("hidden"); document.body.classList.remove("qton"); drawPicks(); };
+
 // ---- 最初の表示（保存していた続きがあれば、そこから） ----
 try { const sv = JSON.parse(localStorage.getItem("yp_renshu") || "null");
   if (sv) { level = LEVELS[sv.level] ? sv.level : "beg"; run = sv.run; if (sv.people >= 1 && sv.people <= 4) people = sv.people; } } catch(e){}
@@ -701,7 +759,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-07-40", VERSION_LABEL = "No.40";
+const VERSION = "renshu-2026-12-08-41", VERSION_LABEL = "No.41";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
