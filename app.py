@@ -3405,8 +3405,8 @@ def flyer_preview(path: str, mtime: float) -> bytes:
 
 
 def admin_flyers() -> None:
-    st.caption("配布用のチラシです。PDF を A4・横向き・倍率100%で印刷し、真ん中で切ると A5 のチラシが2枚になります。"
-               "コンビニのネットプリントでも印刷できます。")
+    st.caption("配布用のチラシです。PDF を A4・倍率100%で印刷してください。横向きのものは真ん中で切ると A5 のチラシが2枚、"
+               "「A4_nofee」は参加費なしの A4 縦1枚です。コンビニのネットプリントでも印刷できます。")
     pdfs = sorted(f for f in os.listdir(FLYER_DIR) if f.endswith(".pdf")) if os.path.isdir(FLYER_DIR) else []
     if not pdfs:
         st.info("保存されているチラシはありません。")
