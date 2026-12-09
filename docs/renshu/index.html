@@ -412,7 +412,9 @@ const catOf = d => CATNAME[d.cat] ? d.cat : guessCat(d.t);
 for (const k in LEVELS) LEVELS[k].drills = LEVELS[k].drills.map((d, i) => ({...d, cat: catOf(d), _i: i})).sort((a, b) => CATORD[a.cat] - CATORD[b.cat] || a._i - b._i);
 const catHead = c => `<div class="cathead">${CATNAME[c]}</div>`;
 const RENAMES = {"レシーブ練習（クロス）": "サーブ・レシーブ練習", "ねらうディンク": "ディンク正面"};
-const renameAll = list => (list || []).forEach(d => { if (d && RENAMES[d.t]) d.t = RENAMES[d.t]; });
+// 練習の説明文を直したとき、保存ずみ・記録ずみのメニューの文も自動で直す（古い文 → 新しい文）
+const TEXTFIX = {"出す人は打つ人と【同じ側】の、ネット近くの【サイドライン寄り】に立つ（打った球が当たらない位置）": "出す人は【ネット近くの中央】に立つ"};
+const renameAll = list => (list || []).forEach(d => { if (d && RENAMES[d.t]) d.t = RENAMES[d.t]; if (d && Array.isArray(d.p)) d.p = d.p.map(x => TEXTFIX[x] || x); });
 const toText = h => h.replace(/<em>(.*?)<\/em>/g, "【$1】");
 const baseMenu = lv => LEVELS[lv].drills.map(d => ({t: d.t, cat: d.cat, ...(d.ppl ? {ppl: d.ppl} : {}), goal: d.goal, p: d.p.map(toText), min: d.min, on: true}));
 function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, run, people})); const own = {}; for (const k in menus) if (JSON.stringify(menus[k]) !== JSON.stringify(baseMenu(k))) own[k] = menus[k]; localStorage.setItem("yp_renshu_menus", JSON.stringify(own)); } catch(e){} if (window.syncSoon) syncSoon(); }
