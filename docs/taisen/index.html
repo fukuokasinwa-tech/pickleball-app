@@ -101,7 +101,7 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .away { color:#E60012 !important; }
 .crest.away { background:#4a1f1f; font-size:16px; margin-top:10px; color:#fff !important; }
 .leavebtn { background:#333; color:#fff; border:2px solid #555; border-radius:999px; padding:7px; font-size:15px; font-weight:900; font-family:inherit; margin:8px 0 10px; }
-#leave { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:14px; }
+#leave, #regrp { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:60; display:flex; align-items:center; justify-content:center; padding:14px; }
 .lbox { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:14px; width:100%; max-width:420px; max-height:92vh; overflow:auto; }
 .lhead { font-size:19px; font-weight:900; }
 .lnums { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin:10px 0 12px; }
@@ -185,24 +185,42 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 </div>
 
 <div class="card">
-  <label>組み方</label>
+  <label>① 楽しむ方・ガチ練の方に分ける？</label>
+  <div class="modes lmodes gmodes">
+    <button class="lmode gmode on" data-g="off">🙂 分けない<small>全員いっしょに組む</small></button>
+    <button class="lmode gmode" data-g="on">🎉🔥 楽しむ・ガチ練<small>グループごとにコートも組み合わせも完全に分ける</small></button>
+  </div>
+  <div id="boxMode"><label>② 組み方</label>
   <div class="modes">
     <button class="mode on" data-m="any">🎲 おまかせ<small>男女は気にしない</small></button>
     <button class="mode" data-m="mix">👫 ミックス<small>なるべく男女ペア</small></button>
     <button class="mode" data-m="same">👬 同性ペア<small>男性同士・女性同士</small></button>
     <button class="mode" data-m="alt">🔀 まぜる<small>ミックスと同性を交互に</small></button>
+  </div></div>
+  <div id="gModeBox" class="hidden">
+    <div class="gcard f"><div class="ghead">② 🎉 楽しむ方の組み方</div>
+    <div class="modes gm" data-k="f" style="margin-bottom:0">
+    <button class="mode on" data-m="any">🎲 おまかせ<small>男女は気にしない</small></button>
+    <button class="mode" data-m="mix">👫 ミックス<small>なるべく男女ペア</small></button>
+    <button class="mode" data-m="same">👬 同性ペア<small>男性同士・女性同士</small></button>
+    <button class="mode" data-m="alt">🔀 まぜる<small>ミックスと同性を交互に</small></button>
+    </div></div>
+    <div class="gcard g" style="margin-bottom:12px"><div class="ghead">② 🔥 ガチ練の方の組み方</div>
+    <div class="modes gm" data-k="g" style="margin-bottom:0">
+    <button class="mode on" data-m="any">🎲 おまかせ<small>男女は気にしない</small></button>
+    <button class="mode" data-m="mix">👫 ミックス<small>なるべく男女ペア</small></button>
+    <button class="mode" data-m="same">👬 同性ペア<small>男性同士・女性同士</small></button>
+    <button class="mode" data-m="alt">🔀 まぜる<small>ミックスと同性を交互に</small></button>
+    </div></div>
   </div>
-  <label>グループ分け</label>
-  <div class="modes lmodes gmodes">
-    <button class="lmode gmode on" data-g="off">🙂 分けない<small>全員いっしょに組む</small></button>
-    <button class="lmode gmode" data-g="on">🎉🔥 楽しむ・ガチ練<small>グループごとにコートも組み合わせも完全に分ける</small></button>
-  </div>
-  <div id="boxAny"><label for="n">人数</label><div class="num"><button data-t="n" data-d="-1">−</button><input id="n" type="number" inputmode="numeric" value="10" min="4" max="40"><button data-t="n" data-d="1">＋</button></div></div>
+  <label id="pplLabel">③ 人数</label>
+  <div id="boxAny"><label for="n">合計の人数</label><div class="num"><button data-t="n" data-d="-1">−</button><input id="n" type="number" inputmode="numeric" value="10" min="4" max="40"><button data-t="n" data-d="1">＋</button></div></div>
   <div id="boxMW" class="row two hidden" style="margin-top:0">
     <div><label for="nm" class="m">男性の人数</label><div class="num"><button data-t="nm" data-d="-1">−</button><input id="nm" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="nm" data-d="1">＋</button></div></div>
     <div><label for="nw" class="w">女性の人数</label><div class="num"><button data-t="nw" data-d="-1">−</button><input id="nw" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="nw" data-d="1">＋</button></div></div>
   </div>
   <div id="grpBox" class="hidden">
+    <label>④ 番号を押して振り分ける</label>
     <div class="note" style="margin-top:0">番号を押すたびに <b class="gt g">🔥 ガチ練</b> ⇄ <b class="gt f">🎉 楽しむ</b> と変わります。</div>
     <div id="gGrid" class="lnums"></div>
     <div class="btns" style="margin-top:0"><button class="btn" id="gAllG">🔥 全員ガチ練に</button><button class="btn" id="gAllF">🎉 全員楽しむに</button></div>
@@ -225,7 +243,8 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 
 <div id="out" class="hidden">
   <div class="card guidecard"><div id="guide2"></div>
-  <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button></div>
+  <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button>
+  <button class="btn copy hidden" id="regrpBtn">🔀 片方のグループだけ組み直す</button></div>
   <div id="mini" class="mini hidden"></div>
   <div id="progress" class="progress"></div>
   <div id="plan"></div>
@@ -249,6 +268,25 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <select id="lfrom"></select>
     <div class="btns"><button class="btn" id="lcancel">やめる</button><button class="btn go" id="lok">組み直す</button></div>
     <div class="note" id="lmsg" style="color:#E60012"></div>
+  </div>
+</div>
+<div id="regrp" class="hidden">
+  <div class="lbox">
+    <div class="lhead">🔀 片方のグループだけ組み直す</div>
+    <div class="note" style="margin-top:4px">選んだグループだけ、途中から組み合わせを作り直します。もう一方のグループの試合はそのまま変わりません。</div>
+    <label>どちらを組み直す？</label>
+    <div class="modes gmodes" id="rgK" style="margin-bottom:6px"><button class="mode" data-k="f">🎉 楽しむ方</button><button class="mode on" data-k="g">🔥 ガチ練の方</button></div>
+    <label>組み方</label>
+    <div class="modes" id="rgM">
+    <button class="mode" data-m="any">🎲 おまかせ<small>男女は気にしない</small></button>
+    <button class="mode" data-m="mix">👫 ミックス<small>なるべく男女ペア</small></button>
+    <button class="mode" data-m="same">👬 同性ペア<small>男性同士・女性同士</small></button>
+    <button class="mode" data-m="alt">🔀 まぜる<small>ミックスと同性を交互に</small></button>
+    </div>
+    <label for="rgFrom">どの試合から組み直す？</label>
+    <select id="rgFrom"></select>
+    <div class="btns"><button class="btn" id="rgCancel">やめる</button><button class="btn go" id="rgOk">組み直す</button></div>
+    <div class="note" id="rgMsg" style="color:#E60012"></div>
   </div>
 </div>
 <footer>YAME PICK ─ 八女でピックルボール</footer>
@@ -380,17 +418,21 @@ function fairRounds(n, courts){
 }
 // ---- 画面 ----
 const $ = id => document.getElementById(id);
-let last = null, mode = "any", grouped = false;
+let last = null, mode = "any", grouped = false, gmodes = {f: "any", g: "any"};
+// 男女の人数を入れる必要があるか（グループ分けのときは、どちらかのグループが男女を使う組み方なら必要）
+const needGender = () => grouped ? (gmodes.f !== "any" || gmodes.g !== "any") : mode !== "any";
 const GN = {f: "楽しむ", g: "ガチ練"}, GL = {f: "楽しむ方", g: "ガチ練の方"}, GI = {f: "🎉", g: "🔥"};
 // グループ分け：番号ごとに「楽しむ(f)」か「ガチ練(g)」かを覚えておく（はじめはガチ練）
 let gsel = {};
 const gOf = p => gsel[p] === "f" ? "f" : "g";
 const gCount = k => people().players.filter(p => gOf(p) === k).length;
-const total = () => mode === "any" ? +$("n").value : (+$("nm").value) + (+$("nw").value);
+const total = () => !needGender() ? +$("n").value : (+$("nm").value) + (+$("nw").value);
+let gKey = "";
 function drawGroups(){
-  const {players, gender} = people();
-  $("gGrid").innerHTML = players.map(p => `<button data-p="${p}" class="${gender[p] || ""}">${p}<small class="gt ${gOf(p)}">${GN[gOf(p)]}</small></button>`).join("");
-  $("gGrid").querySelectorAll("button").forEach(b => b.onclick = () => { const p = b.dataset.p; gsel[p] = gOf(p) === "g" ? "f" : "g"; drawGroups(); setFair(); });
+  const {players, gender} = people(), key = players.map(p => p + (gender[p] || "")).join(",");
+  // 番号が変わったときだけボタンを作り直す（押している途中で作り直すと、押したのが効かないため）
+  if (key !== gKey){ gKey = key; $("gGrid").innerHTML = players.map(p => `<button data-p="${p}" class="${gender[p] || ""}">${p}<small class="gt"></small></button>`).join(""); }
+  $("gGrid").querySelectorAll("button").forEach(b => { const sm = b.querySelector("small"), k = gOf(b.dataset.p); sm.className = "gt " + k; sm.textContent = GN[k]; });
   $("gCnt").innerHTML = `🎉 楽しむ方 ${gCount("f")}人・🔥 ガチ練の方 ${gCount("g")}人`;
 }
 function groupInfo(k){
@@ -401,7 +443,8 @@ function groupInfo(k){
 }
 const groupOk = () => ["f","g"].every(k => gCount(k) === 0 || gCount(k) >= 4) && ["f","g"].some(k => gCount(k) >= 4);
 function layout(){
-  $("boxAny").classList.toggle("hidden", mode !== "any"); $("boxMW").classList.toggle("hidden", mode === "any");
+  $("boxAny").classList.toggle("hidden", needGender()); $("boxMW").classList.toggle("hidden", !needGender());
+  $("boxMode").classList.toggle("hidden", grouped); $("gModeBox").classList.toggle("hidden", !grouped);
   $("boxC").classList.toggle("hidden", grouped); $("grpBox").classList.toggle("hidden", !grouped);
 }
 function info(){
@@ -430,14 +473,20 @@ document.querySelectorAll(".num button").forEach(b => b.onclick = () => {
   if (b.dataset.t === "tm") { timerReset(); return; } if (b.dataset.t !== "r") setFair(); else info();
 });
 ["n","nm","nw","c","fc","gc"].forEach(id => $(id).addEventListener("change", setFair)); $("r").addEventListener("change", info);
-document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".mode").forEach(x => x.classList.toggle("on", x === b));
+document.querySelectorAll("#boxMode .mode").forEach(b => b.onclick = () => {
+  document.querySelectorAll("#boxMode .mode").forEach(x => x.classList.toggle("on", x === b));
   mode = b.dataset.m; layout(); setFair();
 });
+// グループごとの組み方
+document.querySelectorAll(".gm").forEach(box => box.querySelectorAll(".mode").forEach(b => b.onclick = () => {
+  box.querySelectorAll(".mode").forEach(x => x.classList.toggle("on", x === b));
+  gmodes[box.dataset.k] = b.dataset.m; layout(); setFair();
+}));
 document.querySelectorAll(".gmode").forEach(b => b.onclick = () => {
   document.querySelectorAll(".gmode").forEach(x => x.classList.toggle("on", x === b));
   grouped = b.dataset.g === "on"; layout(); setFair();
 });
+$("gGrid").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (!b) return; const p = b.dataset.p; gsel[p] = gOf(p) === "g" ? "f" : "g"; setFair(); });
 $("gAllG").onclick = () => { gsel = {}; setFair(); };
 $("gAllF").onclick = () => { gsel = {}; people().players.forEach(p => gsel[p] = "f"); setFair(); };
 // 参加者には番号を配る。男女を分けるときは、男性が1番から、女性はその続きの番号。
@@ -449,14 +498,14 @@ function people(){
   return {...base, group: grp};
 }
 function basePeople(){
-  if (mode === "any") return {players: [...Array(+$("n").value)].map((_,i) => String(i+1)), gender: {}};
+  if (!needGender()) return {players: [...Array(+$("n").value)].map((_,i) => String(i+1)), gender: {}};
   const g = {}, list = [], m = +$("nm").value, w = +$("nw").value;
   for (let i=1; i<=m+w; i++){ list.push(String(i)); g[String(i)] = i <= m ? "m" : "w"; }
   return {players: list, gender: g};
 }
 function numberGuide(){
   const n = total();
-  if (mode === "any") return `参加者に 1〜${n}番 の番号を配ってください。`;
+  if (!needGender()) return `参加者に 1〜${n}番 の番号を配ってください。`;
   const m = +$("nm").value, w = +$("nw").value, parts = [];
   if (m) parts.push(`男性は <b class="m">1〜${m}番</b>`);
   if (w) parts.push(`女性は <b class="w">${m+1}〜${m+w}番</b>`);
@@ -482,6 +531,7 @@ function levelTag(m){
 }
 function kindTag(m, g){
   if (!last.gendered) return "";
+  if (last.grouped && last.gmodes && m.grp && last.gmodes[m.grp] === "any") return ""; // おまかせのグループは男女の表示なし
   const pk = t => g[t[0]] === g[t[1]] ? g[t[0]] + g[t[0]] : "mx";
   const a = pk(m.team1), b = pk(m.team2);
   if (a === "mx" && b === "mx") return '<span class="tag mx">ミックス</span>';
@@ -548,6 +598,7 @@ function render(){
   $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered || last.grouped ? [plain(last.guide || "").replace(/\nの番号を配ってください。|の番号を配ってください。/, "").trim()] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
     ...spare(rd).map(partText), rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
   $("guide2").innerHTML = "🎫 " + (last.guide || numberGuide());
+  $("regrpBtn").classList.toggle("hidden", !last.grouped);
   document.querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i));
   const left = plan.filter(rd => !rd.done).length;
   if (tEl && !callOpen) { const box = $("rd" + (left ? plan.findIndex(rd => !rd.done) : plan.length - 1)); if (box) box.after(tEl); }
@@ -567,7 +618,7 @@ function buildPlan(cfg, players, rounds, seed, history){
     const ps = players.filter(p => cfg.group[p] === k), all = cfg.players.filter(p => cfg.group[p] === k);
     if (!all.length) continue;
     const ok = ps.length >= 4, cn = cfg.gcourts[k];
-    gs.push({k, ps, c0, cn, plan: ok ? rotation(ps, rounds, cn, seed + (k === "g" ? 7919 : 0), cfg.gender, cfg.mode, history, {lmode: "off"}) : null});
+    gs.push({k, ps, c0, cn, plan: ok ? rotation(ps, rounds, cn, seed + (k === "g" ? 7919 : 0), cfg.gender, (cfg.gmodes || {})[k] || cfg.mode, history, {lmode: "off"}) : null});
     c0 += cn;
   }
   const out = [];
@@ -589,7 +640,7 @@ function make(){
   const {players, gender, group} = people();
   const gcourts = {f: +$("fc").value, g: +$("gc").value};
   const courts = grouped ? ["f","g"].filter(k => gCount(k) >= 4).reduce((a, k) => a + gcourts[k], 0) : +$("c").value;
-  last = {players, gender, mode, courts, gendered: mode !== "any", grouped, group: group || {}, gcourts, guide: fullGuide(), away: new Set()};
+  last = {players, gender, mode, courts, gendered: needGender(), grouped, gmodes: {...gmodes}, group: group || {}, gcourts, guide: fullGuide(), away: new Set()};
   last.plan = buildPlan(last, players, r, Date.now() % 1000000, []);
   render(); $("plan").scrollIntoView({behavior:"smooth"});
 }
@@ -639,6 +690,40 @@ $("lok").onclick = () => {
   last.away = new Set(pending); last.plan = keep.concat(rest);  // 組み直した試合はまだ「終了」ではない
   $("leave").classList.add("hidden"); render();
 };
+// ---- 片方のグループだけ組み直す（もう一方の試合はそのまま） ----
+let rgK = "g", rgM = "any";
+function drawRg(){
+  document.querySelectorAll("#rgK .mode").forEach(b => b.classList.toggle("on", b.dataset.k === rgK));
+  document.querySelectorAll("#rgM .mode").forEach(b => b.classList.toggle("on", b.dataset.m === rgM));
+  // 男女の人数が分からない（おまかせで番号を配った）ときは、男女を使う組み方は選べない
+  document.querySelectorAll("#rgM .mode").forEach(b => b.disabled = !last.gendered && b.dataset.m !== "any");
+}
+$("regrpBtn").onclick = () => {
+  rgK = "g"; rgM = (last.gmodes || {})[rgK] || "any";
+  const start = nextUndone();
+  $("rgFrom").innerHTML = last.plan.map((_, i) => `<option value="${i}"${i === start ? " selected" : ""}>第${i+1}試合から</option>`).join("");
+  $("rgMsg").textContent = ""; drawRg(); $("regrp").classList.remove("hidden");
+};
+document.querySelectorAll("#rgK .mode").forEach(b => b.onclick = () => { rgK = b.dataset.k; rgM = (last.gmodes || {})[rgK] || "any"; drawRg(); });
+document.querySelectorAll("#rgM .mode").forEach(b => b.onclick = () => { rgM = b.dataset.m; drawRg(); });
+$("rgCancel").onclick = () => $("regrp").classList.add("hidden");
+$("rgOk").onclick = () => {
+  const from = +$("rgFrom").value, G = last.group || {}, k = rgK;
+  const ps = last.players.filter(p => G[p] === k && !last.away.has(p));
+  const pt = (last.plan[from].parts || []).find(x => x.grp === k);
+  if (!pt) { $("rgMsg").textContent = `${GL[k]}の試合がありません。`; return; }
+  if (ps.length < 4) { $("rgMsg").textContent = `${GL[k]}が4人以上いないと組めません。`; return; }
+  const keep = last.plan.slice(0, from);
+  const np = rotation(ps, last.plan.length - from, pt.cn, Date.now() % 1000000, last.gender, rgM, keep, {lmode: "off"});
+  for (let i = from; i < last.plan.length; i++){
+    const rd = last.plan[i], n = np[i - from];
+    rd.courts = rd.courts.filter(m => m.grp !== k).concat(n.courts.map((m, j) => ({...m, court: pt.c0 + j, grp: k}))).sort((a, b) => a.court - b.court);
+    rd.rest = rd.rest.filter(p => G[p] !== k).concat(n.rest).sort((a, b) => +a - +b);
+    rd.done = false;
+  }
+  last.gmodes = {...(last.gmodes || {}), [k]: rgM};
+  $("regrp").classList.add("hidden"); render(); toast(`🔀 ${GL[k]}だけ、第${from + 1}試合から組み直しました`);
+};
 $("make").onclick = make; $("again").onclick = make;
 $("copy").onclick = async () => {
   try { await navigator.clipboard.writeText($("text").value); $("copy").textContent = "✅ コピーしました"; }
@@ -646,7 +731,7 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gsel, fc: $("fc").value, gc: $("gc").value, tm: $("tm").value, ts: $("ts").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, fc: $("fc").value, gc: $("gc").value, tm: $("tm").value, ts: $("ts").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 setFair();
 try {
@@ -655,7 +740,8 @@ try {
     const u = sv.ui || {}; ["n","nm","nw","c","r","fc","gc"].forEach(id => { if (u[id] != null && u[id] !== "") $(id).value = u[id]; });
     if (u.gsel) gsel = u.gsel;
     const gb = document.querySelector(`.gmode[data-g="${u.grouped ? "on" : "off"}"]`); if (gb) gb.click();
-    const btn = document.querySelector(`.mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
+    const btn = document.querySelector(`#boxMode .mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
+    if (u.gmodes) for (const k of ["f","g"]){ const b2 = document.querySelector(`.gm[data-k="${k}"] .mode[data-m="${u.gmodes[k] || "any"}"]`); if (b2) b2.click(); }
     if (u.r) $("r").value = u.r; if (u.tm) $("tm").value = u.tm; if (u.ts) $("ts").value = u.ts; info();
     delete sv.ui; last = {...sv, away: new Set(sv.away || [])}; render();
   }
@@ -768,7 +854,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-12-31", VERSION_LABEL = "12/12版 No.31";
+const VERSION = "2026-12-12-32", VERSION_LABEL = "12/12版 No.32";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
