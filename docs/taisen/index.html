@@ -123,6 +123,22 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .gsec small { font-size:13px; font-weight:700; }
 .backbtn { display:block; margin:-4px 0 12px auto; background:#fff; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; font-size:13px; font-weight:900; font-family:inherit; color:var(--ink); }
 .alldone { text-align:center; font-weight:900; font-size:17px; padding:14px; background:#fff; border:2.5px dashed var(--ink); border-radius:16px; margin-bottom:12px; }
+/* 試合カードを2列に小さく並べる */
+.rgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+.rgrid .round { margin:0; border-radius:12px; border-width:2px; }
+.rgrid .round h3 { font-size:13px; padding:4px 6px 4px 8px; gap:4px; }
+.rgrid .donebtn { font-size:12px; padding:3px 8px; border-width:1.5px; white-space:nowrap; flex-shrink:0; }
+.rgrid .round h3 { flex-wrap:wrap; row-gap:3px; } .rgrid .round h3 > span { white-space:nowrap; }
+.rgrid .court { grid-template-columns:1fr auto 1fr; gap:2px 4px; padding:5px 6px; font-size:15px; }
+.rgrid .court .c { grid-column:1 / -1; justify-self:start; font-size:11px; padding:1px 6px; }
+.rgrid .court > span:nth-child(2) { text-align:right; }
+.rgrid .court .tags { grid-column:1 / -1; }
+.rgrid .court .tag { font-size:10px; padding:1px 5px; }
+.rgrid .rest { font-size:11px; padding:4px 6px 6px; line-height:1.4; }
+.rgrid .court > span { white-space:normal; }
+.rgrid .round.now { border-color:var(--brand); box-shadow:0 0 0 3px var(--brand); }
+.rlab { display:inline-block; font-size:10px; border-radius:999px; padding:1px 5px; margin-right:3px; vertical-align:1px; }
+.rlab.now { background:var(--brand); color:var(--ink); } .rlab.next { background:#fff; color:var(--ink); } .rlab.fin { background:#888; color:#fff; }
 .progress { font-weight:900; text-align:center; margin:0 0 10px; font-size:16px; }
 .progress:empty { display:none; }
 .calldone { margin:6px 0 0; font-size:17px; padding:10px; }
@@ -576,22 +592,23 @@ function render(){
     sp.free.map(c => `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`).join("") +
     (sp.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
       : sp.rest.length ? `<div class="rest">休み：<b>${sp.rest.map(nm).join("、")}</b></div>` : "");
-  const GG = last.group || {}, ks = GRPS(), SHOW = 3;
-  const roundHtml = (rd, i, k) => { const d = isDone(rd, k), aw = (rd.away || []).filter(p => !k || GG[p] === k);
-    return `<div class="round${d ? " done" : ""}" id="rd-${k || "a"}-${i}"><h3>${k ? GI[k] + " " : ""}第${i+1}試合${d ? "（終了）" : ""}<button class="donebtn" data-i="${i}" data-k="${k || ""}">${d ? "↩ 戻す" : "✅ 終了"}</button></h3>` +
+  const GG = last.group || {}, ks = GRPS(), SHOW = 4;
+  const roundHtml = (rd, i, k, lab) => { const d = isDone(rd, k), aw = (rd.away || []).filter(p => !k || GG[p] === k);
+    const L = d ? '<span class="rlab fin">終了</span>' : lab === "now" ? '<span class="rlab now">いま</span>' : lab === "next" ? '<span class="rlab next">次</span>' : "";
+    return `<div class="round${d ? " done" : ""}${lab === "now" ? " now" : ""}" id="rd-${k || "a"}-${i}"><h3><span>${L}第${i+1}試合</span><button class="donebtn" data-i="${i}" data-k="${k || ""}">${d ? "↩ 戻す" : "✅終了"}</button></h3>` +
     spare(rd).filter(sp => !k || sp.grp === k).map(sp => partHtml({...sp, grp: null})).join("") +
     (aw.length ? `<div class="rest away">🚪 抜けた人：<b>${aw.map(nm).join("、")}</b></div>` : "") + `</div>`; };
   // 終わっていない試合を、グループごとに3試合まで表示（「終了」を押すと次の試合が出てくる）
   $("plan").innerHTML = ks.map(k => {
     const n = plan.filter(rd => isDone(rd, k)).length, todo = plan.map((rd, i) => i).filter(i => !isDone(plan[i], k));
-    const lastDone = plan.map((rd, i) => i).filter(i => isDone(plan[i], k)).pop();
-    const list = showAll ? plan.map((rd, i) => i) : todo.slice(0, SHOW);
+    // 表示：直前に終わった試合（うすく）→ いまの試合 → 次の試合 → その次（4試合を2列で）
+    const first = todo.length ? todo[0] : plan.length, prev = plan.map((rd, i) => i).filter(i => i < first && isDone(plan[i], k)).pop();
+    const list = showAll ? plan.map((rd, i) => i) : (prev != null ? [prev] : []).concat(todo.slice(0, prev != null ? SHOW - 1 : SHOW));
     return (k ? `<div class="gsec ${k}"><span>${GI[k]} ${GL[k]}</span><small>${n} / ${plan.length} 終了</small></div>` : "") +
-      (!showAll && lastDone != null ? `<button class="backbtn" data-i="${lastDone}" data-k="${k || ""}">↩ 戻す（第${lastDone + 1}試合を終了前に戻す）</button>` : "") +
-      list.map(i => roundHtml(plan[i], i, k)).join("") +
+      `<div class="rgrid">` + list.map(i => roundHtml(plan[i], i, k, i === todo[0] ? "now" : i === todo[1] ? "next" : "")).join("") + `</div>` +
       (!showAll && !todo.length ? `<div class="alldone">🎉 ${k ? GL[k] + "は" : ""}全${plan.length}試合 終了！</div>` : "");
   }).join("");
-  $("allBtn").textContent = showAll ? "🔼 次の3試合だけ表示にもどす" : "📋 全部の試合を見る";
+  $("allBtn").textContent = showAll ? "🔼 4試合だけの表示にもどす" : "📋 全部の試合を見る";
   const st = {}; players.forEach(p => st[p]={g:0,r:0,s:0});
   plan.forEach(rd => { rd.courts.forEach(m => m.team1.concat(m.team2).forEach(p => st[p].g++)); rd.rest.forEach(p => st[p].r++);
     spare(rd).forEach(sp => sp.singles.forEach(x => x.pair.forEach(p => st[p].s++))); });
@@ -777,7 +794,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-12-35", VERSION_LABEL = "12/12版 No.35";
+const VERSION = "2026-12-12-36", VERSION_LABEL = "12/12版 No.36";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
