@@ -237,7 +237,8 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div><label for="nw" class="w">女性の人数</label><div class="num"><button data-t="nw" data-d="-1">−</button><input id="nw" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="nw" data-d="1">＋</button></div></div>
   </div>
   <div id="grpBox" class="hidden">
-    <label>④ 番号を押して振り分ける</label>
+    <label id="grpLabel">④ 番号を押して振り分ける</label>
+    <div class="note hidden" id="tagNote" style="margin-top:0;font-weight:700">楽しむ方とガチ練の方は、同じ試合（コート）に入れません。コートは全員で一緒に使います。全員ガチ練のままなら、ふつうに全員で組みます。</div>
     <div class="note" style="margin-top:0">番号を押すたびに <b class="gt g">🔥 ガチ練</b> ⇄ <b class="gt f">🎉 楽しむ</b> と変わります。</div>
     <div id="gGrid" class="lnums"></div>
     <div class="btns" style="margin-top:0"><button class="btn" id="gAllG">🔥 全員ガチ練に</button><button class="btn" id="gAllF">🎉 全員楽しむに</button></div>
@@ -330,7 +331,9 @@ function rotation(players, rounds, courts, seed, gender, mode, history, lv){
   }
   const plan = [];
   for (let r=history.length; r<history.length+rounds; r++){
-    const k = Math.min(courts, Math.floor(players.length/4)); if (!k) break;
+    const TG = lv && lv.tag, gOfT = p => TG[p] === "f" ? "f" : "g";
+    const k = TG ? Math.min(courts, Math.floor(players.filter(p => gOfT(p) === "f").length/4) + Math.floor(players.filter(p => gOfT(p) === "g").length/4))
+                 : Math.min(courts, Math.floor(players.length/4)); if (!k) break;
     const want = mode === "alt" ? (r % 2 ? "same" : "mix") : mode;
     const tie = {}; players.forEach(p => tie[p] = rand());
     const order = players.slice().sort((a,b) => games[a]-games[b] || restS[b]-restS[a] || playS[a]-playS[b] || rested[b]-rested[a] || tie[a]-tie[b]);
@@ -378,6 +381,32 @@ function rotation(players, rounds, courts, seed, gender, mode, history, lv){
         }
       if (best) playing = best[1];
     }
+    if (TG){
+      // 楽しむ方・ガチ練の方は同じコートに入れない（決まり）。それぞれ4人ずつで出る人数を決める。
+      // 男女の組み方を選んでいるときは、それぞれのグループの中で男性の人数も選ぶ。休みがいちばん平等になる組み合わせにする。
+      const rank = {}; order.forEach((p,i) => rank[p] = i);
+      const by = {f: order.filter(p => gOfT(p) === "f"), g: order.filter(p => gOfT(p) === "g")};
+      const choices = (list, n) => { if (want === "any") return [list.slice(0, n)];
+        const men = list.filter(p => gender[p] === "m"), women = list.filter(p => gender[p] === "w"), out = [];
+        for (let mt = Math.max(0, n - women.length); mt <= Math.min(men.length, n); mt++) out.push(men.slice(0, mt).concat(women.slice(0, n - mt)));
+        return out; };
+      let bestT = null;
+      for (let tf = 0; tf <= 4*k; tf += 4){
+        const tg = 4*k - tf; if (tf > by.f.length || tg > by.g.length) continue;
+        for (const pf of choices(by.f, tf)) for (const pg of choices(by.g, tg)){
+          const pick = pf.concat(pg), out = order.filter(p => !pick.includes(p));
+          let cost = 0;
+          for (const p of pick) for (const q of out) if (games[p] > games[q]) cost += (games[p] - games[q]) * 10;
+          for (const p of out) if (restS[p] > 0) cost += 6;
+          for (const p of pick) if (rank[p] >= 4*k) cost += 0.5;
+          for (const part of [pf, pg]) if (want !== "any" && part.length){ const mt = part.filter(p => gender[p] === "m").length;
+            if (want === "mix") cost += Math.abs(mt - part.length/2) * 3;
+            if (want === "same") cost += (mt % 2) * 20 + ((mt % 4) ? 2 : 0); }
+          if (!bestT || cost < bestT[0]) bestT = [cost, pick];
+        }
+      }
+      if (bestT) playing = bestT[1];
+    }
     const resting = order.filter(p => !playing.includes(p));
     const pairPenalty = (a, b) => {
       if (want === "any") return 0;
@@ -393,6 +422,7 @@ function rotation(players, rounds, courts, seed, gender, mode, history, lv){
       const pool = playing.slice();
       for (let i=pool.length-1; i>0; i--){ const j=Math.floor(rand()*(i+1)); [pool[i],pool[j]]=[pool[j],pool[i]]; }
       if (lmode === "same" && t % 2) pool.sort((a,b) => L(b) - L(a)); // 同じレベルの人を同じコートに集めた案も試す
+      if (TG) pool.sort((a,b) => (gOfT(a) === "f" ? 0 : 1) - (gOfT(b) === "f" ? 0 : 1)); // 楽しむ方→ガチ練の方の順に4人ずつコートへ
       const cp=[]; let score=0;
       for (let c=0; c<k; c++){
         const g = pool.slice(c*4, c*4+4); let opt=null;
@@ -401,6 +431,7 @@ function rotation(players, rounds, courts, seed, gender, mode, history, lv){
           let s = ((partner[key(a,b)]||0) + (partner[key(c_,d)]||0)) * 10;
           for (const x of [a,b]) for (const y of [c_,d]) s += (opp[key(x,y)]||0) * 3;
           s += (pairPenalty(a,b) + pairPenalty(c_,d)) * 10 + matchPenalty([a,b],[c_,d]) * 10;
+          if (TG && new Set([a,b,c_,d].map(gOfT)).size > 1) s += 1000000;
           if (lmode === "bal") s += Math.abs(L(a) + L(b) - L(c_) - L(d)) * 15;         // チームの力の差
           if (lmode === "same") { const v = [a,b,c_,d].map(L); s += (Math.max(...v) - Math.min(...v)) * 30 + (Math.max(...v) - Math.min(...v) === 2 ? 100000 : 0); } // コート内のレベル差（上と初は禁止）
           if (!opt || s < opt[0]) opt = [s, [a,b], [c_,d]];
@@ -456,18 +487,28 @@ function groupInfo(k){
   if (n < 4) return `⚠ ${GI[k]} ${GL[k]}が${n}人です。4人以上にするか、0人にしてください。`;
   return `${GI[k]} ${GL[k]} ${n}人：${kk}コートで ${4*kk}人が試合、${n-4*kk}人が休み` + (c > kk ? `（${n}人だと使えるのは${kk}コートまで）` : "");
 }
+// 分けないときに、楽しむ方・ガチ練の方の両方がいるか（いれば同じコートに入れない決まりを使う）
+const tagOn = () => !grouped && gCount("f") > 0 && gCount("g") > 0;
+const tagOk = () => !tagOn() || (gCount("f") >= 4 && gCount("g") >= 4);
 const groupOk = () => ["f","g"].every(k => gCount(k) === 0 || gCount(k) >= 4) && ["f","g"].some(k => gCount(k) >= 4);
 function layout(){
   $("boxAny").classList.toggle("hidden", needGender()); $("boxMW").classList.toggle("hidden", !needGender());
   $("boxMode").classList.toggle("hidden", grouped); $("gModeBox").classList.toggle("hidden", !grouped);
-  $("boxC").classList.toggle("hidden", grouped); $("grpBox").classList.toggle("hidden", !grouped);
+  $("boxC").classList.toggle("hidden", grouped); $("grpBox").classList.remove("hidden");
+  // 「分けない（全員一緒に組む）」でも、番号ごとに楽しむ・ガチ練を選べる（同じコートには入れない）
+  document.querySelectorAll("#grpBox .gcard").forEach(x => x.classList.toggle("hidden", !grouped));
+  $("tagNote").classList.toggle("hidden", grouped);
+  $("grpLabel").textContent = grouped ? "④ 番号を押して振り分ける" : "④ 楽しむ方・ガチ練の方を選ぶ（選ばなくてもOK）";
 }
 function info(){
   if (grouped){ drawGroups(); $("info").innerHTML = ["f","g"].map(groupInfo).join("<br>"); $("guide").innerHTML = groupOk() ? "🎫 " + fullGuide() : ""; return; }
-  const n=total(), c=+$("c").value, k=Math.min(c, Math.floor(n/4));
+  drawGroups();
+  const n=total(), c=+$("c").value, tg = tagOn(), nf = gCount("f"), ng = gCount("g");
+  const k = tg ? Math.min(c, Math.floor(nf/4) + Math.floor(ng/4)) : Math.min(c, Math.floor(n/4));
   let t = n<4 ? "合計4人以上にしてください。" : `合計${n}人：1試合あたり ${k}コートで ${4*k}人が試合、${n-4*k}人が休み` + (c>k ? `（${n}人だと同時に使えるのは${k}コートまで）` : "");
-  $("info").textContent = t;
-  $("guide").innerHTML = n >= 4 ? "🎫 " + numberGuide() : "";
+  if (tg) t += `\n🎉 楽しむ方 ${nf}人・🔥 ガチ練の方 ${ng}人（同じコートには入れません）` + ["f","g"].filter(x => gCount(x) < 4).map(x => `\n⚠ ${GL[x]}が${gCount(x)}人です。4人以上にするか、0人にしてください。`).join("");
+  $("info").innerHTML = esc(t).replace(/\n/g, "<br>");
+  $("guide").innerHTML = n >= 4 ? "🎫 " + fullGuide() : "";
 }
 // 2つのグループの試合数は同じにする（同じタイマーで動くため）。両方の休みがなるべく平等になる試合数を選ぶ
 function fairRoundsGroups(){
@@ -538,7 +579,7 @@ function numberGuide(){
 }
 // 対戦表の上に出す案内：番号の配り方＋グループの番号
 function fullGuide(){
-  if (!grouped) return numberGuide();
+  if (!grouped && !tagOn()) return numberGuide();
   const {players, gender} = people(), G = needGender();
   // 続いている番号は「1〜4番」のようにまとめる
   const rng = ps => { const out = []; let a = null, b = null;
@@ -562,6 +603,10 @@ function levelTag(m){
   return {3: '<span class="tag lvA">上級</span>', 2: '<span class="tag lvB">中級</span>', 1: '<span class="tag lvC">初級</span>'}[v[0]];
 }
 function kindTag(m, g){
+  const gt = last.tag && !last.grouped ? `<span class="tag" style="background:${last.tag[m.team1[0]] === "f" ? "#0a8a3a" : "#E60012"}">${GI[last.tag[m.team1[0]]]} ${GN[last.tag[m.team1[0]]]}</span>` : "";
+  return gt + kindTag0(m, g);
+}
+function kindTag0(m, g){
   if (!last.gendered) return "";
   if (last.grouped && last.gmodes && m.grp && last.gmodes[m.grp] === "any") return ""; // おまかせのグループは男女の表示なし
   const pk = t => g[t[0]] === g[t[1]] ? g[t[0]] + g[t[0]] : "mx";
@@ -592,8 +637,10 @@ function assignSpare(plan){
       for (let c = pt.c0 + k; c < pt.c0 + Math.max(pt.cn, k); c++) free.push(c);
       const pool = pt.rest.slice().sort((a,b) => (cnt[a]||0) - (cnt[b]||0) || ((+a + i) % 7) - ((+b + i) % 7) || (+a - +b));
       const singles = [];
+      const T = !last.grouped && last.tag; // 楽しむ方・ガチ練の方はシングル練習でも一緒にしない
       while (free.length && pool.length >= 2){
-        const pair = pool.splice(0, 2).sort((a,b) => +a - +b);
+        let j = 1; if (T){ j = pool.findIndex((q, x) => x > 0 && T[q] === T[pool[0]]); if (j < 0){ pool.shift(); continue; } }
+        const pair = [pool[0], pool[j]].sort((a,b) => +a - +b); pool.splice(j, 1); pool.shift();
         pair.forEach(p => cnt[p] = (cnt[p]||0) + 1);
         singles.push({court: free.shift(), pair});
       }
@@ -663,7 +710,7 @@ function render(){
 // コート番号は楽しむ方が先（例：コート1）、ガチ練の方はその続き（例：コート2・3）。
 function buildPlan(cfg, players, rounds, seed, history){
   if (!cfg.grouped){
-    return rotation(players, rounds, cfg.courts, seed, cfg.gender, cfg.mode, history, {lmode: "off"})
+    return rotation(players, rounds, cfg.courts, seed, cfg.gender, cfg.mode, history, {lmode: "off", tag: cfg.tag || null})
       .map(rd => ({...rd, courts: rd.courts.map((m, j) => ({...m, court: j + 1})), parts: [{grp: null, c0: 1, cn: cfg.courts}]}));
   }
   let c0 = 1; const gs = [];
@@ -688,12 +735,12 @@ function buildPlan(cfg, players, rounds, seed, history){
 }
 function make(){
   const r=+$("r").value;
-  if (grouped ? !groupOk() : total() < 4) { info(); toast(grouped ? "⚠ グループの人数を見直してください" : "⚠ 4人以上にしてください"); return; }
+  if (grouped ? !groupOk() : total() < 4 || !tagOk()) { info(); toast(grouped || total() >= 4 ? "⚠ 楽しむ方・ガチ練の方の人数を見直してください" : "⚠ 4人以上にしてください"); return; }
   if (anyDone() && !confirm("いまの対戦表は消えて、新しく作り直します。よろしいですか？")) return;
   const {players, gender, group} = people();
   const gcourts = {f: +$("fc").value, g: +$("gc").value};
   const courts = grouped ? ["f","g"].filter(k => gCount(k) >= 4).reduce((a, k) => a + gcourts[k], 0) : +$("c").value;
-  last = {players, gender, mode, courts, gendered: needGender(), grouped, gmodes: {...gmodes}, group: group || {}, gcourts, guide: fullGuide(), away: new Set(), view: grouped ? (gCount("f") ? "f" : "g") : null};
+  last = {players, gender, mode, courts, gendered: needGender(), grouped, gmodes: {...gmodes}, group: group || {}, gcourts, guide: fullGuide(), away: new Set(), tag: tagOn() ? Object.fromEntries(players.map(p => [p, gOf(p)])) : null, view: grouped ? (gCount("f") ? "f" : "g") : null};
   last.plan = buildPlan(last, players, r, Date.now() % 1000000, []);
   render(); $("plan").scrollIntoView({behavior:"smooth"});
 }
@@ -797,7 +844,7 @@ $("copy").onclick = async () => {
 function save(){
   try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, gGender, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
-setFair();
+layout(); setFair();
 try {
   const sv = JSON.parse(localStorage.getItem("yp_taisen") || "null");
   if (sv && sv.plan && sv.plan.length){
@@ -814,7 +861,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-12-37", VERSION_LABEL = "12/12版 No.37";
+const VERSION = "2026-12-12-38", VERSION_LABEL = "12/12版 No.38";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
