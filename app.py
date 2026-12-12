@@ -509,6 +509,24 @@ def notify_attendance(data: dict, ev: dict, member_id: str, joined: bool, count:
     threading.Thread(target=_send_mail, args=(subject, body), daemon=True).start()
 
 
+def notify_watch(data: dict, ev: dict, member_id: str, on: bool, by: str) -> None:
+    """見学の申しこみ・取り消しを、決めた人にメールで知らせる。"""
+    m = find(data["members"], member_id)
+    if m is None:
+        return
+    d = date.fromisoformat(ev["date"])
+    when = f"{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）{ev.get('time', '')}".strip()
+    n_watch = sum(1 for a in data["attendance"] if a["event_id"] == ev["id"] and a["status"] == "watch"
+                  and a["member_id"] != member_id) + (1 if on else 0)
+    word = "見学の申しこみ" if on else "見学の取り消し"
+    body = (f"YAME PICK の練習会に{word}がありました。\n\n"
+            f"練習会：{when} {ev['title']}\nお名前：{m['name']}\n変更：{word}（{by}）\n"
+            f"見学予定：{n_watch}人\n変更日時：{now():%Y/%m/%d %H:%M}\n\n"
+            f"アプリ：{secret('app_url', 'https://pickleball-app-4vdhbkkfrztdscguvjgqja.streamlit.app')}\n")
+    subject = f"【やめピック】{'👀' if on else '➖'}{word}：{m['name']} さん（{d.month}/{d.day} 見学{n_watch}人）"
+    threading.Thread(target=_send_mail, args=(subject, body), daemon=True).start()
+
+
 def set_status(event_id: str, member_id: str, status: str | None, by: str = "本人") -> str:
     """出欠を登録。status=None で未回答に戻す。'ok' / 'full' を返す。参加者が増えた・減ったらメールで知らせる。"""
     data = _fresh_data()
@@ -525,6 +543,9 @@ def set_status(event_id: str, member_id: str, status: str | None, by: str = "本
         notify_attendance(data, ev, member_id, True, len(others) + 1, by)
     elif was and not will:  # 参加をやめた（不参加・見学に変更・削除）とき
         notify_attendance(data, ev, member_id, False, len(others), by)
+    w_was, w_will = bool(row and row["status"] == "watch"), status == "watch"
+    if w_was != w_will:  # 見学の申しこみ・取り消し
+        notify_watch(data, ev, member_id, w_will, by)
     stamp = now().isoformat(timespec="seconds")
     if status is None:
         if row:
