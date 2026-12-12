@@ -118,6 +118,11 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .gtabs button { border:3px solid var(--ink); border-radius:14px; background:#fff; color:var(--ink); padding:8px 4px; font-size:16px; font-weight:900; font-family:inherit; line-height:1.3; }
 .gtabs button small { display:block; font-size:12px; font-weight:700; }
 .gtabs button.on.f { background:#0a8a3a; color:#fff; } .gtabs button.on.g { background:#E60012; color:#fff; }
+.gsec { display:flex; justify-content:space-between; align-items:center; margin:14px 0 8px; padding:8px 12px; border-radius:14px; color:#fff; font-weight:900; font-size:18px; border:2.5px solid var(--ink); }
+.gsec.f { background:#0a8a3a; } .gsec.g { background:#E60012; }
+.gsec small { font-size:13px; font-weight:700; }
+.backbtn { display:block; margin:-4px 0 12px auto; background:#fff; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; font-size:13px; font-weight:900; font-family:inherit; color:var(--ink); }
+.alldone { text-align:center; font-weight:900; font-size:17px; padding:14px; background:#fff; border:2.5px dashed var(--ink); border-radius:16px; margin-bottom:12px; }
 .progress { font-weight:900; text-align:center; margin:0 0 10px; font-size:16px; }
 .progress:empty { display:none; }
 .calldone { margin:6px 0 0; font-size:17px; padding:10px; }
@@ -179,15 +184,6 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 <nav class="tabs"><a href="../taisen/" class="on">⚡ 対戦表</a><a href="../renshu/" class="">🏓 練習メニュー</a></nav>
 <div id="newVer" class="newver hidden">🆕 新しい版があります <button id="newVerBtn">今すぐ更新する</button></div>
 <div id="toast" class="toast hidden"></div>
-<div id="alarm" class="alarm hidden">
-  <div class="abox">
-    <div class="aicon">⏰</div>
-    <div class="atitle">時間です！</div>
-    <div class="asub" id="aSub"></div>
-    <button class="btn go" id="aDone">✅ この試合を終了する</button>
-    <button class="btn" id="aStop">🔕 音を止める</button>
-  </div>
-</div>
 
 <div class="card">
   <label>① 楽しむ方・ガチ練の方に分ける？</label>
@@ -250,16 +246,9 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   <div class="card guidecard"><div id="guide2"></div>
   <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button>
   <div class="btns hidden" id="regrpBtns" style="margin-top:8px"><button class="btn" data-k="f" style="font-size:14px;padding:10px 4px">🎉 楽しむ方だけ<br>組み直す</button><button class="btn" data-k="g" style="font-size:14px;padding:10px 4px">🔥 ガチ練の方だけ<br>組み直す</button></div></div>
-  <div id="mini" class="mini hidden"></div>
-  <div id="gtabs" class="gtabs hidden"></div>
   <div id="progress" class="progress"></div>
   <div id="plan"></div>
-  <div class="timer" id="timer">
-    <div class="tleft"><div class="tlabel" id="tLabel">⏱ 試合時間</div><div class="ttime" id="tTime">10:00</div>
-      <input id="tm" type="hidden" value="10"><input id="ts" type="hidden" value="0"></div>
-    <div class="tbtns"><button id="tStart" class="tgo">▶ スタート</button><button id="tReset">↺ リセット</button></div>
-    <div class="tadj" id="tSet"><span>時間を変える</span><button data-adj="-60">−1分</button><button data-adj="60">＋1分</button><button data-adj="-15">−15秒</button><button data-adj="15">＋15秒</button></div>
-  </div>
+  <button class="btn copy" id="allBtn" style="margin-bottom:12px">📋 全部の試合を見る</button>
 
   <div class="card"><div style="font-weight:900;margin-bottom:6px">📊 一人ずつの試合数・休み <span id="fair"></span></div><div class="stats" id="stats"></div></div>
   <div class="card"><div style="font-weight:900">LINE に貼る文章</div><textarea id="text" readonly style="min-height:140px;margin-top:6px"></textarea>
@@ -477,7 +466,7 @@ function fairRoundsGroups(){
 function setFair(){ $("r").value = (grouped ? fairRoundsGroups() : fairRounds(total(), +$("c").value)) || 1; info(); }
 document.querySelectorAll(".num button").forEach(b => b.onclick = () => {
   const el=$(b.dataset.t); el.value = Math.min(+el.max, Math.max(+el.min, (+el.value||0) + (+b.dataset.d)));
-  if (b.dataset.t === "tm") { timerReset(); return; } if (b.dataset.t !== "r") setFair(); else info();
+if (b.dataset.t !== "r") setFair(); else info();
 });
 ["n","nm","nw","c","fc","gc"].forEach(id => $(id).addEventListener("change", setFair)); $("r").addEventListener("change", info);
 document.querySelectorAll("#boxMode .mode").forEach(b => b.onclick = () => {
@@ -580,7 +569,6 @@ const spare = rd => rd.sp || partsOf(rd).map(pt => ({...pt, singles: [], free: [
 function render(){
   const {players, plan, gender} = last;
   assignSpare(plan);
-  const tEl = $("timer"); // タイマーは消さずに、作り直したあと置き直す
   const ghd = sp => sp.grp ? `<div class="ghd ${sp.grp}">${GI[sp.grp]} ${GL[sp.grp]}</div>` : "";
   const partHtml = sp => ghd(sp) +
     sp.courts.map(m => `<div class="court"><span class="c">コート${m.court}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender))}</div>`).join("") +
@@ -588,17 +576,22 @@ function render(){
     sp.free.map(c => `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`).join("") +
     (sp.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
       : sp.rest.length ? `<div class="rest">休み：<b>${sp.rest.map(nm).join("、")}</b></div>` : "");
-  const K = curK(), GG = last.group || {};
-  const awayOf = rd => (rd.away || []).filter(p => !K || GG[p] === K);
-  $("plan").innerHTML = plan.map((rd,i) => { const d = isDone(rd, K), aw = awayOf(rd);
-    return `<div class="round${d ? " done" : ""}" id="rd${i}"><h3>${K ? GI[K] + " " : ""}第${i+1}試合${d ? "（終了）" : ""}<button class="donebtn" data-i="${i}">${d ? "↩ 戻す" : "✅ 終了"}</button></h3>` +
-    spare(rd).filter(sp => !K || sp.grp === K).map(sp => partHtml(K ? {...sp, grp: null} : sp)).join("") +
-    (aw.length ? `<div class="rest away">🚪 抜けた人：<b>${aw.map(nm).join("、")}</b></div>` : "") + `</div>`; }).join("");
-  const ks = GRPS();
-  $("gtabs").classList.toggle("hidden", !last.grouped);
-  $("gtabs").innerHTML = last.grouped ? ks.map(k => { const n = plan.filter(rd => isDone(rd, k)).length;
-    return `<button class="${k}${k === K ? " on" : ""}" data-k="${k}">${GI[k]} ${GL[k]}<small>${n === plan.length ? "🎉 全試合終了" : `${n} / ${plan.length} 終了・次は第${plan.findIndex(rd => !isDone(rd, k)) + 1}試合`}</small></button>`; }).join("") : "";
-  $("gtabs").querySelectorAll("button").forEach(b => b.onclick = () => { last.view = b.dataset.k; render(); const n = $("rd" + nextUndone()); if (n) n.scrollIntoView({behavior:"smooth", block:"center"}); });
+  const GG = last.group || {}, ks = GRPS(), SHOW = 3;
+  const roundHtml = (rd, i, k) => { const d = isDone(rd, k), aw = (rd.away || []).filter(p => !k || GG[p] === k);
+    return `<div class="round${d ? " done" : ""}" id="rd-${k || "a"}-${i}"><h3>${k ? GI[k] + " " : ""}第${i+1}試合${d ? "（終了）" : ""}<button class="donebtn" data-i="${i}" data-k="${k || ""}">${d ? "↩ 戻す" : "✅ 終了"}</button></h3>` +
+    spare(rd).filter(sp => !k || sp.grp === k).map(sp => partHtml({...sp, grp: null})).join("") +
+    (aw.length ? `<div class="rest away">🚪 抜けた人：<b>${aw.map(nm).join("、")}</b></div>` : "") + `</div>`; };
+  // 終わっていない試合を、グループごとに3試合まで表示（「終了」を押すと次の試合が出てくる）
+  $("plan").innerHTML = ks.map(k => {
+    const n = plan.filter(rd => isDone(rd, k)).length, todo = plan.map((rd, i) => i).filter(i => !isDone(plan[i], k));
+    const lastDone = plan.map((rd, i) => i).filter(i => isDone(plan[i], k)).pop();
+    const list = showAll ? plan.map((rd, i) => i) : todo.slice(0, SHOW);
+    return (k ? `<div class="gsec ${k}"><span>${GI[k]} ${GL[k]}</span><small>${n} / ${plan.length} 終了</small></div>` : "") +
+      (!showAll && lastDone != null ? `<button class="backbtn" data-i="${lastDone}" data-k="${k || ""}">↩ 戻す（第${lastDone + 1}試合を終了前に戻す）</button>` : "") +
+      list.map(i => roundHtml(plan[i], i, k)).join("") +
+      (!showAll && !todo.length ? `<div class="alldone">🎉 ${k ? GL[k] + "は" : ""}全${plan.length}試合 終了！</div>` : "");
+  }).join("");
+  $("allBtn").textContent = showAll ? "🔼 次の3試合だけ表示にもどす" : "📋 全部の試合を見る";
   const st = {}; players.forEach(p => st[p]={g:0,r:0,s:0});
   plan.forEach(rd => { rd.courts.forEach(m => m.team1.concat(m.team2).forEach(p => st[p].g++)); rd.rest.forEach(p => st[p].r++);
     spare(rd).forEach(sp => sp.singles.forEach(x => x.pair.forEach(p => st[p].s++))); });
@@ -623,10 +616,9 @@ function render(){
     ...spare(rd).map(partText), rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : [])))).join("\n");
   $("guide2").innerHTML = "🎫 " + (last.guide || numberGuide());
   $("regrpBtns").classList.toggle("hidden", !last.grouped);
-  document.querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i));
-  const left = plan.filter(rd => !isDone(rd, K)).length, pre = K ? `${GI[K]} ${GL[K]}：` : "";
-  if (tEl && !callOpen) { const box = $("rd" + nextUndone()); if (box) box.after(tEl); }
-  $("progress").textContent = left ? `${pre}${plan.length - left} / ${plan.length} 試合終了（次は第${plan.findIndex(rd => !isDone(rd, K)) + 1}試合）` : `${pre}🎉 全${plan.length}試合 終了！`;
+  document.querySelectorAll("#plan .donebtn, #plan .backbtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i, b.dataset.k || null));
+  const left = plan.filter(rd => !isDone(rd, null)).length;
+  $("progress").textContent = last.grouped ? "" : left ? `${plan.length - left} / ${plan.length} 試合終了（次は第${plan.findIndex(rd => !isDone(rd, null)) + 1}試合）` : "";
   save();
   $("out").classList.remove("hidden"); $("again").disabled = false;
 }
@@ -671,20 +663,13 @@ function make(){
 let cur = 0;
 const nums = arr => arr.map(nm).join("・");
 function nextUndone(k){ if (k === undefined) k = curK(); const i = last.plan.findIndex(rd => !isDone(rd, k)); return i < 0 ? last.plan.length - 1 : i; }
-// タイマーの置き場所：一覧では「次にやる試合」のすぐ下、呼び出し画面ではいちばん上
-function placeTimer(){
-  const t = $("timer"); if (!t) return;
-  if (!last) return;
-  const i = nextUndone(), box = $("rd" + i);
-  if (box) box.after(t);
-}
-function toggleDone(i){
-  const k = curK(), rd = last.plan[i], nowDone = !isDone(rd, k);
+function toggleDone(i, k){
+  const rd = last.plan[i], nowDone = !isDone(rd, k);
   if (k) rd.gd = {...(rd.gd || {}), [k]: nowDone}; else rd.done = nowDone;
   render();
-  if (nowDone && typeof timerReset === "function") timerReset();
-  if (!callOpen && nowDone) { const n = $("rd" + nextUndone()); if (n && nextUndone() !== i) n.scrollIntoView({behavior:"smooth", block:"center"}); }
 }
+let showAll = false;
+$("allBtn").onclick = () => { showAll = !showAll; render(); };
 // ---- 途中で抜ける・戻る ----
 let pending = null, callOpen = false;
 function openLeave(){
@@ -773,7 +758,7 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, fc: $("fc").value, gc: $("gc").value, tm: $("tm").value, ts: $("ts").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 setFair();
 try {
@@ -784,121 +769,15 @@ try {
     const gb = document.querySelector(`.gmode[data-g="${u.grouped ? "on" : "off"}"]`); if (gb) gb.click();
     const btn = document.querySelector(`#boxMode .mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
     if (u.gmodes) for (const k of ["f","g"]){ const b2 = document.querySelector(`.gm[data-k="${k}"] .mode[data-m="${u.gmodes[k] || "any"}"]`); if (b2) b2.click(); }
-    if (u.r) $("r").value = u.r; if (u.tm) $("tm").value = u.tm; if (u.ts) $("ts").value = u.ts; info();
+    if (u.r) $("r").value = u.r; info();
     delete sv.ui; last = {...sv, away: new Set(sv.away || [])};
     if (last.grouped) last.plan.forEach(rd => { if (rd.done && !rd.gd) rd.gd = {f: true, g: true}; });
     render();
   }
 } catch(e){}
-// ---- タイマーとアラーム ----
-// 画面を開いている間だけ動く（画面を消したり別のアプリにすると音は鳴らない）。動いている間は画面が暗くならないようにする。
-let tm = {running: false, endAt: 0, left: 0, warned: false, rang: false}, tick = null, ac = null, wake = null, ringT = null;
-const fullSec = () => Math.max(15, (+$("tm").value || 0) * 60 + (+$("ts").value || 0));
-const fmt = sec => { const a = Math.abs(Math.round(sec)); return (sec < 0 ? "-" : "") + Math.floor(a / 60) + ":" + String(a % 60).padStart(2, "0"); };
-// 音の設定（スマホに保存）
-const AS = {warn: 60, type: "beep", vol: 8, len: 60};
-try { Object.assign(AS, JSON.parse(localStorage.getItem("yp_alarm") || "{}")); } catch(e){}
-function audio(){ if (!ac) { try { ac = new (window.AudioContext || window.webkitAudioContext)(); } catch(e){} } if (ac && ac.state === "suspended") ac.resume(); }
-// 1つの音：周波数・開始・長さ・波の形・減衰（ベルのように消えていく音なら true）
-function tone(freq, when, dur, wave, decay, vib){
-  if (!ac) return; const t = ac.currentTime + when, peak = 0.75 * AS.vol / 10;
-  const o = ac.createOscillator(), g = ac.createGain(); o.type = wave; o.frequency.value = freq;
-  if (vib){ const l = ac.createOscillator(), lg = ac.createGain(); l.frequency.value = 14; lg.gain.value = 120; l.connect(lg); lg.connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); }
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.01);
-  if (decay) g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  else { g.gain.setValueAtTime(peak, t + dur - 0.03); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); }
-  o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + dur + 0.05);
-}
-// kind: "warn"（予告）/ "end"（終了）
-function playPattern(kind){
-  const e = kind === "end", T = AS.type;
-  if (T === "beep"){ if (e) for (let i = 0; i < 4; i++) tone(i % 2 ? 2000 : 1600, i * 0.18, 0.14, "square"); else { tone(1400, 0, 0.18, "square"); tone(1400, 0.3, 0.18, "square"); } }
-  if (T === "bell"){ const n = e ? 6 : 2; for (let i = 0; i < n; i++){ tone(1320, i * 0.16, 0.5, "sine", true); tone(2640, i * 0.16, 0.35, "sine", true); tone(3960, i * 0.16, 0.2, "triangle", true); } }
-  if (T === "chime"){ const seq = e ? [784, 659, 523, 659, 784] : [784, 659]; seq.forEach((f, i) => { tone(f, i * 0.42, 1.0, "sine", true); tone(f * 2, i * 0.42, 0.6, "sine", true); }); }
-  if (T === "buzzer"){ if (e) { tone(220, 0, 0.6, "sawtooth"); tone(330, 0, 0.6, "sawtooth"); tone(220, 0.75, 0.6, "sawtooth"); tone(330, 0.75, 0.6, "sawtooth"); } else { tone(220, 0, 0.3, "sawtooth"); tone(330, 0, 0.3, "sawtooth"); } }
-  if (T === "whistle"){ if (e) { tone(2700, 0, 0.35, "sine", false, true); tone(2700, 0.45, 0.35, "sine", false, true); tone(2700, 0.9, 0.6, "sine", false, true); } else tone(2700, 0, 0.3, "sine", false, true); }
-}
-function warnSound(){ audio(); playPattern("warn"); if (navigator.vibrate) navigator.vibrate([200, 100, 200]); }
-function ring(){ // 終了の音を、設定した長さだけくり返す（「止めるまで」は最大10分）
-  audio(); let n = 0; clearInterval(ringT);
-  const times = AS.len > 0 ? Math.ceil(AS.len / 2) : 300;
-  const once = () => { playPattern("end"); if (navigator.vibrate) navigator.vibrate([400, 150, 400]); if (++n >= times) stopRing(); };
-  once(); ringT = setInterval(once, 2000);
-}
-function beep(freq, ms, when){ tone(freq, when || 0, ms / 1000, "square"); }
-function stopRing(){ clearInterval(ringT); ringT = null; if (navigator.vibrate) navigator.vibrate(0); }
-async function keepAwake(on){
-  try { if (on && "wakeLock" in navigator && !wake) { wake = await navigator.wakeLock.request("screen"); wake.addEventListener("release", () => wake = null); }
-        if (!on && wake) { await wake.release(); wake = null; } } catch(e){}
-}
-document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible" && tm.running) keepAwake(true); });
-function remaining(){ return tm.running ? (tm.endAt - Date.now()) / 1000 : tm.left; }
-function drawTimer(){
-  const r = remaining(), cls = r <= 0 ? "over" : (AS.warn && r <= AS.warn) ? "warn" : "";
-  $("tTime").textContent = fmt(Math.ceil(r));
-  $("timer").className = "timer " + cls;
-  $("tLabel").textContent = r <= 0 ? "⏰ 時間オーバー" : tm.running ? "⏱ 残り時間" : (r < fullSec() ? "⏸ 一時停止中" : `⏱ 試合時間 ${fmt(fullSec())}`);
-  $("tSet").classList.toggle("hidden", tm.running);
-  const st = $("tStart"); st.textContent = tm.running ? "⏸ 止める" : (r < fullSec() ? "▶ 再開" : "▶ スタート"); st.classList.toggle("pause", tm.running);
-  const mini = $("mini"), show = tm.running || r < fullSec();
-  mini.classList.toggle("hidden", !show); mini.className = "mini " + cls + (show ? "" : " hidden");
-  mini.textContent = (r <= 0 ? "⏰ 時間です " : "⏱ 残り ") + fmt(Math.ceil(r));
-}
-function onTick(){
-  const r = remaining();
-  if (tm.running && !tm.warned && AS.warn && r <= AS.warn && fullSec() > AS.warn){ tm.warned = true; warnSound(); toast("⏱ 残り" + (AS.warn >= 60 ? AS.warn / 60 + "分" : AS.warn + "秒") + "です"); }
-  if (tm.running && !tm.rang && r <= 0){
-    tm.rang = true; ring();
-    const k = last ? curK() : null, i = last ? last.plan.findIndex(rd => !isDone(rd, k)) : -1;
-    $("aSub").textContent = i >= 0 ? `${k ? GL[k] + "の" : ""}第${i+1}試合の時間が終わりました` : "";
-    $("alarm").classList.remove("hidden");
-  }
-  drawTimer();
-}
-function saveTimer(){ try { localStorage.setItem("yp_timer", JSON.stringify(tm)); } catch(e){} }
-function timerStart(){
-  audio();
-  // 音はボタンの手ごたえ（feedback）で鳴らす。これでスマホでも音を出せるようになる
-  const left = remaining() > 0 ? remaining() : fullSec();
-  tm = {running: true, endAt: Date.now() + left * 1000, left, warned: !AS.warn || left <= AS.warn, rang: false};
-  clearInterval(tick); tick = setInterval(onTick, 250); keepAwake(true); saveTimer(); drawTimer();
-}
-function timerPause(){ tm.left = remaining(); tm.running = false; clearInterval(tick); keepAwake(false); saveTimer(); drawTimer(); }
-function timerReset(){ try { localStorage.setItem("yp_time", JSON.stringify({tm: $("tm").value, ts: $("ts").value})); } catch(e){} stopRing(); tm = {running: false, endAt: 0, left: fullSec(), warned: false, rang: false}; clearInterval(tick); keepAwake(false);
-  $("alarm").classList.add("hidden"); saveTimer(); drawTimer(); }
-// 押した手ごたえ：短い音・ブルッ・数字がポンと動く
-function feedback(msg){
-  audio(); tone(900, 0, 0.05, "sine");
-  if (navigator.vibrate) navigator.vibrate(30);
-  const t = $("tTime"); t.classList.remove("pop"); void t.offsetWidth; t.classList.add("pop");
-  if (msg) toast(msg);
-}
-$("tStart").onclick = () => { const run = tm.running; run ? timerPause() : timerStart(); feedback(run ? "⏸ 止めました" : "▶ スタート！"); };
-$("tReset").onclick = () => { timerReset(); feedback("↺ " + fmt(fullSec()) + " に戻しました"); };
-// タイマーの所で試合時間を変える（止まっているときだけ）：1分・15秒ずつ、5秒〜90分
-document.querySelectorAll("#tSet button").forEach(b => b.onclick = () => {
-  const cur = (+$("tm").value || 0) * 60 + (+$("ts").value || 0);
-  const v = Math.min(90 * 60, Math.max(15, cur + (+b.dataset.adj)));
-  $("tm").value = Math.floor(v / 60); $("ts").value = v % 60; timerReset(); feedback();
-});
-// アラーム設定の画面
-// アラームの音は、保存してある設定（なければ最初の設定）で鳴らす。設定の画面は対戦表には出さない
-$("aStop").onclick = () => { stopRing(); $("alarm").classList.add("hidden"); };
-$("aDone").onclick = () => {
-  stopRing(); $("alarm").classList.add("hidden");
-  const i = last ? last.plan.findIndex(rd => !isDone(rd, curK())) : -1;
-  if (i >= 0) toggleDone(i);
-  timerReset();
-};
-try { const t0 = JSON.parse(localStorage.getItem("yp_time") || "null"); if (t0) { $("tm").value = t0.tm; $("ts").value = t0.ts; } } catch(e){}
-try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
-  if (sv && sv.running && sv.endAt > Date.now()) { tm = sv; ac = null; clearInterval(tick); tick = setInterval(onTick, 250); }
-  else tm.left = fullSec();
-} catch(e){ tm.left = fullSec(); }
-drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-12-34", VERSION_LABEL = "12/12版 No.34";
+const VERSION = "2026-12-12-35", VERSION_LABEL = "12/12版 No.35";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
