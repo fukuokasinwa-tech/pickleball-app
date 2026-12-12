@@ -708,7 +708,12 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   display: grid; place-items: center; font-size: .82rem; }
 .ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #E8C978; }
 .ev-watch-note .wn-one { text-align: center; line-height: 1.6; white-space: nowrap; font-size: .9rem; }
-.ev-watch { margin-top: 8px; font-size: .85rem; font-weight: 800; color: #555; }
+.ev-watch { margin-top: 10px; padding: 10px 12px 12px; border: 2.5px dashed #C8A24A; border-radius: 16px; background: #FFF8E6; }
+.ev-watch-h { display: inline-block; background: #C8A24A; color: #111; font-weight: 900; font-size: .95rem; border-radius: 8px; padding: 3px 10px; }
+.ev-watch .pk-roster { margin: 10px 0 0; }
+.pk-pill.watch { background: #fff; border-color: #C8A24A; border-style: dashed; }
+.pk-pill.watch.me { background: #FFE9B0; }
+.pk-pill .mi { background: #C8A24A; color: #111; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
 .cal-chip.part { background: #FFE14D; color: #111; border-color: #111; }
 .cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; } .cal-chip.k-joint { background: #E1ECFF; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
@@ -1804,10 +1809,15 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
         chip = ""
     first_txt = f'<span class="ev-first">🔰 初参加 {n_first}人</span>' if n_first else ""
 
-    roster = ("".join(pill(data, m, ev, me) for m in going) if going
-              else '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>')
-    watch_html = (f'<div class="ev-watch">👀 見学（無料） {len(watchers)}人：' + "、".join(esc(m["name"]) for m in watchers) + "</div>"
-                  if watchers else "")
+    roster = "".join(pill(data, m, ev, me) for m in going)
+    def wpill(m: dict) -> str:  # 見学の方は、参加者と同じ大きさのボタン風で、色と「見学」の印で分ける
+        mine = me and (m["id"] == me["id"] or m["family_of"] == me["id"])
+        return f'<span class="pk-pill watch{" me" if mine else ""}"><span class="mi">👀 見学</span>{esc(m["name"])}</span>'
+    watch_html = ""
+    # 見学の方も、参加者と同じ並びに「👀 見学 名前」で入れる
+    roster = (roster + "".join(wpill(m) for m in watchers)) or '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>'
+    if watchers:
+        first_txt += f'<span class="ev-first ev-wcnt">👀 見学 {len(watchers)}人</span>'
     notes = ""
     if n_first:
         notes += '<div class="ev-note">🔴 赤いお名前 ＝ 今回が初参加の方です。みんなで歓迎しましょう！</div>'
