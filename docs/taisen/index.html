@@ -137,9 +137,6 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .mini { position:sticky; top:6px; z-index:20; margin:0 auto 10px; width:max-content; background:var(--ink); color:#fff; border-radius:999px; padding:6px 14px; font-weight:900; font-size:16px; font-variant-numeric:tabular-nums; }
 .mini.warn { color:#FFD600; } .mini.over { background:#E60012; }
 .aselect { width:100%; border:2px solid var(--ink); border-radius:12px; padding:9px 8px; font-size:16px; font-family:inherit; font-weight:900; background:#fff; color:var(--ink); }
-.aset { border:3px solid var(--ink); border-radius:18px; padding:12px 14px; margin-top:16px; background:#FFF8EC; }
-.aset summary { font-weight:900; font-size:15px; cursor:pointer; }
-.aset summary span { font-size:12px; color:#666; font-weight:700; }
 .arow { display:grid; grid-template-columns:96px 1fr; align-items:center; gap:8px; margin-top:8px; }
 .arow label { margin:0; font-size:14px; }
 .arow input[type=range] { width:100%; accent-color:var(--brand); }
@@ -240,19 +237,6 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div class="note" id="lmsg" style="color:#E60012"></div>
   </div>
 </div>
-<details class="aset card" id="aset">
-    <summary>🔔 アラームの設定 <span id="aSum"></span></summary>
-    <div class="arow"><label for="aWarn">予告アラーム</label>
-      <select id="aWarn" class="aselect"><option value="0">鳴らさない</option><option value="30">残り30秒</option><option value="60" selected>残り1分</option><option value="120">残り2分</option><option value="180">残り3分</option><option value="300">残り5分</option></select></div>
-    <div class="arow"><label for="aType">音の種類</label>
-      <select id="aType" class="aselect"><option value="beep">ピピピ</option><option value="bell">ベル</option><option value="chime">キンコン</option><option value="buzzer">ブザー</option><option value="whistle">ホイッスル</option></select></div>
-    <div class="arow"><label for="aVol">音の大きさ <b id="aVolL">8</b></label>
-      <input id="aVol" type="range" min="1" max="10" value="8"></div>
-    <div class="arow"><label for="aLen">鳴らす長さ</label>
-      <select id="aLen" class="aselect"><option value="10">10秒</option><option value="30">30秒</option><option value="60" selected>1分</option><option value="0">止めるまで</option></select></div>
-    <div class="btns" style="margin-top:6px"><button class="btn" id="aTryW">🔊 予告の音</button><button class="btn" id="aTryE">🔊 終了の音</button></div>
-    <div class="note">スマホの音量も上げてください。iPhoneはマナーモードを切ってください。</div>
-  </details>
 <footer>YAME PICK ─ 八女でピックルボール</footer>
 
 <script>
@@ -666,17 +650,7 @@ document.querySelectorAll("#tSet button").forEach(b => b.onclick = () => {
   $("tm").value = Math.floor(v / 60); $("ts").value = v % 60; timerReset(); feedback();
 });
 // アラーム設定の画面
-function drawAlarmSet(){
-  $("aWarn").value = AS.warn; $("aType").value = AS.type; $("aVol").value = AS.vol; $("aLen").value = AS.len; $("aVolL").textContent = AS.vol;
-  $("aSum").textContent = `（${$("aType").selectedOptions[0].text.split("（")[0]}・音量${AS.vol}・予告${AS.warn ? $("aWarn").selectedOptions[0].text.replace("残り", "") : "なし"}）`;
-}
-function saveAlarm(){ AS.warn = +$("aWarn").value; AS.type = $("aType").value; AS.vol = +$("aVol").value; AS.len = +$("aLen").value;
-  try { localStorage.setItem("yp_alarm", JSON.stringify(AS)); } catch(e){} drawAlarmSet(); drawTimer(); }
-["aWarn","aType","aLen"].forEach(id => $(id).addEventListener("change", saveAlarm));
-$("aVol").addEventListener("input", saveAlarm);
-$("aTryW").onclick = () => { audio(); playPattern("warn"); };
-$("aTryE").onclick = () => { audio(); playPattern("end"); };
-drawAlarmSet();
+// アラームの音は、保存してある設定（なければ最初の設定）で鳴らす。設定の画面は対戦表には出さない
 $("aStop").onclick = () => { stopRing(); $("alarm").classList.add("hidden"); };
 $("aDone").onclick = () => {
   stopRing(); $("alarm").classList.add("hidden");
@@ -692,7 +666,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-07-28", VERSION_LABEL = "12/7版 No.28";
+const VERSION = "2026-12-12-29", VERSION_LABEL = "12/12版 No.29";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
