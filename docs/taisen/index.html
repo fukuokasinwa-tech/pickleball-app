@@ -203,18 +203,14 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div><label for="nw" class="w">女性の人数</label><div class="num"><button data-t="nw" data-d="-1">−</button><input id="nw" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="nw" data-d="1">＋</button></div></div>
   </div>
   <div id="grpBox" class="hidden">
-    <div class="gcard f"><div class="ghead">🎉 楽しむ方</div>
-      <div class="gAny"><label for="fn">人数</label><div class="num"><button data-t="fn" data-d="-1">−</button><input id="fn" type="number" inputmode="numeric" value="6" min="0" max="40"><button data-t="fn" data-d="1">＋</button></div></div>
-      <div class="gMW row two hidden" style="margin-top:0">
-        <div><label for="fnm" class="m">男性の人数</label><div class="num"><button data-t="fnm" data-d="-1">−</button><input id="fnm" type="number" inputmode="numeric" value="3" min="0" max="40"><button data-t="fnm" data-d="1">＋</button></div></div>
-        <div><label for="fnw" class="w">女性の人数</label><div class="num"><button data-t="fnw" data-d="-1">−</button><input id="fnw" type="number" inputmode="numeric" value="3" min="0" max="40"><button data-t="fnw" data-d="1">＋</button></div></div></div>
+    <div class="note" style="margin-top:0">番号を押すたびに <b class="gt g">🔥 ガチ練</b> ⇄ <b class="gt f">🎉 楽しむ</b> と変わります。</div>
+    <div id="gGrid" class="lnums"></div>
+    <div class="btns" style="margin-top:0"><button class="btn" id="gAllG">🔥 全員ガチ練に</button><button class="btn" id="gAllF">🎉 全員楽しむに</button></div>
+    <div id="gCnt" class="note" style="font-weight:900"></div>
+    <div class="gcard f"><div class="ghead">🎉 楽しむ方のコート</div>
       <label for="fc">コート数</label><div class="num"><button data-t="fc" data-d="-1">−</button><input id="fc" type="number" inputmode="numeric" value="1" min="1" max="6"><button data-t="fc" data-d="1">＋</button></div>
     </div>
-    <div class="gcard g"><div class="ghead">🔥 ガチ練の方</div>
-      <div class="gAny"><label for="gn">人数</label><div class="num"><button data-t="gn" data-d="-1">−</button><input id="gn" type="number" inputmode="numeric" value="10" min="0" max="40"><button data-t="gn" data-d="1">＋</button></div></div>
-      <div class="gMW row two hidden" style="margin-top:0">
-        <div><label for="gnm" class="m">男性の人数</label><div class="num"><button data-t="gnm" data-d="-1">−</button><input id="gnm" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="gnm" data-d="1">＋</button></div></div>
-        <div><label for="gnw" class="w">女性の人数</label><div class="num"><button data-t="gnw" data-d="-1">−</button><input id="gnw" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="gnw" data-d="1">＋</button></div></div></div>
+    <div class="gcard g"><div class="ghead">🔥 ガチ練の方のコート</div>
       <label for="gc">コート数</label><div class="num"><button data-t="gc" data-d="-1">−</button><input id="gc" type="number" inputmode="numeric" value="2" min="1" max="6"><button data-t="gc" data-d="1">＋</button></div>
     </div>
   </div>
@@ -386,8 +382,17 @@ function fairRounds(n, courts){
 const $ = id => document.getElementById(id);
 let last = null, mode = "any", grouped = false;
 const GN = {f: "楽しむ", g: "ガチ練"}, GL = {f: "楽しむ方", g: "ガチ練の方"}, GI = {f: "🎉", g: "🔥"};
-const gCount = k => mode === "any" ? +$(k + "n").value : (+$(k + "nm").value) + (+$(k + "nw").value);
-const total = () => grouped ? gCount("f") + gCount("g") : mode === "any" ? +$("n").value : (+$("nm").value) + (+$("nw").value);
+// グループ分け：番号ごとに「楽しむ(f)」か「ガチ練(g)」かを覚えておく（はじめはガチ練）
+let gsel = {};
+const gOf = p => gsel[p] === "f" ? "f" : "g";
+const gCount = k => people().players.filter(p => gOf(p) === k).length;
+const total = () => mode === "any" ? +$("n").value : (+$("nm").value) + (+$("nw").value);
+function drawGroups(){
+  const {players, gender} = people();
+  $("gGrid").innerHTML = players.map(p => `<button data-p="${p}" class="${gender[p] || ""}">${p}<small class="gt ${gOf(p)}">${GN[gOf(p)]}</small></button>`).join("");
+  $("gGrid").querySelectorAll("button").forEach(b => b.onclick = () => { const p = b.dataset.p; gsel[p] = gOf(p) === "g" ? "f" : "g"; drawGroups(); setFair(); });
+  $("gCnt").innerHTML = `🎉 楽しむ方 ${gCount("f")}人・🔥 ガチ練の方 ${gCount("g")}人`;
+}
 function groupInfo(k){
   const n = gCount(k), c = +$(k + "c").value, kk = Math.min(c, Math.floor(n/4));
   if (!n) return `${GI[k]} ${GL[k]}：0人（このグループはなし）`;
@@ -396,13 +401,11 @@ function groupInfo(k){
 }
 const groupOk = () => ["f","g"].every(k => gCount(k) === 0 || gCount(k) >= 4) && ["f","g"].some(k => gCount(k) >= 4);
 function layout(){
-  $("boxAny").classList.toggle("hidden", grouped || mode !== "any"); $("boxMW").classList.toggle("hidden", grouped || mode === "any");
+  $("boxAny").classList.toggle("hidden", mode !== "any"); $("boxMW").classList.toggle("hidden", mode === "any");
   $("boxC").classList.toggle("hidden", grouped); $("grpBox").classList.toggle("hidden", !grouped);
-  document.querySelectorAll(".gAny").forEach(e => e.classList.toggle("hidden", mode !== "any"));
-  document.querySelectorAll(".gMW").forEach(e => e.classList.toggle("hidden", mode === "any"));
 }
 function info(){
-  if (grouped){ $("info").innerHTML = ["f","g"].map(groupInfo).join("<br>"); $("guide").innerHTML = groupOk() ? "🎫 " + numberGuide() : ""; return; }
+  if (grouped){ drawGroups(); $("info").innerHTML = ["f","g"].map(groupInfo).join("<br>"); $("guide").innerHTML = groupOk() ? "🎫 " + fullGuide() : ""; return; }
   const n=total(), c=+$("c").value, k=Math.min(c, Math.floor(n/4));
   let t = n<4 ? "合計4人以上にしてください。" : `合計${n}人：1試合あたり ${k}コートで ${4*k}人が試合、${n-4*k}人が休み` + (c>k ? `（${n}人だと同時に使えるのは${k}コートまで）` : "");
   $("info").textContent = t;
@@ -426,7 +429,7 @@ document.querySelectorAll(".num button").forEach(b => b.onclick = () => {
   const el=$(b.dataset.t); el.value = Math.min(+el.max, Math.max(+el.min, (+el.value||0) + (+b.dataset.d)));
   if (b.dataset.t === "tm") { timerReset(); return; } if (b.dataset.t !== "r") setFair(); else info();
 });
-["n","nm","nw","c","fn","fnm","fnw","fc","gn","gnm","gnw","gc"].forEach(id => $(id).addEventListener("change", setFair)); $("r").addEventListener("change", info);
+["n","nm","nw","c","fc","gc"].forEach(id => $(id).addEventListener("change", setFair)); $("r").addEventListener("change", info);
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
   document.querySelectorAll(".mode").forEach(x => x.classList.toggle("on", x === b));
   mode = b.dataset.m; layout(); setFair();
@@ -435,42 +438,36 @@ document.querySelectorAll(".gmode").forEach(b => b.onclick = () => {
   document.querySelectorAll(".gmode").forEach(x => x.classList.toggle("on", x === b));
   grouped = b.dataset.g === "on"; layout(); setFair();
 });
+$("gAllG").onclick = () => { gsel = {}; setFair(); };
+$("gAllF").onclick = () => { gsel = {}; people().players.forEach(p => gsel[p] = "f"); setFair(); };
 // 参加者には番号を配る。男女を分けるときは、男性が1番から、女性はその続きの番号。
-// グループ分けのときは、楽しむ方が1番から、ガチ練の方はその続き。グループの中では男性が先、女性が後。
+// グループ分けのときも番号の配り方は同じ。配ったあとで、番号ごとに楽しむ方・ガチ練の方を決める。
 function people(){
-  if (grouped){
-    const list = [], g = {}, grp = {}; let i = 0;
-    for (const k of ["f","g"]){
-      const parts = mode === "any" ? [["", +$(k + "n").value]] : [["m", +$(k + "nm").value], ["w", +$(k + "nw").value]];
-      for (const [sx, cnt] of parts) for (let j = 0; j < cnt; j++){ const p = String(++i); list.push(p); grp[p] = k; if (sx) g[p] = sx; }
-    }
-    return {players: list, gender: g, group: grp};
-  }
+  const base = basePeople();
+  if (!grouped) return base;
+  const grp = {}; base.players.forEach(p => grp[p] = gOf(p));
+  return {...base, group: grp};
+}
+function basePeople(){
   if (mode === "any") return {players: [...Array(+$("n").value)].map((_,i) => String(i+1)), gender: {}};
   const g = {}, list = [], m = +$("nm").value, w = +$("nw").value;
   for (let i=1; i<=m+w; i++){ list.push(String(i)); g[String(i)] = i <= m ? "m" : "w"; }
   return {players: list, gender: g};
 }
-function groupRanges(){
-  let i = 0; const out = {};
-  for (const k of ["f","g"]){
-    const parts = mode === "any" ? [["", +$(k + "n").value]] : [["m", +$(k + "nm").value], ["w", +$(k + "nw").value]];
-    out[k] = parts.filter(([,c]) => c > 0).map(([sx, c]) => { const a = i + 1; i += c; return [sx, a, i]; });
-  }
-  return out;
-}
 function numberGuide(){
-  if (grouped){
-    const R = groupRanges(), sx = {"": "", m: '男性 ', w: '女性 '};
-    return ["f","g"].filter(k => R[k].length).map(k => `<span class="gt ${k}">${GI[k]} ${GL[k]}</span> ` +
-      R[k].map(([x, a, b]) => `<b class="${x}">${sx[x]}${a}〜${b}番</b>`).join("・")).join("<br>") + "<br>の番号を配ってください。";
-  }
   const n = total();
   if (mode === "any") return `参加者に 1〜${n}番 の番号を配ってください。`;
   const m = +$("nm").value, w = +$("nw").value, parts = [];
   if (m) parts.push(`男性は <b class="m">1〜${m}番</b>`);
   if (w) parts.push(`女性は <b class="w">${m+1}〜${m+w}番</b>`);
   return parts.join("、") + " の番号を配ってください。";
+}
+// 対戦表の上に出す案内：番号の配り方＋グループの番号
+function fullGuide(){
+  if (!grouped) return numberGuide();
+  const {players} = people();
+  return numberGuide() + "<br>" + ["f","g"].filter(k => players.some(p => gOf(p) === k))
+    .map(k => `<span class="gt ${k}">${GI[k]} ${GL[k]}</span> ${players.filter(p => gOf(p) === k).join("・")}番`).join("<br>");
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nm = p => { const g = last && last.gender[p]; return `<span class="${g || ""}">${esc(p)}</span>`; };
@@ -592,7 +589,7 @@ function make(){
   const {players, gender, group} = people();
   const gcourts = {f: +$("fc").value, g: +$("gc").value};
   const courts = grouped ? ["f","g"].filter(k => gCount(k) >= 4).reduce((a, k) => a + gcourts[k], 0) : +$("c").value;
-  last = {players, gender, mode, courts, gendered: mode !== "any", grouped, group: group || {}, gcourts, guide: numberGuide(), away: new Set()};
+  last = {players, gender, mode, courts, gendered: mode !== "any", grouped, group: group || {}, gcourts, guide: fullGuide(), away: new Set()};
   last.plan = buildPlan(last, players, r, Date.now() % 1000000, []);
   render(); $("plan").scrollIntoView({behavior:"smooth"});
 }
@@ -649,13 +646,14 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, fn: $("fn").value, fnm: $("fnm").value, fnw: $("fnw").value, fc: $("fc").value, gn: $("gn").value, gnm: $("gnm").value, gnw: $("gnw").value, gc: $("gc").value, tm: $("tm").value, ts: $("ts").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gsel, fc: $("fc").value, gc: $("gc").value, tm: $("tm").value, ts: $("ts").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 setFair();
 try {
   const sv = JSON.parse(localStorage.getItem("yp_taisen") || "null");
   if (sv && sv.plan && sv.plan.length){
-    const u = sv.ui || {}; ["n","nm","nw","c","r","fn","fnm","fnw","fc","gn","gnm","gnw","gc"].forEach(id => { if (u[id] != null && u[id] !== "") $(id).value = u[id]; });
+    const u = sv.ui || {}; ["n","nm","nw","c","r","fc","gc"].forEach(id => { if (u[id] != null && u[id] !== "") $(id).value = u[id]; });
+    if (u.gsel) gsel = u.gsel;
     const gb = document.querySelector(`.gmode[data-g="${u.grouped ? "on" : "off"}"]`); if (gb) gb.click();
     const btn = document.querySelector(`.mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
     if (u.r) $("r").value = u.r; if (u.tm) $("tm").value = u.tm; if (u.ts) $("ts").value = u.ts; info();
@@ -770,7 +768,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-12-30", VERSION_LABEL = "12/12版 No.30";
+const VERSION = "2026-12-12-31", VERSION_LABEL = "12/12版 No.31";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
