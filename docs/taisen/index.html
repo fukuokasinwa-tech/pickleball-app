@@ -241,6 +241,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div class="note" style="margin-top:0">番号を押すたびに <b class="gt g">🔥 ガチ練</b> ⇄ <b class="gt f">🎉 楽しむ</b> と変わります。</div>
     <div id="gGrid" class="lnums"></div>
     <div class="btns" style="margin-top:0"><button class="btn" id="gAllG">🔥 全員ガチ練に</button><button class="btn" id="gAllF">🎉 全員楽しむに</button></div>
+    <button class="btn go" id="gSort" style="margin-top:8px;font-size:15px">🔢 番号を並べ替える<br><small style="font-size:12px">楽しむ方 → ガチ練の方、それぞれ男性 → 女性の順</small></button>
     <div id="gCnt" class="note" style="font-weight:900"></div>
     <div class="gcard f"><div class="ghead">🎉 楽しむ方のコート</div>
       <label for="fc">コート数</label><div class="num"><button data-t="fc" data-d="-1">−</button><input id="fc" type="number" inputmode="numeric" value="1" min="1" max="6"><button data-t="fc" data-d="1">＋</button></div>
@@ -436,6 +437,8 @@ const needGender = () => grouped ? (gmodes.f !== "any" || gmodes.g !== "any") : 
 const GN = {f: "楽しむ", g: "ガチ練"}, GL = {f: "楽しむ方", g: "ガチ練の方"}, GI = {f: "🎉", g: "🔥"};
 // グループ分け：番号ごとに「楽しむ(f)」か「ガチ練(g)」かを覚えておく（はじめはガチ練）
 let gsel = {};
+// 並べ替えたあとの男女（番号→"m"/"w"）。男女の人数を変えると使わなくなる
+let gGender = null;
 const gOf = p => gsel[p] === "f" ? "f" : "g";
 const gCount = k => people().players.filter(p => gOf(p) === k).length;
 const total = () => !needGender() ? +$("n").value : (+$("nm").value) + (+$("nw").value);
@@ -499,6 +502,15 @@ document.querySelectorAll(".gmode").forEach(b => b.onclick = () => {
   grouped = b.dataset.g === "on"; layout(); setFair();
 });
 $("gGrid").addEventListener("click", e => { const b = e.target.closest("button[data-p]"); if (!b) return; const p = b.dataset.p; gsel[p] = gOf(p) === "g" ? "f" : "g"; setFair(); });
+// 番号を並べ替える：楽しむ方の男性→楽しむ方の女性→ガチ練の方の男性→ガチ練の方の女性 の順に 1番から付け直す
+$("gSort").onclick = () => {
+  const {players, gender} = people(), G = needGender(), order = [];
+  for (const k of ["f","g"]) for (const sx of G ? ["m","w"] : [null]) players.filter(p => gOf(p) === k && (!sx || gender[p] === sx)).forEach(p => order.push({k, sx}));
+  const ns = {}, ng = {};
+  order.forEach((o, i) => { const p = String(i + 1); if (o.k === "f") ns[p] = "f"; if (G) ng[p] = o.sx; });
+  gsel = ns; gGender = G ? ng : null; gKey = ""; setFair();
+  toast("🔢 楽しむ方 → ガチ練の方" + (G ? "（男性 → 女性）" : "") + " の順に並べ替えました");
+};
 $("gAllG").onclick = () => { gsel = {}; setFair(); };
 $("gAllF").onclick = () => { gsel = {}; people().players.forEach(p => gsel[p] = "f"); setFair(); };
 // 参加者には番号を配る。男女を分けるときは、男性が1番から、女性はその続きの番号。
@@ -512,12 +524,13 @@ function people(){
 function basePeople(){
   if (!needGender()) return {players: [...Array(+$("n").value)].map((_,i) => String(i+1)), gender: {}};
   const g = {}, list = [], m = +$("nm").value, w = +$("nw").value;
-  for (let i=1; i<=m+w; i++){ list.push(String(i)); g[String(i)] = i <= m ? "m" : "w"; }
+  if (gGender){ const v = Object.values(gGender); if (v.length !== m + w || v.filter(x => x === "m").length !== m) gGender = null; }
+  for (let i=1; i<=m+w; i++){ list.push(String(i)); g[String(i)] = gGender ? gGender[String(i)] : i <= m ? "m" : "w"; }
   return {players: list, gender: g};
 }
 function numberGuide(){
   const n = total();
-  if (!needGender()) return `参加者に 1〜${n}番 の番号を配ってください。`;
+  if (!needGender() || (grouped && gGender)) return `参加者に 1〜${n}番 の番号を配ってください。`;
   const m = +$("nm").value, w = +$("nw").value, parts = [];
   if (m) parts.push(`男性は <b class="m">1〜${m}番</b>`);
   if (w) parts.push(`女性は <b class="w">${m+1}〜${m+w}番</b>`);
@@ -526,9 +539,16 @@ function numberGuide(){
 // 対戦表の上に出す案内：番号の配り方＋グループの番号
 function fullGuide(){
   if (!grouped) return numberGuide();
-  const {players} = people();
+  const {players, gender} = people(), G = needGender();
+  // 続いている番号は「1〜4番」のようにまとめる
+  const rng = ps => { const out = []; let a = null, b = null;
+    for (const p of ps.map(Number)){ if (a !== null && p === b + 1) b = p; else { if (a !== null) out.push(a === b ? a : `${a}〜${b}`); a = b = p; } }
+    if (a !== null) out.push(a === b ? a : `${a}〜${b}`); return out.join("・") + "番"; };
   return numberGuide() + "<br>" + ["f","g"].filter(k => players.some(p => gOf(p) === k))
-    .map(k => `<span class="gt ${k}">${GI[k]} ${GL[k]}</span> ${players.filter(p => gOf(p) === k).join("・")}番`).join("<br>");
+    .map(k => { const ps = players.filter(p => gOf(p) === k);
+      if (!G) return `<span class="gt ${k}">${GI[k]} ${GL[k]}</span> ${rng(ps)}`;
+      const pm = ps.filter(p => gender[p] === "m"), pw = ps.filter(p => gender[p] === "w");
+      return `<span class="gt ${k}">${GI[k]} ${GL[k]}</span> ` + [pm.length ? `男性 <b class="m">${rng(pm)}</b>` : "", pw.length ? `女性 <b class="w">${rng(pw)}</b>` : ""].filter(Boolean).join("、"); }).join("<br>");
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nm = p => { const g = last && last.gender[p]; return `<span class="${g || ""}">${esc(p)}</span>`; };
@@ -775,14 +795,14 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, gGender, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 setFair();
 try {
   const sv = JSON.parse(localStorage.getItem("yp_taisen") || "null");
   if (sv && sv.plan && sv.plan.length){
     const u = sv.ui || {}; ["n","nm","nw","c","r","fc","gc"].forEach(id => { if (u[id] != null && u[id] !== "") $(id).value = u[id]; });
-    if (u.gsel) gsel = u.gsel;
+    if (u.gsel) gsel = u.gsel; if (u.gGender) gGender = u.gGender;
     const gb = document.querySelector(`.gmode[data-g="${u.grouped ? "on" : "off"}"]`); if (gb) gb.click();
     const btn = document.querySelector(`#boxMode .mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
     if (u.gmodes) for (const k of ["f","g"]){ const b2 = document.querySelector(`.gm[data-k="${k}"] .mode[data-m="${u.gmodes[k] || "any"}"]`); if (b2) b2.click(); }
@@ -794,7 +814,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-12-36", VERSION_LABEL = "12/12版 No.36";
+const VERSION = "2026-12-12-37", VERSION_LABEL = "12/12版 No.37";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
