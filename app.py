@@ -711,9 +711,9 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-watch { margin-top: 10px; padding: 10px 12px 12px; border: 2.5px dashed #C8A24A; border-radius: 16px; background: #FFF8E6; }
 .ev-watch-h { display: inline-block; background: #C8A24A; color: #111; font-weight: 900; font-size: .95rem; border-radius: 8px; padding: 3px 10px; }
 .ev-watch .pk-roster { margin: 10px 0 0; }
-.pk-pill.watch { background: #1E88E5; color: #fff; }  /* 見学の方は青でぬりつぶし（参加者と色で見分ける） */
-.pk-pill.watch.me { background: #0D47A1; }
-.pk-pill .mi { background: #fff; color: #1565C0; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
+.pk-pill.watch { background: #06C755; color: #fff; }  /* 見学の方は自分ノートと同じ緑でぬりつぶし（参加者と色で見分ける） */
+.pk-pill.watch.me { background: #048A3B; }
+.pk-pill .mi { background: #fff; color: #048A3B; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
 .cal-chip.part { background: #FFE14D; color: #111; border-color: #111; }
 .cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; } .cal-chip.k-joint { background: #E1ECFF; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
