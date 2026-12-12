@@ -244,7 +244,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 <div id="out" class="hidden">
   <div class="card guidecard"><div id="guide2"></div>
   <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button>
-  <button class="btn copy hidden" id="regrpBtn">🔀 片方のグループだけ組み直す</button></div>
+  <div class="btns hidden" id="regrpBtns" style="margin-top:8px"><button class="btn" data-k="f" style="font-size:14px;padding:10px 4px">🎉 楽しむ方だけ<br>組み直す</button><button class="btn" data-k="g" style="font-size:14px;padding:10px 4px">🔥 ガチ練の方だけ<br>組み直す</button></div></div>
   <div id="mini" class="mini hidden"></div>
   <div id="progress" class="progress"></div>
   <div id="plan"></div>
@@ -272,7 +272,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 </div>
 <div id="regrp" class="hidden">
   <div class="lbox">
-    <div class="lhead">🔀 片方のグループだけ組み直す</div>
+    <div class="lhead">🔀 グループだけ組み直す</div>
     <div class="note" style="margin-top:4px">選んだグループだけ、途中から組み合わせを作り直します。もう一方のグループの試合はそのまま変わりません。</div>
     <label>どちらを組み直す？</label>
     <div class="modes gmodes" id="rgK" style="margin-bottom:6px"><button class="mode" data-k="f">🎉 楽しむ方</button><button class="mode on" data-k="g">🔥 ガチ練の方</button></div>
@@ -598,7 +598,7 @@ function render(){
   $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered || last.grouped ? [plain(last.guide || "").replace(/\nの番号を配ってください。|の番号を配ってください。/, "").trim()] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
     ...spare(rd).map(partText), rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
   $("guide2").innerHTML = "🎫 " + (last.guide || numberGuide());
-  $("regrpBtn").classList.toggle("hidden", !last.grouped);
+  $("regrpBtns").classList.toggle("hidden", !last.grouped);
   document.querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i));
   const left = plan.filter(rd => !rd.done).length;
   if (tEl && !callOpen) { const box = $("rd" + (left ? plan.findIndex(rd => !rd.done) : plan.length - 1)); if (box) box.after(tEl); }
@@ -698,12 +698,13 @@ function drawRg(){
   // 男女の人数が分からない（おまかせで番号を配った）ときは、男女を使う組み方は選べない
   document.querySelectorAll("#rgM .mode").forEach(b => b.disabled = !last.gendered && b.dataset.m !== "any");
 }
-$("regrpBtn").onclick = () => {
-  rgK = "g"; rgM = (last.gmodes || {})[rgK] || "any";
+const openRg = k => {
+  rgK = k; rgM = (last.gmodes || {})[rgK] || "any";
   const start = nextUndone();
   $("rgFrom").innerHTML = last.plan.map((_, i) => `<option value="${i}"${i === start ? " selected" : ""}>第${i+1}試合から</option>`).join("");
   $("rgMsg").textContent = ""; drawRg(); $("regrp").classList.remove("hidden");
 };
+document.querySelectorAll("#regrpBtns button").forEach(b => b.onclick = () => openRg(b.dataset.k));
 document.querySelectorAll("#rgK .mode").forEach(b => b.onclick = () => { rgK = b.dataset.k; rgM = (last.gmodes || {})[rgK] || "any"; drawRg(); });
 document.querySelectorAll("#rgM .mode").forEach(b => b.onclick = () => { rgM = b.dataset.m; drawRg(); });
 $("rgCancel").onclick = () => $("regrp").classList.add("hidden");
@@ -854,7 +855,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-12-32", VERSION_LABEL = "12/12版 No.32";
+const VERSION = "2026-12-12-33", VERSION_LABEL = "12/12版 No.33";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
