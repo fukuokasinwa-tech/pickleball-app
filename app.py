@@ -18,6 +18,7 @@ import io
 import json
 import os
 import re
+import secrets as pysecrets
 import smtplib
 import threading
 import time
@@ -65,7 +66,8 @@ NEWS_CATEGORIES = {"お知らせ": ("📣", "info"), "大会情報": ("🏆", "e
 
 SHEETS = {
     "members": ["id", "name", "pin_hash", "family_of", "source", "referrer", "created_at"],
-    "events": ["id", "date", "title", "tag", "time", "place", "capacity", "fee", "description", "kind"],
+    # invite = 招待制の合言葉（空欄ならだれでも見える）。URL の ?g=合言葉 を開いた人と管理者だけに見える
+    "events": ["id", "date", "title", "tag", "time", "place", "capacity", "fee", "description", "kind", "invite"],
     "attendance": ["id", "event_id", "member_id", "status", "updated_at"],
     "news": ["id", "date", "category", "title", "body"],
     # 写真・動画（Instagram などのリンク）。start/end は掲載期間（空欄なら制限なし）
@@ -708,6 +710,16 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   display: grid; place-items: center; font-size: .82rem; }
 .ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #E8C978; }
 .ev-watch-note .wn-one { text-align: center; line-height: 1.6; white-space: nowrap; font-size: .9rem; }
+.pk-invite { background: #111; color: #fff; border: 3px solid var(--brand); border-radius: 18px; padding: 12px 14px; margin: 12px 0;
+  box-shadow: 4px 5px 0 var(--brand); }
+.pk-invite .t { color: var(--brand); font-weight: 900; font-size: 1.1rem; }
+.pk-invite ul { margin: 6px 0; padding-left: 1.2em; font-weight: 800; }
+.pk-invite .s { font-size: .9rem; font-weight: 700; line-height: 1.6; }
+.pk-invite a { display: inline-block; margin-top: 8px; background: var(--brand); color: #111 !important; font-weight: 900;
+  border-radius: 999px; padding: 6px 14px; text-decoration: none; }
+.pk-invite.bad { background: #fff; color: #111; border-color: #E60012; box-shadow: none; font-weight: 800; }
+.ev-lock { display: inline-block; background: #111; color: var(--brand); font-size: .8rem; font-weight: 900; border-radius: 6px;
+  padding: 2px 8px; margin-left: 6px; vertical-align: 3px; }
 .ev-watch { margin-top: 10px; padding: 10px 12px 12px; border: 2.5px dashed #C8A24A; border-radius: 16px; background: #FFF8E6; }
 .ev-watch-h { display: inline-block; background: #C8A24A; color: #111; font-weight: 900; font-size: .95rem; border-radius: 8px; padding: 3px 10px; }
 .ev-watch .pk-roster { margin: 10px 0 0; }
@@ -1142,6 +1154,54 @@ def member_from_login(data: dict, value: str | None) -> dict | None:
     mid, tok = value.split(".", 1)
     m = find(data["members"], mid)
     return m if m and not m["family_of"] and tok == login_token(m) else None
+
+
+# ---------------------------------------------------------------------------
+# 招待制の練習会（URL を送った人だけが見られる・参加できる）
+# ---------------------------------------------------------------------------
+
+def app_url() -> str:
+    return secret("app_url", "https://pickleball-app-4vdhbkkfrztdscguvjgqja.streamlit.app").rstrip("/")
+
+
+def invite_url(e: dict) -> str:
+    return f"{app_url()}/?g={e['invite']}"
+
+
+def invite_tokens() -> set[str]:
+    """このブラウザで開いた招待URLの合言葉。URL から消えても、開いている間は覚えておく。"""
+    got = st.session_state.setdefault("invites", [])
+    if (q := st.query_params.get("g")) and q not in got:
+        got.append(q)
+    return set(got)
+
+
+def is_admin_view(data: dict, me: dict | None) -> bool:
+    return bool((me is not None and me["id"] in admin_member_ids(data)) or st.session_state.get("is_admin"))
+
+
+def public_view(data: dict, me: dict | None) -> dict:
+    """招待制の練習会は、招待URLを開いた人と管理者にだけ見せる（ほかの人の予定・カレンダーには出さない）。"""
+    if is_admin_view(data, me):
+        return data
+    keys = invite_tokens()
+    return data | {"events": [e for e in data["events"] if not e.get("invite") or e["invite"] in keys]}
+
+
+def render_invite_banner(data: dict, me: dict | None) -> None:
+    q = st.query_params.get("g")
+    if not q:
+        return
+    evs = [e for e in data["events"] if e.get("invite") == q and not is_done(e)]
+    if not evs:
+        md('<div class="pk-invite bad">🔒 この招待URLの練習会は見つかりませんでした（終了したか、URLが変わった可能性があります）。</div>')
+        return
+    rows = "".join(f'<li><b>{date.fromisoformat(e["date"]).month}/{date.fromisoformat(e["date"]).day}'
+                   f'（{WEEKDAYS[date.fromisoformat(e["date"]).weekday()][0]}）</b> {esc(e["title"])}</li>' for e in evs)
+    step = ("下の「SCHEDULE」の 🔒 マークの練習会から「🏓 参加する」を押してください。" if me else
+            "いつものやめピックの<b>お名前と数字でログイン</b>すると、下の予定から参加できます。")
+    md(f'<div class="pk-invite"><div class="t">🔒 招待制の練習会に招待されています</div><ul>{rows}</ul>'
+       f'<div class="s">{step}</div><a href="#sec-schedule">▼ 練習会を見る</a></div>')
 
 
 def current_member(data: dict) -> dict | None:
@@ -1784,6 +1844,8 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     full = bool(cap) and len(going) >= cap
 
     tag = f'<span class="ev-tag">⚡ {esc(ev["tag"])}</span>' if ev.get("tag") else ""
+    if ev.get("invite"):
+        tag += '<span class="ev-lock">🔒 招待制</span>'
     k_icon, k_name, k_desc, k_cls = kind_of(ev)
     kind_html = (f'<div class="ev-kind {k_cls}"><b>{k_icon} {k_name}</b><span>{k_desc}</span></div>' if k_name else "")
     watchers = [members[a["member_id"]] for a in event_rows(data, ev["id"], "watch") if a["member_id"] in members]
@@ -2392,6 +2454,9 @@ def event_form(key: str, ev: dict | None, base: dict) -> None:
         cap = c3.number_input("定員", min_value=1, max_value=300, value=int(base.get("capacity") or 20))
         fee = c4.text_input("参加費", value=base.get("fee", ""))
         desc = st.text_input("ひとこと（絵文字OK）", value=base.get("description", ""))
+        private = st.checkbox("🔒 招待制にする（URLを送った人だけが見られる・参加できる）", value=bool(ev and ev.get("invite")),
+                              help="ふだんの予定やカレンダーには出ません。作成後に出る招待URLを、参加してほしい人に送ってください。"
+                                   "参加する人は、いつものお名前と数字でログインして参加します。")
         b1, b2 = st.columns(2)
         save = b1.form_submit_button("保存" if ev else "作成する", type="primary", width="stretch")
         cancel = b2.form_submit_button("閉じる", width="stretch") if ev else False
@@ -2403,7 +2468,8 @@ def event_form(key: str, ev: dict | None, base: dict) -> None:
             st.warning("終了時刻は開始時刻より後にしてください。")
             return
         values = {"date": d.isoformat(), "title": title.strip() or "練習会", "tag": tag.strip(), "time": f"{start}〜{end}",
-                  "place": place, "capacity": int(cap), "fee": fee, "description": desc, "kind": kind}
+                  "place": place, "capacity": int(cap), "fee": fee, "description": desc, "kind": kind,
+                  "invite": ((ev or {}).get("invite") or pysecrets.token_hex(4)) if private else ""}
         if ev:
             _update("events", ev["id"], values)
             close_row("adm_ev")
@@ -2522,6 +2588,10 @@ def admin_events(data: dict) -> None:
             st.caption("まだ練習会はありません。")
         t_up, t_done = st.tabs([f"🏓 これから（{len(upcoming)}）", f"✅ 終了（{len(done)}）"])
         with t_up:
+            for e in (x for x in upcoming if x.get("invite")):
+                d = date.fromisoformat(e["date"])
+                st.markdown(f"🔒 **{d.month}/{d.day} {e['title']} の招待URL**（右上のボタンでコピーして、参加してほしい人に送ってください）")
+                st.code(invite_url(e), language=None)
             if not upcoming:
                 st.caption("これからの練習会はありません。下の「＋ 新しい練習会を作る」で作成してください。")
             for e in upcoming:
@@ -2545,7 +2615,7 @@ def admin_event_row(data: dict, e: dict) -> None:
     past = "（終了）" if is_done(e) else ""
     admin_row(
         "adm_ev", e["id"],
-        f"**{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）** {e['title']}　参加{n}人{past}",
+        f"**{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）** {'🔒 ' if e.get('invite') else ''}{e['title']}　参加{n}人{past}",
         lambda e=e: event_form(f"adm_ev_form_{e['id']}", e, e),
         f"この練習会と、出欠データ（{n}人分）を削除します。元に戻せません。",
         lambda eid=e["id"]: delete_event(eid),
@@ -2736,7 +2806,7 @@ def post_events(data: dict, ym: str) -> list[dict]:
     """投稿画像用に、その月の練習会と参加人数をまとめる（名前は入れない）。"""
     out = []
     for e in data["events"]:
-        if not e["date"].startswith(ym):
+        if not e["date"].startswith(ym) or e.get("invite"):  # 招待制の練習会は投稿画像に入れない
             continue
         going = [a["member_id"] for a in event_rows(data, e["id"], "attending")]
         out.append({k: e.get(k, "") for k in ("date", "title", "tag", "time", "place", "fee")}
@@ -3759,7 +3829,7 @@ LIVE_REFRESH = 20  # 秒。参加者・スタンプ・感想を自動で最新�
 def live_section(me: dict | None) -> None:
     """カレンダー・練習会の予定・感想は、開いたままでも20秒ごとに最新にする（この部分だけ入れ替える）。
     データの読み込みは全員で共有して15秒に1回までなので、開いている人が多くても読み込み回数は増えない。"""
-    data = load_data()
+    data = public_view(load_data(), me)
     render_calendar(data, me)
     render_events(data, me)
     render_feedback(data, me)
@@ -3816,7 +3886,9 @@ def render_page(data: dict) -> None:
         me = None
     remember_login(me)
     pull_to_refresh()
+    full, data = data, public_view(data, me)  # 招待制の練習会は、招待された人と管理者だけに見せる
     render_hero(data, me)
+    render_invite_banner(full, me)
     render_my_page(data, me)
     if any(is_done(e) for e in data["events"]):  # 感想の欄へ飛ぶ目立つボタン
         md('<a class="pk-voice-jump" href="#sec-voice">🎉 参加した感想をぜひ教えてください <span>▼</span></a>')
@@ -3840,7 +3912,7 @@ def render_page(data: dict) -> None:
     render_kyouka_line(data, me)  # オープンチャットのすぐ下（ステップアップDAYに参加した人と管理者だけ）
     render_contact(data, me)
     md(f'<div class="pk-insta-row pk-insta-bottom">{instagram_link("Instagram でもっと見る")}</div>')  # いちばん下
-    render_admin(data, me)
+    render_admin(full, me)
 
 
 if __name__ == "__main__":
