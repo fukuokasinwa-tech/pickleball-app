@@ -500,7 +500,7 @@ def notify_attendance(data: dict, ev: dict, member_id: str, joined: bool, count:
     d = date.fromisoformat(ev["date"])
     when = f"{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）{ev.get('time', '')}".strip()
     cap = f" / 定員{ev['capacity']}人" if ev.get("capacity") else ""
-    word = "参加" if joined else "参加取り消し"
+    word = "参加" if joined else "不参加"
     body = (f"YAME PICK の練習会の参加者が{'増え' if joined else '減り'}ました。\n\n"
             f"練習会：{when} {ev['title']}\nお名前：{m['name']}\n変更：{word}（{by}）\n"
             f"参加予定：{count}人{cap}\n変更日時：{now():%Y/%m/%d %H:%M}\n\n"
@@ -510,7 +510,7 @@ def notify_attendance(data: dict, ev: dict, member_id: str, joined: bool, count:
 
 
 def set_status(event_id: str, member_id: str, status: str | None, by: str = "本人") -> str:
-    """出欠を登録。status=None で未回答に戻す。'ok' / 'full' を返す。参加者が増えたらメールで知らせる。"""
+    """出欠を登録。status=None で未回答に戻す。'ok' / 'full' を返す。参加者が増えた・減ったらメールで知らせる。"""
     data = _fresh_data()
     ev = find(data["events"], event_id)
     if ev is None:
@@ -521,8 +521,10 @@ def set_status(event_id: str, member_id: str, status: str | None, by: str = "本
             return "full"
     row = next((a for a in data["attendance"] if a["event_id"] == event_id and a["member_id"] == member_id), None)
     was, will = bool(row and row["status"] == "attending"), status == "attending"
-    if will and not was:  # メールで知らせるのは参加が増えたときだけ（取り消しは知らせない）
+    if will and not was:  # 参加が増えたとき
         notify_attendance(data, ev, member_id, True, len(others) + 1, by)
+    elif was and not will:  # 参加をやめた（不参加・見学に変更・削除）とき
+        notify_attendance(data, ev, member_id, False, len(others), by)
     stamp = now().isoformat(timespec="seconds")
     if status is None:
         if row:
