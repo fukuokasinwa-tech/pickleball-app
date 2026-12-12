@@ -158,7 +158,7 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 
 /* ---- 練習メニュー用 ---- */
-.lvbtns { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; }
+.lvbtns { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .lvb { border:2.5px solid var(--ink); border-radius:14px; background:#fff; padding:10px 4px; font-family:inherit; font-weight:900; font-size:15px; color:var(--ink); line-height:1.3; }
 .lvb .i { font-size:26px; display:block; } .lvb small { display:block; font-size:10.5px; color:#666; font-weight:700; margin-top:2px; }
 .lvb.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); } .lvb.on small { color:#ddd; }
@@ -279,7 +279,7 @@ body.qton { padding-bottom:190px; }
     <div class="pplnote" id="pplG"></div>
   </div>
   <div class="card">
-    <label>② レベルを選ぶ</label>
+    <label>② 楽しむ方・ガチ練の方を選ぶ</label>
     <div class="lvbtns" id="lvbtns"></div>
   </div>
   <div class="card">
@@ -335,7 +335,7 @@ const $ = id => document.getElementById(id);
 
 // ---- 練習メニュー（レベル別）。min＝目安の分数 ----
 const LEVELS = {
-  beg: {name: "はじめての方", icon: "🌱", desc: "ディンクとサーブ・リターンの基本から", drills: [
+  beg: {name: "楽しむ方", icon: "🎉", desc: "はじめての方の内容。ディンクとサーブ・リターンの基本から", drills: [
     {t: "ディンクの基本", min: 8, goal: "ネット前でやさしくつなぐ感覚をつかむ", p: ["キッチンライン（ネット前の線）に<em>2人で向かい合う</em>", "パドルを<em>下から前へ押し出す</em>ように、ふわっと返す", "<em>ひざを曲げて</em>低く構える", "時間いっぱい<em>やさしく続ける</em>"]},
     {t: "ディンク2タッチ練習", min: 5, goal: "勢いを消して、パドルの面でコントロールする", p: ["2人で<em>交互に</em>ディンクを打つ", "自分の番は、<em>1回目</em>で真上に<em>軽く浮かせる</em>", "<em>2回目</em>で相手に<em>返す</em>"]},
     {t: "キッチン内に落とす練習", min: 5, goal: "相手のキッチン（ネット前の線の内側）にやさしく落とす", p: ["キッチンラインで<em>2人で向かい合う</em>", "相手の<em>キッチンの中</em>にボールが<em>落ちる</em>ように打つ", "強く打たずに<em>ふわっと</em>、ネットの<em>少し上</em>を通す", "時間いっぱい<em>くり返す</em>"]},
@@ -372,7 +372,7 @@ const LEVELS = {
     {t: "ドライブをボレーで返す練習", cat: "volley", ppl: [3, 4], min: 12, goal: "飛んでくるドライブを、ボレーやアタックでしっかり返す", p: ["ネットぎわに<em>ボールを出す人</em>を1人（パドルで打って出す）", "その<em>となり</em>に<em>ボレーする人</em>を1人（キッチンライン付近）", "相手コートの<em>ベースライン付近</em>に<em>ドライブを打つ人</em>を2人", "ボールを出す人は、パドルで<em>2人に打ち分けて</em>出す", "ドライブを打つ人は、<em>ボレーする人</em>に向かってドライブを打つ（<em>ボールを出す人はねらわない</em>）", "ボレーする人は<em>ボレー</em>や<em>アタック</em>で返す。浮いた球は<em>たたく</em>、低くて速い球は<em>ブロック</em>して返す", "パドルは<em>胸の前</em>に構えて、<em>コンパクト</em>に振る", "ボールを出す人も、出したら<em>パドルを構えて</em>身を守る", "<em>4人</em>：<em>3分ごと</em>に役割を回す（ボールを出す人 → ボレーする人 → ドライブを打つ人）", "<em>3人</em>：ドライブを打つ人を<em>1人</em>にして行う。<em>4分ごと</em>に役割を回す"]},
     {t: "高い球のボレー練習", cat: "volley", ppl: [2, 3, 4], min: 8, goal: "腰より高い球を、パドルを横にしたボレーで返す", p: ["1人は<em>ボレーを打つ人</em>（キッチンライン付近に立つ）", "<em>ネット越し</em>の人が<em>玉出し</em>をする。<em>腰より高い球</em>を出す", "ボレーを打つ人は、<em>パドルを横にして</em>打つ", "ボールが落ちる前に<em>ノーバウンド</em>で打つ", "パドルは<em>胸の前</em>に構えて、<em>大振りしない</em>", "打ったらすぐ<em>構え直す</em>", "<em>2人</em>：1人が玉出し、1人がボレー。<em>時間の半分</em>で交代", "<em>3人</em>：1人が玉出し、2人が<em>1球ずつ交互</em>にボレー。2分ごとに玉出しを交代", "<em>4人</em>：<em>2人ずつのペア</em>を2組つくり、それぞれ<em>正面</em>で同時に。<em>時間の半分</em>で交代", "<em>4人</em>：2組は<em>反対向き</em>に配置する。<em>同じ側のキッチンラインに2人並ばない</em>ようにして、球が当たらないように"]},
   ]},
-  adv: {name: "上級", icon: "🔥", desc: "攻めと守りの切りかえ", drills: [
+  adv: {name: "ガチ練の方", icon: "🔥", desc: "上級の内容。攻めと守りの切りかえ", drills: [
     {t: "ディンク正面", min: 8, goal: "正面の相手と、ねらった所にディンクを打つ", p: ["お互い<em>向き合った正面</em>の人とディンク", "相手の<em>足元</em>をねらって、<em>低く</em>沈める", "<em>左右に動かされても</em>、打つ瞬間は止まる", "浮いた球は<em>見のがさず</em>攻める準備", "<em>4人</em>：<em>2人ずつ2組</em>、それぞれ<em>正面</em>の相手とディンク"]},
     {t: "クロスディンク（足を動かす）", min: 8, goal: "足を動かしてボールの正面に入り、クロスに返す", p: ["<em>2人1組</em>で、<em>クロス（ななめ）</em>に向かい合ってディンク", "<em>4人</em>：<em>対角線</em>の相手と2組同時に", "手だけで取らずに<em>足を動かして</em>ボールの<em>正面</em>に入る", "打つ瞬間は<em>止まって</em>、ひざを曲げて<em>低く</em>", "時間いっぱい<em>続ける</em>"]},
     {t: "フリーディンク（4人）", ppl: [4], min: 8, goal: "正面・クロスを自由に打ち分けながら、ディンクを続ける", p: ["<em>4人（2対2）</em>で、全員<em>キッチンライン</em>に立つ", "ディンクを<em>正面</em>にも<em>クロス</em>にも<em>自由に</em>打つ", "どこに来ても<em>足を動かして</em>ボールの正面に入る", "ペアで<em>声をかけ合い</em>、真ん中の球は<em>どちらが取るか</em>決める", "時間の半分で<em>左右の位置を交代</em>"]},
@@ -425,8 +425,10 @@ function save(){ try { localStorage.setItem("yp_renshu", JSON.stringify({level, 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const mark = s => esc(s).replace(/【(.+?)】/g, "<em>$1</em>");
 
+// 選べるのは「楽しむ方（はじめての方の内容）」と「ガチ練の方（上級の内容）」の2つ。中級のデータは記録のために残すが、画面には出さない
+const SHOWN = ["beg", "adv"], showLv = k => SHOWN.includes(k) ? k : "adv";
 function drawLevels(){
-  $("lvbtns").innerHTML = Object.entries(LEVELS).map(([k, v]) =>
+  $("lvbtns").innerHTML = SHOWN.map(k => [k, LEVELS[k]]).map(([k, v]) =>
     `<button class="lvb${k === level ? " on" : ""}" data-k="${k}"><span class="i">${v.icon}</span>${v.name}<small>${v.desc}</small></button>`).join("");
   $("lvbtns").querySelectorAll("button").forEach(b => b.onclick = () => { level = b.dataset.k; drawLevels(); drawPicks(); save(); });
 }
@@ -488,7 +490,7 @@ function drawSaved(){
     <button class="ld" data-i="${i}">📂 呼び出す</button><button class="rm" data-i="${i}">🗑</button></div>`; }).join("")
     : `<div class="note">まだありません。練習を選んだあと、下のボタンで保存できます。</div>`;
   $("savedList").querySelectorAll(".ld").forEach(b => b.onclick = () => {
-    const r = saved[+b.dataset.i]; level = LEVELS[r.level] ? r.level : "beg"; people = r.people || people;
+    const r = saved[+b.dataset.i]; level = showLv(LEVELS[r.level] ? r.level : "beg"); people = r.people || people;
     menus[level] = r.items.map(copyD); save(); drawLevels(); drawPeople(); drawPicks(); toast(`📂 「${r.name}」を呼び出しました`);
     $("picks").scrollIntoView({behavior: "smooth", block: "start"});
   });
@@ -749,7 +751,7 @@ $("qClose").onclick = () => { qSet(0); qd = null; $("qt").classList.add("hidden"
 
 // ---- 最初の表示（保存していた続きがあれば、そこから） ----
 try { const sv = JSON.parse(localStorage.getItem("yp_renshu") || "null");
-  if (sv) { level = LEVELS[sv.level] ? sv.level : "beg"; run = sv.run; if (sv.people >= 1 && sv.people <= 4) people = sv.people; } } catch(e){}
+  if (sv) { level = showLv(LEVELS[sv.level] ? sv.level : "beg"); run = sv.run; if (sv.people >= 1 && sv.people <= 4) people = sv.people; } } catch(e){}
 try { menus = JSON.parse(localStorage.getItem("yp_renshu_menus") || "null"); } catch(e){}
 if (!menus || typeof menus !== "object") menus = {};
 for (const k in LEVELS) if (!Array.isArray(menus[k])) menus[k] = baseMenu(k);
@@ -767,7 +769,7 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-10-45", VERSION_LABEL = "No.45";
+const VERSION = "renshu-2026-12-12-46", VERSION_LABEL = "No.46";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
