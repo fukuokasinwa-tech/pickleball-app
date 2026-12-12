@@ -65,7 +65,8 @@ NEWS_CATEGORIES = {"お知らせ": ("📣", "info"), "大会情報": ("🏆", "e
 
 SHEETS = {
     "members": ["id", "name", "pin_hash", "family_of", "source", "referrer", "created_at"],
-    "events": ["id", "date", "title", "tag", "time", "place", "capacity", "fee", "description", "kind"],
+    # gachi = "1" なら「ガチ枠」の人だけに見せる練習会（ガチ練・ガチ試合）
+    "events": ["id", "date", "title", "tag", "time", "place", "capacity", "fee", "description", "kind", "gachi"],
     "attendance": ["id", "event_id", "member_id", "status", "updated_at"],
     "news": ["id", "date", "category", "title", "body"],
     # 写真・動画（Instagram などのリンク）。start/end は掲載期間（空欄なら制限なし）
@@ -708,6 +709,23 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   display: grid; place-items: center; font-size: .82rem; }
 .ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #E8C978; }
 .ev-watch-note .wn-one { text-align: center; line-height: 1.6; white-space: nowrap; font-size: .9rem; }
+/* ガチ枠の練習会：ステップアップメンバーと同じ配色（黒＋金） */
+[class*="st-key-evcard_"][class*="_gachi"] { background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 60%, #241708 100%) !important;
+  border-color: #C8A24A !important; box-shadow: 5px 7px 0 0 #C8A24A, 0 10px 24px rgba(0,0,0,.28) !important; color: #fff; }
+[class*="_gachi"] .ev-top { border-bottom-color: #C8A24A; }
+[class*="_gachi"] .ev-date { background: #C8A24A; color: #111; border-right-color: #C8A24A; }
+[class*="_gachi"] .ev-title { color: #E8C978; }
+[class*="_gachi"] .ev-info { color: #ddd; }
+[class*="_gachi"] .ev-count, [class*="_gachi"] .ev-count .of { color: #fff; }
+[class*="_gachi"] .ev-first, [class*="_gachi"] .ev-note, [class*="_gachi"] .ev-hint, [class*="_gachi"] .ev-empty { color: #cfcfcf !important; }
+[class*="_gachi"] .ev-kind { background: rgba(255,255,255,.06) !important; border-color: #C8A24A !important; color: #ddd !important; }
+[class*="_gachi"] .ev-kind b { color: #E8C978 !important; }
+[class*="_gachi"] .ev-kind span { color: #ddd !important; }
+[class*="_gachi"] .ev-chip.yes { background: #C8A24A; color: #111; }
+[class*="_gachi"] .ev-gachi-note { background: rgba(255,255,255,.06); border-color: #C8A24A; color: #E8C978; }
+.ev-gachi { display: inline-block; background: #C8A24A; color: #111; font-size: .8rem; font-weight: 900; border-radius: 6px;
+  padding: 2px 8px; margin-left: 6px; vertical-align: 3px; }
+.ev-gachi-note { background: #FFF8E6; border: 2px solid #C8A24A; border-radius: 12px; padding: 8px 12px; font-weight: 800; margin: 8px 0; }
 .ev-watch { margin-top: 10px; padding: 10px 12px 12px; border: 2.5px dashed #C8A24A; border-radius: 16px; background: #FFF8E6; }
 .ev-watch-h { display: inline-block; background: #C8A24A; color: #111; font-weight: 900; font-size: .95rem; border-radius: 8px; padding: 3px 10px; }
 .ev-watch .pk-roster { margin: 10px 0 0; }
@@ -1142,6 +1160,43 @@ def member_from_login(data: dict, value: str | None) -> dict | None:
     mid, tok = value.split(".", 1)
     m = find(data["members"], mid)
     return m if m and not m["family_of"] and tok == login_token(m) else None
+
+
+# ---------------------------------------------------------------------------
+# ガチ枠（管理者が選んだメンバーだけに見せる練習会：ガチ練・ガチ試合）
+# ---------------------------------------------------------------------------
+
+GACHI_KEY = "gachi_ids"  # settings シート：ガチ枠のメンバーID（カンマ区切り）
+
+
+def gachi_ids(data: dict) -> set[str]:
+    row = find(data["settings"], GACHI_KEY)
+    return {i for i in (row["value"] if row else "").split(",") if i and find(data["members"], i)}
+
+
+def is_gachi_event(e: dict) -> bool:
+    return str(e.get("gachi", "")) == "1"
+
+
+def is_admin_view(data: dict, me: dict | None) -> bool:
+    return bool((me is not None and me["id"] in admin_member_ids(data)) or st.session_state.get("is_admin"))
+
+
+def can_see_gachi(data: dict, me: dict | None) -> bool:
+    """ガチ枠の練習会が見えるか：管理者、ガチ枠の人、ガチ枠の家族がいる人。"""
+    if is_admin_view(data, me):
+        return True
+    if me is None:
+        return False
+    ids = gachi_ids(data)
+    return me["id"] in ids or any(m["family_of"] == me["id"] and m["id"] in ids for m in data["members"])
+
+
+def public_view(data: dict, me: dict | None) -> dict:
+    """ガチ枠の練習会は、ガチ枠の人と管理者にだけ見せる（ほかの人の予定・カレンダー・感想には出さない）。"""
+    if can_see_gachi(data, me):
+        return data
+    return data | {"events": [e for e in data["events"] if not is_gachi_event(e)]}
 
 
 def current_member(data: dict) -> dict | None:
@@ -1784,6 +1839,8 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     full = bool(cap) and len(going) >= cap
 
     tag = f'<span class="ev-tag">⚡ {esc(ev["tag"])}</span>' if ev.get("tag") else ""
+    if is_gachi_event(ev):
+        tag += '<span class="ev-gachi">💪 ガチ枠限定</span>'
     k_icon, k_name, k_desc, k_cls = kind_of(ev)
     kind_html = (f'<div class="ev-kind {k_cls}"><b>{k_icon} {k_name}</b><span>{k_desc}</span></div>' if k_name else "")
     watchers = [members[a["member_id"]] for a in event_rows(data, ev["id"], "watch") if a["member_id"] in members]
@@ -1822,7 +1879,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     if n_first:
         notes += '<div class="ev-note">🔴 赤いお名前 ＝ 今回が初参加の方です。みんなで歓迎しましょう！</div>'
 
-    with st.container(key=f"evcard_{ev['id']}"):
+    with st.container(key=f"evcard_{ev['id']}" + ("_gachi" if is_gachi_event(ev) else "")):
         md(f"""<div class="ev-top">
   {f'<div class="ev-date ev-slot"><div class="m">第</div><div class="d">{slot}</div><div class="w">部</div></div>' if slot else
      f'<div class="ev-date"><div class="m">{d.month}月</div><div class="d">{d.day}</div><div class="w">{WEEKDAYS[d.weekday()]}</div></div>'}
@@ -1835,8 +1892,12 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
 </div>""")
         if not past:
             # 自分はいつもの大きなボタン。家族・知り合いは、たたんだ枠の中に1人1行で小さく並べる（スクロールを短く）
-            render_buttons(data, ev, me, show_name=False, full=full)
-            if me and (fam := family_of(data, me["id"])):
+            g_ids = gachi_ids(data) if is_gachi_event(ev) else None
+            if g_ids is None or me is None or me["id"] in g_ids or is_admin_view(data, me):
+                render_buttons(data, ev, me, show_name=False, full=full)
+            else:  # 家族だけがガチ枠のとき：本人の参加ボタンは出さない
+                md('<div class="ev-gachi-note">💪 この練習会は、ガチ枠の方だけが参加できます。</div>')
+            if me and (fam := [f for f in family_of(data, me["id"]) if g_ids is None or f["id"] in g_ids]):
                 render_family_compact(data, ev, fam, full)
         md('<div class="ev-spacer"></div>')
 
@@ -2392,6 +2453,9 @@ def event_form(key: str, ev: dict | None, base: dict) -> None:
         cap = c3.number_input("定員", min_value=1, max_value=300, value=int(base.get("capacity") or 20))
         fee = c4.text_input("参加費", value=base.get("fee", ""))
         desc = st.text_input("ひとこと（絵文字OK）", value=base.get("description", ""))
+        gachi = st.checkbox("💪 ガチ枠の人だけに表示する（ガチ練・ガチ試合）", value=is_gachi_event(ev or {}),
+                            help="管理者メニューの「👥 メンバー」で「ガチ枠」に入れた人と、管理者にだけ表示されます。"
+                                 "ほかの人の予定やカレンダーには出ません。")
         b1, b2 = st.columns(2)
         save = b1.form_submit_button("保存" if ev else "作成する", type="primary", width="stretch")
         cancel = b2.form_submit_button("閉じる", width="stretch") if ev else False
@@ -2403,7 +2467,8 @@ def event_form(key: str, ev: dict | None, base: dict) -> None:
             st.warning("終了時刻は開始時刻より後にしてください。")
             return
         values = {"date": d.isoformat(), "title": title.strip() or "練習会", "tag": tag.strip(), "time": f"{start}〜{end}",
-                  "place": place, "capacity": int(cap), "fee": fee, "description": desc, "kind": kind}
+                  "place": place, "capacity": int(cap), "fee": fee, "description": desc, "kind": kind,
+                  "gachi": "1" if gachi else ""}
         if ev:
             _update("events", ev["id"], values)
             close_row("adm_ev")
@@ -2545,7 +2610,7 @@ def admin_event_row(data: dict, e: dict) -> None:
     past = "（終了）" if is_done(e) else ""
     admin_row(
         "adm_ev", e["id"],
-        f"**{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）** {e['title']}　参加{n}人{past}",
+        f"**{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）** {'💪 ' if is_gachi_event(e) else ''}{e['title']}　参加{n}人{past}",
         lambda e=e: event_form(f"adm_ev_form_{e['id']}", e, e),
         f"この練習会と、出欠データ（{n}人分）を削除します。元に戻せません。",
         lambda eid=e["id"]: delete_event(eid),
@@ -2736,7 +2801,7 @@ def post_events(data: dict, ym: str) -> list[dict]:
     """投稿画像用に、その月の練習会と参加人数をまとめる（名前は入れない）。"""
     out = []
     for e in data["events"]:
-        if not e["date"].startswith(ym):
+        if not e["date"].startswith(ym) or is_gachi_event(e):  # ガチ枠の練習会は投稿画像に入れない
             continue
         going = [a["member_id"] for a in event_rows(data, e["id"], "attending")]
         out.append({k: e.get(k, "") for k in ("date", "title", "tag", "time", "place", "fee")}
@@ -3611,7 +3676,27 @@ def admin_kyouka_line(data: dict) -> None:
         st.caption(f"今このボタンが見える人：{n}人")
 
 
+def admin_gachi(data: dict) -> None:
+    ids = gachi_ids(data)
+    with st.expander(f"💪 ガチ枠のメンバー（{len(ids)}人）", key="adm_gachi"):
+        st.caption("ここで選んだ人にだけ、「💪 ガチ枠の人だけに表示する」にした練習会（ガチ練・ガチ試合）が表示されます。"
+                   "選んでいない人には表示されません（管理者にはいつも表示されます）。")
+        members = sorted(data["members"], key=lambda m: m["created_at"])
+        label = {m["id"]: m["name"] + (f"（{find(data['members'], m['family_of'])['name']}さんの家族）"
+                                       if m["family_of"] and find(data["members"], m["family_of"]) else "") for m in members}
+        with st.form("adm_gachi_form", border=False):
+            sel = st.multiselect("ガチ枠に入れる人（名前を選ぶ・入力して探せます）", [m["id"] for m in members],
+                                 default=[m["id"] for m in members if m["id"] in ids], format_func=lambda i: label.get(i, i),
+                                 placeholder="名前を選んでください")
+            ok = st.form_submit_button("保存", type="primary", width="stretch")
+        if ok:
+            save_setting(data, GACHI_KEY, ",".join(sel))
+            st.session_state["flash"] = f"ガチ枠のメンバーを保存しました（{len(sel)}人）。"
+            st.rerun()
+
+
 def admin_members(data: dict) -> None:
+    admin_gachi(data)
     admin_kyouka_line(data)
     st.caption("👑 管理者にした人がログインしているときだけ、画面下に管理者メニューが表示されます"
                "（管理者が1人もいないときは全員に表示）。")
@@ -3759,7 +3844,7 @@ LIVE_REFRESH = 20  # 秒。参加者・スタンプ・感想を自動で最新�
 def live_section(me: dict | None) -> None:
     """カレンダー・練習会の予定・感想は、開いたままでも20秒ごとに最新にする（この部分だけ入れ替える）。
     データの読み込みは全員で共有して15秒に1回までなので、開いている人が多くても読み込み回数は増えない。"""
-    data = load_data()
+    data = public_view(load_data(), me)
     render_calendar(data, me)
     render_events(data, me)
     render_feedback(data, me)
@@ -3816,6 +3901,7 @@ def render_page(data: dict) -> None:
         me = None
     remember_login(me)
     pull_to_refresh()
+    full, data = data, public_view(data, me)  # ガチ枠の練習会は、ガチ枠の人と管理者だけに見せる
     render_hero(data, me)
     render_my_page(data, me)
     if any(is_done(e) for e in data["events"]):  # 感想の欄へ飛ぶ目立つボタン
@@ -3840,7 +3926,7 @@ def render_page(data: dict) -> None:
     render_kyouka_line(data, me)  # オープンチャットのすぐ下（ステップアップDAYに参加した人と管理者だけ）
     render_contact(data, me)
     md(f'<div class="pk-insta-row pk-insta-bottom">{instagram_link("Instagram でもっと見る")}</div>')  # いちばん下
-    render_admin(data, me)
+    render_admin(full, me)
 
 
 if __name__ == "__main__":
