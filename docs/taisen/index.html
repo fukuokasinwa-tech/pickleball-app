@@ -51,6 +51,14 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .ok { color:#0a8a3a; font-weight:900; }
 .hidden { display:none !important; }
 .lmodes { grid-template-columns:1fr 1fr 1fr; }
+.gmodes { grid-template-columns:1fr 1fr; }
+.gcard { border:2.5px solid var(--ink); border-radius:14px; padding:10px 12px 12px; margin-top:10px; }
+.gcard.f { background:#EAF7EE; } .gcard.g { background:#FFECE8; }
+.ghead { font-weight:900; font-size:16px; margin-bottom:2px; }
+.ghd { margin:8px 10px 0; padding:3px 10px; border-radius:8px; font-weight:900; font-size:14px; display:inline-block; }
+.ghd.f, .gt.f { background:#0a8a3a; color:#fff; } .ghd.g, .gt.g { background:#E60012; color:#fff; }
+.gt { font-size:11px; border-radius:6px; padding:1px 6px; margin-left:4px; vertical-align:2px; }
+.lnums button small { display:block; font-size:11px; border-radius:6px; padding:1px 0; margin:2px 6px 0; text-decoration:none; }
 .lmode { border:2.5px solid var(--ink); border-radius:14px; padding:8px 4px; background:#fff; font-family:inherit; font-weight:900; font-size:13.5px; color:var(--ink); line-height:1.3; }
 .lmode small { display:block; font-size:10.5px; color:#666; font-weight:700; }
 .lmode.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
@@ -184,25 +192,35 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <button class="mode" data-m="same">👬 同性ペア<small>男性同士・女性同士</small></button>
     <button class="mode" data-m="alt">🔀 まぜる<small>ミックスと同性を交互に</small></button>
   </div>
+  <label>グループ分け</label>
+  <div class="modes lmodes gmodes">
+    <button class="lmode gmode on" data-g="off">🙂 分けない<small>全員いっしょに組む</small></button>
+    <button class="lmode gmode" data-g="on">🎉🔥 楽しむ・ガチ練<small>グループごとにコートも組み合わせも完全に分ける</small></button>
+  </div>
   <div id="boxAny"><label for="n">人数</label><div class="num"><button data-t="n" data-d="-1">−</button><input id="n" type="number" inputmode="numeric" value="10" min="4" max="40"><button data-t="n" data-d="1">＋</button></div></div>
   <div id="boxMW" class="row two hidden" style="margin-top:0">
     <div><label for="nm" class="m">男性の人数</label><div class="num"><button data-t="nm" data-d="-1">−</button><input id="nm" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="nm" data-d="1">＋</button></div></div>
     <div><label for="nw" class="w">女性の人数</label><div class="num"><button data-t="nw" data-d="-1">−</button><input id="nw" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="nw" data-d="1">＋</button></div></div>
   </div>
+  <div id="grpBox" class="hidden">
+    <div class="gcard f"><div class="ghead">🎉 楽しむ方</div>
+      <div class="gAny"><label for="fn">人数</label><div class="num"><button data-t="fn" data-d="-1">−</button><input id="fn" type="number" inputmode="numeric" value="6" min="0" max="40"><button data-t="fn" data-d="1">＋</button></div></div>
+      <div class="gMW row two hidden" style="margin-top:0">
+        <div><label for="fnm" class="m">男性の人数</label><div class="num"><button data-t="fnm" data-d="-1">−</button><input id="fnm" type="number" inputmode="numeric" value="3" min="0" max="40"><button data-t="fnm" data-d="1">＋</button></div></div>
+        <div><label for="fnw" class="w">女性の人数</label><div class="num"><button data-t="fnw" data-d="-1">−</button><input id="fnw" type="number" inputmode="numeric" value="3" min="0" max="40"><button data-t="fnw" data-d="1">＋</button></div></div></div>
+      <label for="fc">コート数</label><div class="num"><button data-t="fc" data-d="-1">−</button><input id="fc" type="number" inputmode="numeric" value="1" min="1" max="6"><button data-t="fc" data-d="1">＋</button></div>
+    </div>
+    <div class="gcard g"><div class="ghead">🔥 ガチ練の方</div>
+      <div class="gAny"><label for="gn">人数</label><div class="num"><button data-t="gn" data-d="-1">−</button><input id="gn" type="number" inputmode="numeric" value="10" min="0" max="40"><button data-t="gn" data-d="1">＋</button></div></div>
+      <div class="gMW row two hidden" style="margin-top:0">
+        <div><label for="gnm" class="m">男性の人数</label><div class="num"><button data-t="gnm" data-d="-1">−</button><input id="gnm" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="gnm" data-d="1">＋</button></div></div>
+        <div><label for="gnw" class="w">女性の人数</label><div class="num"><button data-t="gnw" data-d="-1">−</button><input id="gnw" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="gnw" data-d="1">＋</button></div></div></div>
+      <label for="gc">コート数</label><div class="num"><button data-t="gc" data-d="-1">−</button><input id="gc" type="number" inputmode="numeric" value="2" min="1" max="6"><button data-t="gc" data-d="1">＋</button></div>
+    </div>
+  </div>
   <div class="row two">
-    <div><label for="c">コート数</label><div class="num"><button data-t="c" data-d="-1">−</button><input id="c" type="number" inputmode="numeric" value="3" min="1" max="6"><button data-t="c" data-d="1">＋</button></div></div>
+    <div id="boxC"><label for="c">コート数</label><div class="num"><button data-t="c" data-d="-1">−</button><input id="c" type="number" inputmode="numeric" value="3" min="1" max="6"><button data-t="c" data-d="1">＋</button></div></div>
     <div><label for="r">試合数</label><div class="num"><button data-t="r" data-d="-1">−</button><input id="r" type="number" inputmode="numeric" value="10" min="1" max="40"><button data-t="r" data-d="1">＋</button></div></div>
-  </div>
-  <label style="margin-top:12px">レベル分け</label>
-  <div class="modes lmodes">
-    <button class="lmode on" data-l="off">🙂 気にしない<small>レベルは見ない</small></button>
-    <button class="lmode" data-l="bal">⚖️ バランス<small>うまい人と初心者を組ませて力をそろえる</small></button>
-    <button class="lmode" data-l="same">🎯 同じレベル同士<small>上級は上級、初級は初級で試合</small></button>
-  </div>
-  <div id="lvBox" class="hidden">
-    <div class="note" style="margin-top:0">番号を押すたびに <b class="lvt lv2">中</b> → <b class="lvt lv3">上</b> → <b class="lvt lv1">初</b> と変わります。</div>
-    <div id="lvGrid" class="lnums lvgrid"></div>
-    <div id="lvCount" class="note"></div>
   </div>
   <div class="note" id="info"></div>
   <div class="guide" id="guide"></div>
@@ -366,50 +384,87 @@ function fairRounds(n, courts){
 }
 // ---- 画面 ----
 const $ = id => document.getElementById(id);
-let last = null, mode = "any";
-const total = () => mode === "any" ? +$("n").value : (+$("nm").value) + (+$("nw").value);
+let last = null, mode = "any", grouped = false;
+const GN = {f: "楽しむ", g: "ガチ練"}, GL = {f: "楽しむ方", g: "ガチ練の方"}, GI = {f: "🎉", g: "🔥"};
+const gCount = k => mode === "any" ? +$(k + "n").value : (+$(k + "nm").value) + (+$(k + "nw").value);
+const total = () => grouped ? gCount("f") + gCount("g") : mode === "any" ? +$("n").value : (+$("nm").value) + (+$("nw").value);
+function groupInfo(k){
+  const n = gCount(k), c = +$(k + "c").value, kk = Math.min(c, Math.floor(n/4));
+  if (!n) return `${GI[k]} ${GL[k]}：0人（このグループはなし）`;
+  if (n < 4) return `⚠ ${GI[k]} ${GL[k]}が${n}人です。4人以上にするか、0人にしてください。`;
+  return `${GI[k]} ${GL[k]} ${n}人：${kk}コートで ${4*kk}人が試合、${n-4*kk}人が休み` + (c > kk ? `（${n}人だと使えるのは${kk}コートまで）` : "");
+}
+const groupOk = () => ["f","g"].every(k => gCount(k) === 0 || gCount(k) >= 4) && ["f","g"].some(k => gCount(k) >= 4);
+function layout(){
+  $("boxAny").classList.toggle("hidden", grouped || mode !== "any"); $("boxMW").classList.toggle("hidden", grouped || mode === "any");
+  $("boxC").classList.toggle("hidden", grouped); $("grpBox").classList.toggle("hidden", !grouped);
+  document.querySelectorAll(".gAny").forEach(e => e.classList.toggle("hidden", mode !== "any"));
+  document.querySelectorAll(".gMW").forEach(e => e.classList.toggle("hidden", mode === "any"));
+}
 function info(){
+  if (grouped){ $("info").innerHTML = ["f","g"].map(groupInfo).join("<br>"); $("guide").innerHTML = groupOk() ? "🎫 " + numberGuide() : ""; return; }
   const n=total(), c=+$("c").value, k=Math.min(c, Math.floor(n/4));
   let t = n<4 ? "合計4人以上にしてください。" : `合計${n}人：1試合あたり ${k}コートで ${4*k}人が試合、${n-4*k}人が休み` + (c>k ? `（${n}人だと同時に使えるのは${k}コートまで）` : "");
   $("info").textContent = t;
   $("guide").innerHTML = n >= 4 ? "🎫 " + numberGuide() : "";
 }
-function setFair(){ $("r").value = fairRounds(total(), +$("c").value) || 1; info(); if (typeof drawLevels === "function" && lmode !== "off") drawLevels(); }
+// 2つのグループの試合数は同じにする（同じタイマーで動くため）。両方の休みがなるべく平等になる試合数を選ぶ
+function fairRoundsGroups(){
+  const gs = ["f","g"].map(k => [gCount(k), +$(k + "c").value]).filter(([n]) => n >= 4);
+  if (!gs.length) return 1;
+  const target = Math.max(...gs.map(([n,c]) => defaultRounds(n, c)));
+  let best = null;
+  for (let r = 6; r <= 16; r++){
+    let cost = Math.abs(r - target);
+    for (const [n,c] of gs){ const k = Math.min(c, Math.floor(n/4)), rem = n - 4*k; if (rem && (r * rem) % n) cost += 10; }
+    if (!best || cost < best[0]) best = [cost, r];
+  }
+  return best[1];
+}
+function setFair(){ $("r").value = (grouped ? fairRoundsGroups() : fairRounds(total(), +$("c").value)) || 1; info(); }
 document.querySelectorAll(".num button").forEach(b => b.onclick = () => {
   const el=$(b.dataset.t); el.value = Math.min(+el.max, Math.max(+el.min, (+el.value||0) + (+b.dataset.d)));
   if (b.dataset.t === "tm") { timerReset(); return; } if (b.dataset.t !== "r") setFair(); else info();
 });
-["n","nm","nw","c"].forEach(id => $(id).addEventListener("change", setFair)); $("r").addEventListener("change", info);
+["n","nm","nw","c","fn","fnm","fnw","fc","gn","gnm","gnw","gc"].forEach(id => $(id).addEventListener("change", setFair)); $("r").addEventListener("change", info);
 document.querySelectorAll(".mode").forEach(b => b.onclick = () => {
   document.querySelectorAll(".mode").forEach(x => x.classList.toggle("on", x === b));
-  mode = b.dataset.m;
-  $("boxAny").classList.toggle("hidden", mode !== "any"); $("boxMW").classList.toggle("hidden", mode === "any");
-  setFair();
+  mode = b.dataset.m; layout(); setFair();
 });
-// ---- レベル分け ----
-let lmode = "off", levels = {};
-const LV_NAME = {3: "上", 2: "中", 1: "初"};
-function drawLevels(){
-  const {players, gender} = people();
-  $("lvGrid").innerHTML = players.map(p => `<button data-p="${p}" class="${gender[p] || ""}">${p}<small class="lv${levels[p] || 2}">${LV_NAME[levels[p] || 2]}</small></button>`).join("");
-  $("lvGrid").querySelectorAll("button").forEach(b => b.onclick = () => {
-    const p = b.dataset.p, v = levels[p] || 2; levels[p] = v === 2 ? 3 : v === 3 ? 1 : 2; drawLevels();
-  });
-  const c = {1:0, 2:0, 3:0}; players.forEach(p => c[levels[p] || 2]++);
-  $("lvCount").textContent = `上 ${c[3]}人・中 ${c[2]}人・初 ${c[1]}人`;
-}
-document.querySelectorAll(".lmode").forEach(b => b.onclick = () => {
-  document.querySelectorAll(".lmode").forEach(x => x.classList.toggle("on", x === b));
-  lmode = b.dataset.l; $("lvBox").classList.toggle("hidden", lmode === "off"); drawLevels();
+document.querySelectorAll(".gmode").forEach(b => b.onclick = () => {
+  document.querySelectorAll(".gmode").forEach(x => x.classList.toggle("on", x === b));
+  grouped = b.dataset.g === "on"; layout(); setFair();
 });
 // 参加者には番号を配る。男女を分けるときは、男性が1番から、女性はその続きの番号。
+// グループ分けのときは、楽しむ方が1番から、ガチ練の方はその続き。グループの中では男性が先、女性が後。
 function people(){
+  if (grouped){
+    const list = [], g = {}, grp = {}; let i = 0;
+    for (const k of ["f","g"]){
+      const parts = mode === "any" ? [["", +$(k + "n").value]] : [["m", +$(k + "nm").value], ["w", +$(k + "nw").value]];
+      for (const [sx, cnt] of parts) for (let j = 0; j < cnt; j++){ const p = String(++i); list.push(p); grp[p] = k; if (sx) g[p] = sx; }
+    }
+    return {players: list, gender: g, group: grp};
+  }
   if (mode === "any") return {players: [...Array(+$("n").value)].map((_,i) => String(i+1)), gender: {}};
   const g = {}, list = [], m = +$("nm").value, w = +$("nw").value;
   for (let i=1; i<=m+w; i++){ list.push(String(i)); g[String(i)] = i <= m ? "m" : "w"; }
   return {players: list, gender: g};
 }
+function groupRanges(){
+  let i = 0; const out = {};
+  for (const k of ["f","g"]){
+    const parts = mode === "any" ? [["", +$(k + "n").value]] : [["m", +$(k + "nm").value], ["w", +$(k + "nw").value]];
+    out[k] = parts.filter(([,c]) => c > 0).map(([sx, c]) => { const a = i + 1; i += c; return [sx, a, i]; });
+  }
+  return out;
+}
 function numberGuide(){
+  if (grouped){
+    const R = groupRanges(), sx = {"": "", m: '男性 ', w: '女性 '};
+    return ["f","g"].filter(k => R[k].length).map(k => `<span class="gt ${k}">${GI[k]} ${GL[k]}</span> ` +
+      R[k].map(([x, a, b]) => `<b class="${x}">${sx[x]}${a}〜${b}番</b>`).join("・")).join("<br>") + "<br>の番号を配ってください。";
+  }
   const n = total();
   if (mode === "any") return `参加者に 1〜${n}番 の番号を配ってください。`;
   const m = +$("nm").value, w = +$("nw").value, parts = [];
@@ -429,55 +484,73 @@ function levelTag(m){
   return {3: '<span class="tag lvA">上級</span>', 2: '<span class="tag lvB">中級</span>', 1: '<span class="tag lvC">初級</span>'}[v[0]];
 }
 function kindTag(m, g){
-  if (!last.gendered) return levelTag(m);
+  if (!last.gendered) return "";
   const pk = t => g[t[0]] === g[t[1]] ? g[t[0]] + g[t[0]] : "mx";
   const a = pk(m.team1), b = pk(m.team2);
-  if (a === "mx" && b === "mx") return '<span class="tag mx">ミックス</span>' + levelTag(m);
-  if (a === "mm" && b === "mm") return '<span class="tag mm">男子</span>' + levelTag(m);
-  if (a === "ww" && b === "ww") return '<span class="tag ww">女子</span>' + levelTag(m);
-  return '<span class="tag mw">まざり</span>' + levelTag(m);
+  if (a === "mx" && b === "mx") return '<span class="tag mx">ミックス</span>';
+  if (a === "mm" && b === "mm") return '<span class="tag mm">男子</span>';
+  if (a === "ww" && b === "ww") return '<span class="tag ww">女子</span>';
+  return '<span class="tag mw">まざり</span>';
 }
 // 余ったコートの使い方：あまりが2人以上で空きコートがあれば、次のコート（例：コート3）で2人がシングル練習、
 // 残りは休憩。シングル練習に入る人は、これまでシングル練習が少ない人から順番に（全員に回るように）。
+// 1試合を「グループごとの部分」に分ける。グループ分けなしのときは全体で1つ。
+// 部分 = {grp: "f"/"g"/null, c0: 最初のコート番号, cn: そのグループのコート数}
+function partsOf(rd){
+  if (rd.parts) return rd.parts.map(pt => ({...pt, courts: rd.courts.filter(m => (m.grp || null) === pt.grp), rest: rd.rest.filter(p => ((last.group || {})[p] || null) === pt.grp)}));
+  return [{grp: null, c0: 1, cn: last.courts || rd.courts.length, courts: rd.courts.map((m, j) => ({...m, court: m.court || j + 1})), rest: rd.rest}];
+}
 function assignSpare(plan){
   const cnt = {};
   plan.forEach((rd, i) => {
-    const k = rd.courts.length, total = Math.max(last.courts || k, k), free = [];
-    for (let c = k + 1; c <= total; c++) free.push(c);
-    const pool = rd.rest.slice().sort((a,b) => (cnt[a]||0) - (cnt[b]||0) || ((+a + i) % 7) - ((+b + i) % 7) || (+a - +b));
-    const singles = [];
-    while (free.length && pool.length >= 2){
-      const pair = pool.splice(0, 2).sort((a,b) => +a - +b);
-      pair.forEach(p => cnt[p] = (cnt[p]||0) + 1);
-      singles.push({court: free.shift(), pair});
-    }
-    rd.sp = {singles, free, rest: rd.rest.filter(p => !singles.some(x => x.pair.includes(p)))};
+    rd.sp = partsOf(rd).map(pt => {
+      const k = pt.courts.length, free = [];
+      for (let c = pt.c0 + k; c < pt.c0 + Math.max(pt.cn, k); c++) free.push(c);
+      const pool = pt.rest.slice().sort((a,b) => (cnt[a]||0) - (cnt[b]||0) || ((+a + i) % 7) - ((+b + i) % 7) || (+a - +b));
+      const singles = [];
+      while (free.length && pool.length >= 2){
+        const pair = pool.splice(0, 2).sort((a,b) => +a - +b);
+        pair.forEach(p => cnt[p] = (cnt[p]||0) + 1);
+        singles.push({court: free.shift(), pair});
+      }
+      return {grp: pt.grp, courts: pt.courts, singles, free, rest: pt.rest.filter(p => !singles.some(x => x.pair.includes(p)))};
+    });
   });
 }
-const spare = rd => rd.sp || {singles: [], free: [], rest: rd.rest};
+const spare = rd => rd.sp || partsOf(rd).map(pt => ({...pt, singles: [], free: []}));
 function render(){
   const {players, plan, gender} = last;
   assignSpare(plan);
   const tEl = $("timer"); // タイマーは消さずに、作り直したあと置き直す
+  const ghd = sp => sp.grp ? `<div class="ghd ${sp.grp}">${GI[sp.grp]} ${GL[sp.grp]}</div>` : "";
+  const partHtml = sp => ghd(sp) +
+    sp.courts.map(m => `<div class="court"><span class="c">コート${m.court}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender))}</div>`).join("") +
+    sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}</span><div class="tags"><span class="tag sg">シングル練習 or 休憩</span></div></div>`).join("") +
+    sp.free.map(c => `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`).join("") +
+    (sp.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
+      : sp.rest.length ? `<div class="rest">休み：<b>${sp.rest.map(nm).join("、")}</b></div>` : "");
   $("plan").innerHTML = plan.map((rd,i) => `<div class="round${rd.done ? " done" : ""}" id="rd${i}"><h3>第${i+1}試合${rd.done ? "（終了）" : ""}<button class="donebtn" data-i="${i}">${rd.done ? "↩ 戻す" : "✅ 終了"}</button></h3>` +
-    rd.courts.map((m,c) => `<div class="court"><span class="c">コート${c+1}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender))}</div>`).join("") +
-    (sp => sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}</span><div class="tags"><span class="tag sg">シングル練習 or 休憩</span></div></div>`).join("") +
-      sp.free.map(c => `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`).join("") +
-      (sp.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
-        : sp.rest.length ? `<div class="rest">休み：<b>${sp.rest.map(nm).join("、")}</b></div>` : ""))(spare(rd)) +
+    spare(rd).map(partHtml).join("") +
     (rd.away && rd.away.length ? `<div class="rest away">🚪 抜けた人：<b>${rd.away.map(nm).join("、")}</b></div>` : "") + `</div>`).join("");
   const st = {}; players.forEach(p => st[p]={g:0,r:0,s:0});
   plan.forEach(rd => { rd.courts.forEach(m => m.team1.concat(m.team2).forEach(p => st[p].g++)); rd.rest.forEach(p => st[p].r++);
-    spare(rd).singles.forEach(x => x.pair.forEach(p => st[p].s++)); });
-  $("stats").innerHTML = players.map(p => `${nm(p)}番：${st[p].g}試合・休み${st[p].r}回${st[p].s ? `（うちシングル練習${st[p].s}回）` : ""}`).join("<br>");
+    spare(rd).forEach(sp => sp.singles.forEach(x => x.pair.forEach(p => st[p].s++))); });
+  const G = last.group || {}, line = p => `${nm(p)}番：${st[p].g}試合・休み${st[p].r}回${st[p].s ? `（うちシングル練習${st[p].s}回）` : ""}`;
+  $("stats").innerHTML = last.grouped ? ["f","g"].filter(k => players.some(p => G[p] === k)).map(k => `<div class="ghd ${k}" style="margin:6px 0 2px">${GI[k]} ${GL[k]}</div><br>` + players.filter(p => G[p] === k).map(line).join("<br>")).join("<br>")
+    : players.map(line).join("<br>");
   const here = players.filter(p => !last.away.has(p));
-  const rs = (here.length ? here : players).map(p=>st[p].r), diff = Math.max(...rs) - Math.min(...rs);
+  // 休みの差は、グループの中で比べる（グループがちがえば試合の人数もちがうため）
+  const diff = Math.max(0, ...[...new Set((here.length ? here : players).map(p => G[p] || ""))].map(k => { const rs = (here.length ? here : players).filter(p => (G[p] || "") === k).map(p => st[p].r); return Math.max(...rs) - Math.min(...rs); }));
   $("fair").innerHTML = diff === 0 ? '<span class="ok">✅ 全員の休みが同じ回数です</span>'
-    : diff === 1 ? "（休みの差は1回まで）" : `（組み方（男女・レベル）を守るため、休みに最大${diff}回の差があります）`;
-  $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered ? [numberGuide().replace(/<[^>]+>/g, "").replace(" の番号を配ってください。", "")] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
-    rd.courts.map((m,c) => `コート${c+1}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`), (sp => sp.singles.map(x => `コート${x.court}：${x.pair.join("番 vs ")}番（シングル練習 or 休憩）`).concat(sp.free.map(c => `コート${c}：空き`),
-      sp.rest.length === 2 ? [`休憩 または シングル練習：${sp.rest.join("番 vs ")}番`] : sp.rest.length ? [`休み：${sp.rest.join("・")}番`] : []))(spare(rd)), rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
-  $("guide2").innerHTML = "🎫 " + numberGuide();
+    : diff === 1 ? "（休みの差は1回まで）" : `（組み方（男女・グループ）を守るため、休みに最大${diff}回の差があります）`;
+  const plain = h => h.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "");
+  const partText = sp => (sp.grp ? [`［${GI[sp.grp]}${GN[sp.grp]}］`] : []).concat(
+    sp.courts.map(m => `コート${m.court}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`),
+    sp.singles.map(x => `コート${x.court}：${x.pair.join("番 vs ")}番（シングル練習 or 休憩）`), sp.free.map(c => `コート${c}：空き`),
+    sp.rest.length === 2 ? [`休憩 または シングル練習：${sp.rest.join("番 vs ")}番`] : sp.rest.length ? [`休み：${sp.rest.join("・")}番`] : []);
+  $("text").value = ["【YAME PICK 対戦表】"].concat(last.gendered || last.grouped ? [plain(last.guide || "").replace(/\nの番号を配ってください。|の番号を配ってください。/, "").trim()] : []).concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
+    ...spare(rd).map(partText), rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : []))).join("\n");
+  $("guide2").innerHTML = "🎫 " + (last.guide || numberGuide());
   document.querySelectorAll(".donebtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i));
   const left = plan.filter(rd => !rd.done).length;
   if (tEl && !callOpen) { const box = $("rd" + (left ? plan.findIndex(rd => !rd.done) : plan.length - 1)); if (box) box.after(tEl); }
@@ -485,14 +558,42 @@ function render(){
   save();
   $("out").classList.remove("hidden"); $("again").disabled = false;
 }
+// 対戦表を作る。グループ分けのときは、楽しむ方・ガチ練の方をそれぞれ別々に組んで、試合ごとに並べる。
+// コート番号は楽しむ方が先（例：コート1）、ガチ練の方はその続き（例：コート2・3）。
+function buildPlan(cfg, players, rounds, seed, history){
+  if (!cfg.grouped){
+    return rotation(players, rounds, cfg.courts, seed, cfg.gender, cfg.mode, history, {lmode: "off"})
+      .map(rd => ({...rd, courts: rd.courts.map((m, j) => ({...m, court: j + 1})), parts: [{grp: null, c0: 1, cn: cfg.courts}]}));
+  }
+  let c0 = 1; const gs = [];
+  for (const k of ["f","g"]){
+    const ps = players.filter(p => cfg.group[p] === k), all = cfg.players.filter(p => cfg.group[p] === k);
+    if (!all.length) continue;
+    const ok = ps.length >= 4, cn = cfg.gcourts[k];
+    gs.push({k, ps, c0, cn, plan: ok ? rotation(ps, rounds, cn, seed + (k === "g" ? 7919 : 0), cfg.gender, cfg.mode, history, {lmode: "off"}) : null});
+    c0 += cn;
+  }
+  const out = [];
+  for (let i = 0; i < rounds; i++){
+    const courts = [], rest = [];
+    for (const g of gs){
+      if (g.plan && g.plan[i]){ g.plan[i].courts.forEach((m, j) => courts.push({...m, court: g.c0 + j, grp: g.k})); rest.push(...g.plan[i].rest); }
+      else rest.push(...g.ps);
+    }
+    rest.sort((a,b) => +a - +b);
+    out.push({courts, rest, parts: gs.map(g => ({grp: g.k, c0: g.c0, cn: g.cn}))});
+  }
+  return out;
+}
 function make(){
-  const c=+$("c").value, r=+$("r").value;
-  if (total() < 4) { info(); return; }
+  const r=+$("r").value;
+  if (grouped ? !groupOk() : total() < 4) { info(); toast(grouped ? "⚠ グループの人数を見直してください" : "⚠ 4人以上にしてください"); return; }
   if (last && last.plan.some(rd => rd.done) && !confirm("いまの対戦表は消えて、新しく作り直します。よろしいですか？")) return;
-  const {players, gender} = people();
-  const lvs = {}; players.forEach(p => lvs[p] = levels[p] || 2);
-  last = {players, gender, mode, courts: c, gendered: mode !== "any", lmode, levels: lvs, away: new Set(),
-    plan: rotation(players, r, c, Date.now() % 1000000, gender, mode, [], {levels: lvs, lmode})};
+  const {players, gender, group} = people();
+  const gcourts = {f: +$("fc").value, g: +$("gc").value};
+  const courts = grouped ? ["f","g"].filter(k => gCount(k) >= 4).reduce((a, k) => a + gcourts[k], 0) : +$("c").value;
+  last = {players, gender, mode, courts, gendered: mode !== "any", grouped, group: group || {}, gcourts, guide: numberGuide(), away: new Set()};
+  last.plan = buildPlan(last, players, r, Date.now() % 1000000, []);
   render(); $("plan").scrollIntoView({behavior:"smooth"});
 }
 let cur = 0;
@@ -515,7 +616,8 @@ function toggleDone(i){
 let pending = null, callOpen = false;
 function openLeave(){
   pending = new Set(last.away);
-  $("lnums").innerHTML = last.players.map(p => `<button data-p="${esc(p)}" class="${last.gender[p] || ""}${pending.has(p) ? " off" : ""}">${esc(p)}</button>`).join("");
+  const G = last.group || {};
+  $("lnums").innerHTML = last.players.map(p => `<button data-p="${esc(p)}" class="${last.gender[p] || ""}${pending.has(p) ? " off" : ""}">${esc(p)}${G[p] ? `<small class="gt ${G[p]}">${GN[G[p]]}</small>` : ""}</button>`).join("");
   $("lnums").querySelectorAll("button").forEach(b => b.onclick = () => {
     const p = b.dataset.p; pending.has(p) ? pending.delete(p) : pending.add(p); b.classList.toggle("off", pending.has(p));
   });
@@ -529,9 +631,12 @@ $("leaveBtn").onclick = openLeave;
 $("lcancel").onclick = () => $("leave").classList.add("hidden");
 $("lok").onclick = () => {
   const from = +$("lfrom").value, active = last.players.filter(p => !pending.has(p));
-  if (active.length < 4) { $("lmsg").textContent = "4人以上いないと試合が組めません。"; return; }
+  const G = last.group || {};
+  if (last.grouped ? !["f","g"].some(k => active.filter(p => G[p] === k).length >= 4) : active.length < 4) { $("lmsg").textContent = "4人以上いないと試合が組めません。"; return; }
+  const short = last.grouped ? ["f","g"].filter(k => { const a = active.filter(p => G[p] === k).length; return a > 0 && a < 4; }) : [];
+  if (short.length && !confirm(short.map(k => GL[k]).join("・") + "が4人未満になるため、その試合は組めません（全員休み）。組み直しますか？")) return;
   const keep = last.plan.slice(0, from);
-  const rest = rotation(active, last.plan.length - from, last.courts, Date.now() % 1000000, last.gender, last.mode, keep, {levels: last.levels || {}, lmode: last.lmode || "off"});
+  const rest = buildPlan(last, active, last.plan.length - from, Date.now() % 1000000, keep);
   const away = [...pending].sort((a,b) => +a - +b);
   rest.forEach(rd => rd.away = away);
   last.away = new Set(pending); last.plan = keep.concat(rest);  // 組み直した試合はまだ「終了」ではない
@@ -544,16 +649,15 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, lmode, levels, tm: $("tm").value, ts: $("ts").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, fn: $("fn").value, fnm: $("fnm").value, fnw: $("fnw").value, fc: $("fc").value, gn: $("gn").value, gnm: $("gnm").value, gnw: $("gnw").value, gc: $("gc").value, tm: $("tm").value, ts: $("ts").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 setFair();
 try {
   const sv = JSON.parse(localStorage.getItem("yp_taisen") || "null");
   if (sv && sv.plan && sv.plan.length){
-    const u = sv.ui || {}; ["n","nm","nw","c","r"].forEach(id => { if (u[id]) $(id).value = u[id]; });
+    const u = sv.ui || {}; ["n","nm","nw","c","r","fn","fnm","fnw","fc","gn","gnm","gnw","gc"].forEach(id => { if (u[id] != null && u[id] !== "") $(id).value = u[id]; });
+    const gb = document.querySelector(`.gmode[data-g="${u.grouped ? "on" : "off"}"]`); if (gb) gb.click();
     const btn = document.querySelector(`.mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
-    if (u.levels) levels = u.levels;
-    const lb = document.querySelector(`.lmode[data-l="${u.lmode || "off"}"]`); if (lb) lb.click();
     if (u.r) $("r").value = u.r; if (u.tm) $("tm").value = u.tm; if (u.ts) $("ts").value = u.ts; info();
     delete sv.ui; last = {...sv, away: new Set(sv.away || [])}; render();
   }
@@ -666,7 +770,7 @@ try { const sv = JSON.parse(localStorage.getItem("yp_timer") || "null");
 drawTimer();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-12-29", VERSION_LABEL = "12/12版 No.29";
+const VERSION = "2026-12-12-30", VERSION_LABEL = "12/12版 No.30";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
