@@ -917,6 +917,7 @@ a.pk-map-btn {
 }
 [class*="st-key-gal_"] iframe { border-radius: 12px; }
 .pk-gal-cap { font-weight: 800; line-height: 1.6; padding: 0 4px; }
+.pk-rules-lead { font-weight: 700; line-height: 1.6; padding: 0 4px 6px; font-size: 0.92rem; }
 
 /* ---- お問い合わせ（入力欄まで出して、説明は「詳しく」に） ---- */
 /* LINE オープンチャットの枠と同じ形で、色は赤 */
@@ -1494,7 +1495,7 @@ def line_link(text: str) -> str:
 
 
 NAV_ITEMS = [("schedule", "🏓", "参加する"), ("calendar", "📅", "カレンダー"), ("voice", "😆", "感想"),
-             ("news", "📣", "お知らせ"), ("gallery", "📸", "ギャラリー"), ("access", "📍", "場所"), ("line", "💬", "オプチャ"),
+             ("news", "📣", "お知らせ"), ("gallery", "📸", "ギャラリー"), ("rules", "📘", "ルール"), ("access", "📍", "場所"), ("line", "💬", "オプチャ"),
              ("contact", "📮", "問い合わせ")]
 
 
@@ -1818,6 +1819,22 @@ def render_gallery(data: dict) -> None:
         with st.expander(f"過去の写真・動画（{len(items) - 3}件）"):
             for g in items[3:]:
                 item(g)
+
+
+RULES_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "assets", "rules")
+RULE_TABS = ["①コート", "②サーブ", "③2バウンド", "④キッチン", "⑤点数", "⑥反則"]
+
+
+def render_rules() -> None:
+    """ピックルボール公式ルールのかんたんガイド（画像6枚をタブで切りかえ）。画像は flyer/rules/build_rules.py で作る。"""
+    paths = [os.path.join(RULES_DIR, f"rule_{i}.png") for i in range(1, len(RULE_TABS) + 1)]
+    if not all(os.path.exists(x) for x in paths):
+        return
+    md('<div class="pk-h" id="sec-rules">RULES</div>')
+    md('<div class="pk-rules-lead">📘 ピックルボールの公式ルールを、図でかんたんにまとめました。タブを押して切りかえてください。</div>')
+    for tab, path in zip(st.tabs(RULE_TABS), paths):
+        with tab:
+            st.image(path, width="stretch")
 
 
 def pill(data: dict, m: dict, ev: dict, me: dict | None) -> str:
@@ -3922,6 +3939,7 @@ def render_page(data: dict) -> None:
     live_section(me)
     render_access(data)
     render_gallery(data)
+    render_rules()
     render_line()
     render_kyouka_line(data, me)  # オープンチャットのすぐ下（ステップアップDAYに参加した人と管理者だけ）
     render_contact(data, me)
