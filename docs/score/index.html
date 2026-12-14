@@ -55,6 +55,7 @@ header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand
 .wins { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
 .win { border:3px solid var(--ink); border-radius:18px; padding:18px 6px; font-size:19px; font-weight:900; color:#fff; box-shadow:3px 4px 0 var(--ink); line-height:1.3; }
 .win small { display:block; font-size:12px; font-weight:700; opacity:.9; }
+.win .wt { display:block; font-size:min(24px, 5.6vw); white-space:nowrap; }
 .win.a { background:var(--a); } .win.b { background:var(--b); }
 .win:disabled { opacity:.35; }
 .sub { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -112,11 +113,11 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 </div>
 
 
-<div class="msg" id="msg">ラリーに勝ったチームのボタンを押してください</div>
+<div class="msg" id="msg">ラリーを取ったチームを押してください</div>
 
 <div class="wins">
-  <button class="win a" id="winA">👈 左のチームが<br>ラリーに勝った<small id="subA"></small></button>
-  <button class="win b" id="winB">右のチームが 👉<br>ラリーに勝った<small id="subB"></small></button>
+  <button class="win a" id="winA"><span class="wt">👈 左が取った</span><small id="subA"></small></button>
+  <button class="win b" id="winB"><span class="wt">右が取った 👉</span><small id="subB"></small></button>
 </div>
 <div class="sub">
   <button class="btn" id="undo">↩ 1つ戻す</button>
@@ -129,7 +130,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="note" style="text-align:center">11点・2点差で勝ち</div>
 
 <script>
-const VERSION = "2026-12-14-8", VERSION_LABEL = "12/14版 No.8";
+const VERSION = "2026-12-14-9", VERSION_LABEL = "12/14版 No.9";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
