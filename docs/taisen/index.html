@@ -930,9 +930,10 @@ if (imported && imported.p && imported.p.length){
   const gb = document.querySelector('.gmode[data-g="off"]'); if (gb) gb.click();
   const mb = document.querySelector('#boxMode .mode[data-m="any"]'); if (mb) mb.click();
   pnames = {}; lsel = {}; gGender = null; pTitle = imported.t || "";
-  imported.p.forEach(([name, lv], i) => { const p = String(i + 1); pnames[p] = name; if (lv === 1 || lv === 3) lsel[p] = lv; });
+  const sx = {};
+  imported.p.forEach(([name, lv, g], i) => { const p = String(i + 1); pnames[p] = name; if (lv === 1 || lv === 3) lsel[p] = lv; sx[p] = g === "w" ? "w" : "m"; });
   $("n").value = Math.max(4, Math.min(40, imported.p.length));
-  gGender = null; gKey = ""; layout(); setFair();
+  gGender = sx; gKey = ""; layout(); setFair(); // 男女はアプリで登録したもの（未設定は男性）
   setTimeout(() => toast("📥 " + (pTitle ? pTitle + " の" : "") + "参加者 " + imported.p.length + "人を読みこみました"), 300);
 }
 drawImp();
@@ -952,7 +953,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-14-42", VERSION_LABEL = "12/14版 No.42";
+const VERSION = "2026-12-14-43", VERSION_LABEL = "12/14版 No.43";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}

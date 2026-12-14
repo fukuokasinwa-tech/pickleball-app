@@ -64,7 +64,7 @@ TIME_SLOTS = [f"{h:02d}:{m:02d}" for h in range(6, 23) for m in (0, 15, 30, 45) 
 NEWS_CATEGORIES = {"お知らせ": ("📣", "info"), "大会情報": ("🏆", "event"), "その他": ("📝", "other")}
 
 SHEETS = {
-    "members": ["id", "name", "pin_hash", "family_of", "source", "referrer", "created_at"],
+    "members": ["id", "name", "pin_hash", "family_of", "source", "referrer", "created_at", "gender"],
     # gachi = "1" なら「ガチ枠」の人だけに見せる練習会（ガチ練・ガチ試合）
     "events": ["id", "date", "title", "tag", "time", "place", "capacity", "fee", "description", "kind", "gachi"],
     "attendance": ["id", "event_id", "member_id", "status", "updated_at"],
@@ -172,6 +172,8 @@ def _ensure_sheets(sh: gspread.Spreadsheet) -> None:
     for title, cols in SHEETS.items():
         ws = existing.get(title) or sh.add_worksheet(title=title, rows=500, cols=len(cols))
         if ws.row_values(1) != cols:
+            if ws.col_count < len(cols):  # 列が足りないときは先に増やす（新しい項目を足したとき）
+                ws.add_cols(len(cols) - ws.col_count)
             ws.update(values=[cols], range_name="A1", value_input_option="RAW")
             created = True
     if created and len(sh.worksheet("events").get_all_values()) <= 1:
@@ -400,10 +402,10 @@ def pin_hash(member_id: str, pin: str) -> str:
     return hashlib.sha256(f"{member_id}:{pin}".encode()).hexdigest()
 
 
-def login_or_register(name: str, pin: str, source: str, referrer: str) -> tuple[str, dict | None]:
+def login_or_register(name: str, pin: str, source: str, referrer: str, gender: str = "") -> tuple[str, dict | None]:
     """お名前と好きな数字でログイン。未登録なら新規登録する。
 
-    'ok' / 'new' / 'badpin'（数字ちがい）/ 'family'（家族として登録済み）を返す。
+    'ok' / 'new' / 'badpin'（数字ちがい）/ 'family'（家族として登録済み）/ 'needgender'（新規なのに男女が未選択）を返す。
     """
     data = _fresh_data()
     m = next((m for m in data["members"] if norm(m["name"]) == norm(name)), None)
@@ -413,13 +415,21 @@ def login_or_register(name: str, pin: str, source: str, referrer: str) -> tuple[
         if not m["pin_hash"]:
             # 数字なしで登録済みの人（数字機能が無かった頃の登録・管理者のリセット後）：今回の数字を設定
             h = pin_hash(m["id"], pin)
-            _update("members", m["id"], {"pin_hash": h})
-            return "ok", m | {"pin_hash": h}
-        return ("ok", m) if m["pin_hash"] == pin_hash(m["id"], pin) else ("badpin", None)
+            ch = {"pin_hash": h} | ({"gender": gender} if gender and not m.get("gender") else {})
+            _update("members", m["id"], ch)
+            return "ok", m | ch
+        if m["pin_hash"] != pin_hash(m["id"], pin):
+            return "badpin", None
+        if gender and not m.get("gender"):  # まだ男女が入っていない人は、選んでくれたら保存
+            _update("members", m["id"], {"gender": gender})
+            m = m | {"gender": gender}
+        return "ok", m
+    if gender not in ("m", "w"):
+        return "needgender", None
     mid = new_id()
     m = {"id": mid, "name": name.strip(), "pin_hash": pin_hash(mid, pin), "family_of": "",
          "source": source, "referrer": referrer.strip() if source in ("友人・知人の紹介", "家族") else "",
-         "created_at": now().isoformat(timespec="seconds")}
+         "created_at": now().isoformat(timespec="seconds"), "gender": gender}
     _append("members", m)
     notify_new_member(m, "本人がアプリで登録")
     return "new", m
@@ -481,13 +491,13 @@ def update_profile(member_id: str, name: str, referrer: str) -> str:
     return ""
 
 
-def add_member(name: str, family_of: str = "", source: str = "", referrer: str = "") -> str | None:
+def add_member(name: str, family_of: str = "", source: str = "", referrer: str = "", gender: str = "") -> str | None:
     """家族・代理登録用。名前が重複したら None。"""
     if any(norm(m["name"]) == norm(name) for m in _fresh_data()["members"]):
         return None
     mid = new_id()
     m = {"id": mid, "name": name.strip(), "pin_hash": "", "family_of": family_of,
-         "source": source, "referrer": referrer, "created_at": now().isoformat(timespec="seconds")}
+         "source": source, "referrer": referrer, "created_at": now().isoformat(timespec="seconds"), "gender": gender}
     _append("members", m)
     notify_new_member(m, f"{referrer} さんの家族として追加" if family_of else "管理者が代理で登録")
     return mid
@@ -1185,6 +1195,8 @@ def gachi_ids(data: dict) -> set[str]:
     return {i for i in (row["value"] if row else "").split(",") if i and find(data["members"], i)}
 
 
+GENDER_CODE = {"男性": "m", "女性": "w"}
+GENDER_NAME = {"m": "男性", "w": "女性"}
 LEVEL_KEY = "member_levels"  # 管理者だけが見る、メンバーのレベル（設定シートに「id:1,id:3」の形で保存）
 LEVEL_NAMES = {1: "初級", 2: "中級", 3: "上級"}
 TAISEN_URL = "https://fukuokasinwa-tech.github.io/pickleball-app/taisen/"
@@ -1222,10 +1234,10 @@ def set_member_level(data: dict, member_id: str, lv: int) -> None:
 NEXT_LEVEL = {2: 3, 3: 1, 1: 2}  # タップするたびに 中級 → 上級 → 初級 → 中級
 
 
-def taisen_import_url(title: str, people: list[tuple[str, int]]) -> str:
-    """対戦表のページに、参加者の名前とレベルを渡すURL（初級→中級→上級の順に番号をつける）。"""
+def taisen_import_url(title: str, people: list[tuple[str, int, str]]) -> str:
+    """対戦表のページに、参加者の名前・レベル・男女を渡すURL（初級→中級→上級の順に番号をつける）。"""
     people = sorted(people, key=lambda x: x[1])  # 同じレベルの中は参加した順のまま
-    payload = json.dumps({"t": title, "p": [[n, lv] for n, lv in people]}, ensure_ascii=False, separators=(",", ":"))
+    payload = json.dumps({"t": title, "p": [list(x) for x in people]}, ensure_ascii=False, separators=(",", ":"))
     return TAISEN_URL + "#imp=" + base64.urlsafe_b64encode(payload.encode("utf-8")).decode().rstrip("=")
 
 
@@ -1441,10 +1453,14 @@ def render_hero(data: dict, me: dict | None) -> None:
                         _delete("members", {f["id"]})
                         st.rerun()
                 name = st.text_input("家族のお名前", key="fam_name", max_chars=20, placeholder="例: のり娘")
+                fg = st.radio("男性・女性", ["男性", "女性"], index=None, horizontal=True, key="fam_gender")
                 if st.button("追加する", key="fam_add", type="primary"):
                     if not name.strip():
                         st.warning("お名前を入力してください。")
-                    elif add_member(name, family_of=me["id"], source="家族", referrer=me["name"]) is None:
+                    elif not fg:
+                        st.warning("男性・女性を選んでください。")
+                    elif add_member(name, family_of=me["id"], source="家族", referrer=me["name"],
+                                    gender=GENDER_CODE[fg]) is None:
                         st.warning("その名前はすでに使われています。")
                     else:
                         st.session_state["flash"] = f"{name.strip()} さんを追加しました！"
@@ -1463,6 +1479,8 @@ def render_login() -> None:
         name = st.text_input("お名前（表示名）", value=st.session_state.get("need_pin", ""), max_chars=20, placeholder="例: のり")
         pin = st.text_input("好きな数字（4〜8桁）", max_chars=8, type="password", placeholder="例: 0123",
                             help="同じ名前の人と見分けるための数字です。忘れたときは管理者がリセットできます。")
+        gsel = st.radio("男性・女性（はじめての方は必ず選んでください）", ["男性", "女性"], index=None, horizontal=True,
+                        key="login_gender", help="試合の組み合わせ（ミックスなど）に使います。ほかの方には表示されません。")
         with st.expander("はじめての方はこちらも教えてください"):
             source = st.selectbox("YAME PICKを知ったきっかけ", ["（選択しない）"] + SOURCES, index=0, key="login_source")
             if source == "友人・知人の紹介":
@@ -1486,8 +1504,10 @@ def render_login() -> None:
                 src = "" if source.startswith("（") else source
                 if source == "その他" and other.strip():
                     src = f"その他：{other.strip()}"
-                res, m = login_or_register(name, pin, src, referrer)
-                if res in ("ok", "new"):
+                res, m = login_or_register(name, pin, src, referrer, GENDER_CODE.get(gsel or "", ""))
+                if res == "needgender":
+                    st.warning("はじめての方は「男性・女性」を選んでください。")
+                elif res in ("ok", "new"):
                     st.session_state.pop("need_pin", None)
                     sign_in(m)
                     st.session_state["flash"] = ("ようこそ！登録しました 🎉" if res == "new"
@@ -1980,7 +2000,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
                         st.session_state["flash"] = f"{m['name']} さんを{LEVEL_NAMES[new]}にしました"
                         st.rerun()
             st.link_button("⚡ この参加者で対戦表をつくる（レベルつき）",
-                           taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m)) for m in going]),
+                           taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m), m.get("gender", "")) for m in going]),
                            width="stretch")
         if not past:
             # 自分はいつもの大きなボタン。家族・知り合いは、たたんだ枠の中に1人1行で小さく並べる（スクロールを短く）
@@ -3821,9 +3841,41 @@ def admin_levels(data: dict) -> None:
                 st.rerun()
 
 
+def admin_genders(data: dict) -> None:
+    members = sorted(data["members"], key=lambda m: m["created_at"])
+    g = {m["id"]: m.get("gender", "") for m in members}
+    nm, nw = sum(v == "m" for v in g.values()), sum(v == "w" for v in g.values())
+    with st.expander(f"👫 男性・女性（男性 {nm}・女性 {nw}・未設定 {len(members) - nm - nw}人）🔒管理者だけ", key="adm_genders"):
+        st.caption("ここで決めた男性・女性は管理者にだけ表示されます。「⚡ この参加者で対戦表をつくる」で、対戦表の男女にもそのまま入ります。"
+                   "新しく登録する方は、登録のときに自分で選びます。")
+        label = {m["id"]: m["name"] + (f"（{find(data['members'], m['family_of'])['name']}さんの家族）"
+                                       if m["family_of"] and find(data["members"], m["family_of"]) else "") for m in members}
+        with st.form("adm_genders_form", border=False):
+            sel = {}
+            for code, icon in (("m", "🔵"), ("w", "🔴")):
+                sel[code] = st.multiselect(f"{icon} {GENDER_NAME[code]}の人", [m["id"] for m in members],
+                                           default=[i for i, v in g.items() if v == code],
+                                           format_func=lambda i: label.get(i, i), placeholder="名前を選んでください",
+                                           key=f"adm_gd_{code}")
+            st.caption("どちらにも入れなかった人は「未設定」です（対戦表では男性として入ります）。")
+            ok = st.form_submit_button("保存", type="primary", width="stretch")
+        if ok:
+            both = set(sel["m"]) & set(sel["w"])
+            if both:
+                st.warning("男性と女性の両方に入っている人がいます：" + "、".join(label[i] for i in both))
+            else:
+                new = {i: ("m" if i in sel["m"] else "w" if i in sel["w"] else "") for i in g}
+                changed = [i for i in g if new[i] != g[i]]
+                for i in changed:
+                    _update("members", i, {"gender": new[i]})
+                st.session_state["flash"] = f"男性・女性を保存しました（{len(changed)}人を変更）。"
+                st.rerun()
+
+
 def admin_members(data: dict) -> None:
     admin_gachi(data)
     admin_levels(data)
+    admin_genders(data)
     admin_kyouka_line(data)
     st.caption("👑 管理者にした人がログインしているときだけ、画面下に管理者メニューが表示されます"
                "（管理者が1人もいないときは全員に表示）。")
