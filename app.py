@@ -839,6 +839,8 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   border-radius: 999px !important; font-weight: 900 !important; box-shadow: 2px 3px 0 #111; }
 [class*="st-key-taisenbtn_"] a p { font-weight: 900 !important; color: #111 !important; }
 [class*="st-key-taisenbtn_"] { padding: 0 18px; }
+.pk-watch-roster { margin-top: -4px; }
+.ev-watch-wrap { padding: 0 18px; }
 [class*="st-key-lvtap_"] { margin: -4px 0 8px; padding: 0 18px; flex-wrap: wrap; }
 [class*="st-key-lvtap_"] button { background: var(--pill); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 999px;
   min-height: 0; padding: 7px 15px; }
@@ -1991,8 +1993,11 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
         mine = me and (m["id"] == me["id"] or m["family_of"] == me["id"])
         return f'<span class="pk-pill watch{" me" if mine else ""}"><span class="mi">👀 見学</span>{esc(m["name"])}</span>'
     watch_html = ""
-    # 見学の方も、参加者と同じ並びに「👀 見学 名前」で入れる
-    roster = (roster + "".join(wpill(m) for m in watchers)) or ("" if lv_tap else '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>')
+    # 見学の方は、参加者の下に別の行で「👀 見学 名前」と並べる
+    watch_roster = (f'<div class="pk-roster pk-watch-roster">{"".join(wpill(m) for m in watchers)}</div>' if watchers else "")
+    if not roster and not lv_tap:
+        roster = "" if watchers else '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>'
+    roster_html = (f'<div class="pk-roster">{roster}</div>' if roster else "") + ("" if lv_tap else watch_roster)
     if watchers:
         first_txt += f'<span class="ev-first ev-wcnt">👀 見学 {len(watchers)}人</span>'
     notes = ""
@@ -2007,7 +2012,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
 </div>{kind_html}
 <div class="ev-body">
   <div class="ev-count"><span><span class="n">{len(going)}</span><span class="of"> / {cap}人 参加</span></span>{chip}{first_txt}</div>
-  <div class="pk-roster">{roster}</div>
+  {roster_html}
   {notes}{watch_html}
 </div>""")
         if lv_tap:  # 管理者だけ：参加者の名前をタップすると 中級→上級→初級 と変わる（当日その場で変えられる）
@@ -2022,10 +2027,8 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
                         set_member_level(data, m["id"], new)
                         st.session_state["flash"] = f"{m['name']} さんを{LEVEL_NAMES[new]}にしました"
                         st.rerun()
-            with st.container(key=f"taisenbtn_{ev['id']}"):  # 目立つ黄色のボタン
-                st.link_button("⚡ この参加者で対戦表をつくる（レベルつき）",
-                               taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m), m.get("gender", "")) for m in going]),
-                               width="stretch")
+            if watch_roster:  # 管理者のときも、見学の方は参加者の下に
+                md(f'<div class="ev-watch-wrap">{watch_roster}</div>')
         if not past:
             # 自分はいつもの大きなボタン。家族・知り合いは、たたんだ枠の中に1人1行で小さく並べる（スクロールを短く）
             g_ids = gachi_ids(data) if is_gachi_event(ev) else None
@@ -2033,6 +2036,11 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
                 render_buttons(data, ev, me, show_name=False, full=full)
             else:  # 家族だけがガチ枠のとき：本人の参加ボタンは出さない
                 md('<div class="ev-gachi-note">💪 この練習会は、ガチ枠の方だけが参加できます。</div>')
+            if lv_tap:  # 管理者だけ：「見学は無料」の案内の下に、目立つ黄色のボタン
+                with st.container(key=f"taisenbtn_{ev['id']}"):  # 目立つ黄色のボタン
+                    st.link_button("⚡ この参加者で対戦表をつくる（レベルつき）",
+                                   taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m), m.get("gender", "")) for m in going]),
+                                   width="stretch")
             if me and (fam := [f for f in family_of(data, me["id"]) if g_ids is None or f["id"] in g_ids]):
                 render_family_compact(data, ev, fam, full)
         md('<div class="ev-spacer"></div>')
