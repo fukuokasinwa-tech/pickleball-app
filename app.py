@@ -806,6 +806,11 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .pk-pill .lv { font-size: .72rem; border-radius: 5px; padding: 1px 5px; margin-left: 4px; font-weight: 900; }
 .lv.lv1 { background: #2E7D32; color: #fff; } .lv.lv2 { background: #F9A825; color: #111; } .lv.lv3 { background: #E65100; color: #fff; }
 .ev-lvbox { font-size: .85rem; font-weight: 800; background: #FFF6E8; border: 2px dashed #111; border-radius: 10px; padding: 6px 10px; margin: 6px 0; line-height: 1.8; }
+[class*="st-key-lvtap_"] button { border-radius: 999px; border: 2px solid #111; min-height: 0; padding: 4px 12px; font-weight: 800; }
+[class*="st-key-lvb1_"] button { background: #2E7D32; color: #fff; }
+[class*="st-key-lvb2_"] button { background: #F9A825; color: #111; }
+[class*="st-key-lvb3_"] button { background: #E65100; color: #fff; }
+[class*="st-key-lvtap_"] button p { font-weight: 800; }
 .ev-lvbox .lv { font-size: .75rem; border-radius: 5px; padding: 1px 6px; }
 .pk-pill .hatsu { background: var(--ink); color: #fff; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
 .pk-pill .src { font-size: .82rem; font-weight: 800; }
@@ -1205,6 +1210,15 @@ def skill_of(data: dict, m: dict, lvs: dict[str, int]) -> int:
     new = (m.get("created_at") or "")[:10] >= LEVEL_START
     never = m["id"] not in experienced_ids(data) and play_count(data, m["id"]) == 0
     return 1 if new or never else 2
+
+
+def set_member_level(data: dict, member_id: str, lv: int) -> None:
+    lvs = member_levels(data)
+    lvs[member_id] = lv
+    save_setting(data, LEVEL_KEY, ",".join(f"{i}:{v}" for i, v in lvs.items()))
+
+
+NEXT_LEVEL = {2: 3, 3: 1, 1: 2}  # タップするたびに 中級 → 上級 → 初級 → 中級
 
 
 def taisen_import_url(title: str, people: list[tuple[str, int]]) -> str:
@@ -1927,13 +1941,14 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     admin = is_admin_view(data, me)
     lvs = member_levels(data) if admin else {}
     lv_of = lambda m: skill_of(data, m, lvs)  # まだ決めていない人：はじめての人は初級、それ以外は中級
-    roster = "".join(pill(data, m, ev, me, lv_of(m) if admin else 0) for m in going)
+    lv_tap = admin and not past and bool(going)  # 管理者：名前をタップしてレベルを変える
+    roster = "" if lv_tap else "".join(pill(data, m, ev, me) for m in going)
     def wpill(m: dict) -> str:  # 見学の方は、参加者と同じ大きさのボタン風で、色と「見学」の印で分ける
         mine = me and (m["id"] == me["id"] or m["family_of"] == me["id"])
         return f'<span class="pk-pill watch{" me" if mine else ""}"><span class="mi">👀 見学</span>{esc(m["name"])}</span>'
     watch_html = ""
     # 見学の方も、参加者と同じ並びに「👀 見学 名前」で入れる
-    roster = (roster + "".join(wpill(m) for m in watchers)) or '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>'
+    roster = (roster + "".join(wpill(m) for m in watchers)) or ("" if lv_tap else '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>')
     if watchers:
         first_txt += f'<span class="ev-first ev-wcnt">👀 見学 {len(watchers)}人</span>'
     notes = ""
@@ -1951,10 +1966,19 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
   <div class="pk-roster">{roster}</div>
   {notes}{watch_html}
 </div>""")
-        if admin and going and not past:  # 管理者だけ：レベルの人数と、この参加者で対戦表を作るボタン
+        if lv_tap:  # 管理者だけ：参加者の名前をタップすると 中級→上級→初級 と変わる（当日その場で変えられる）
             cnt = {v: sum(lv_of(m) == v for m in going) for v in (1, 2, 3)}
-            md('<div class="ev-lvbox">🔒 管理者だけに表示：'
+            md('<div class="ev-lvbox">🔒 管理者だけに表示：名前をタップするとレベルが変わります（中級→上級→初級）<br>'
                + "・".join(f'<span class="lv lv{v}">{LEVEL_NAMES[v]}</span> {cnt[v]}人' for v in (1, 2, 3)) + '</div>')
+            with st.container(horizontal=True, gap="small", key=f"lvtap_{ev['id']}"):
+                for m in going:
+                    lv = lv_of(m)
+                    first = "🔰" if is_first_time(data, m["id"], ev) else ""
+                    if st.button(f"{first}{m['name']}・{LEVEL_NAMES[lv]}", key=f"lvb{lv}_{ev['id']}_{m['id']}", width="content"):
+                        new = NEXT_LEVEL[lv]
+                        set_member_level(data, m["id"], new)
+                        st.session_state["flash"] = f"{m['name']} さんを{LEVEL_NAMES[new]}にしました"
+                        st.rerun()
             st.link_button("⚡ この参加者で対戦表をつくる（レベルつき）",
                            taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m)) for m in going]),
                            width="stretch")
