@@ -283,6 +283,25 @@ def _update(name: str, rec_id: str, changes: dict) -> None:
     load_data.clear()
 
 
+def _set_column(name: str, col: str, values: dict[str, str]) -> None:
+    """たくさんの人の1つの項目（例：男性・女性）を、1回の書き込みでまとめて直す（1人ずつだと回数制限で止まるため）。"""
+    ws = _ws(name)
+    rows = _call(ws.get_all_values)
+    if not rows:
+        return
+    header = rows[0]
+    if col not in header:
+        return
+    ci, ii = header.index(col), header.index("id")
+    cells = [[values.get(r[ii] if len(r) > ii else "", r[ci] if len(r) > ci else "")] for r in rows[1:]]
+    if ws.col_count < ci + 1:
+        _call(ws.add_cols, ci + 1 - ws.col_count)
+    a1 = gspread.utils.rowcol_to_a1(2, ci + 1)
+    _call(ws.update, values=cells, range_name=f"{a1}:{gspread.utils.rowcol_to_a1(len(rows), ci + 1)}",
+          value_input_option="RAW")
+    load_data.clear()
+
+
 def _delete(name: str, values: set[str], col: str = "id") -> None:
     ws = _ws(name)
     keys = _call(ws.col_values, SHEETS[name].index(col) + 1)
@@ -816,6 +835,10 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .pk-pill .lv { font-size: .72rem; border-radius: 5px; padding: 1px 5px; margin-left: 4px; font-weight: 900; }
 .lv.lv1 { background: #2E7D32; color: #fff; } .lv.lv2 { background: #F9A825; color: #111; } .lv.lv3 { background: #E65100; color: #fff; }
 .ev-lvbox { font-size: .85rem; font-weight: 800; background: #FFF6E8; border: 2px dashed #111; border-radius: 10px; padding: 6px 10px; margin: 6px 0; line-height: 1.8; }
+[class*="st-key-taisenbtn_"] a { background: #FFE14D !important; color: #111 !important; border: 2.5px solid #111 !important;
+  border-radius: 999px !important; font-weight: 900 !important; box-shadow: 2px 3px 0 #111; }
+[class*="st-key-taisenbtn_"] a p { font-weight: 900 !important; color: #111 !important; }
+[class*="st-key-taisenbtn_"] { padding: 0 18px; }
 [class*="st-key-lvtap_"] { margin: -4px 0 8px; padding: 0 18px; flex-wrap: wrap; }
 [class*="st-key-lvtap_"] button { background: var(--pill); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 999px;
   min-height: 0; padding: 7px 15px; }
@@ -1999,9 +2022,10 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
                         set_member_level(data, m["id"], new)
                         st.session_state["flash"] = f"{m['name']} さんを{LEVEL_NAMES[new]}にしました"
                         st.rerun()
-            st.link_button("⚡ この参加者で対戦表をつくる（レベルつき）",
-                           taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m), m.get("gender", "")) for m in going]),
-                           width="stretch")
+            with st.container(key=f"taisenbtn_{ev['id']}"):  # 目立つ黄色のボタン
+                st.link_button("⚡ この参加者で対戦表をつくる（レベルつき）",
+                               taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m), m.get("gender", "")) for m in going]),
+                               width="stretch")
         if not past:
             # 自分はいつもの大きなボタン。家族・知り合いは、たたんだ枠の中に1人1行で小さく並べる（スクロールを短く）
             g_ids = gachi_ids(data) if is_gachi_event(ev) else None
@@ -3842,33 +3866,36 @@ def admin_levels(data: dict) -> None:
 
 
 def admin_genders(data: dict) -> None:
+    """男性・女性（管理者だけ）。まだ決めていない人だけを並べ、「男性」「女性」を押すとすぐ保存されて一覧から消える。"""
     members = sorted(data["members"], key=lambda m: m["created_at"])
-    g = {m["id"]: m.get("gender", "") for m in members}
-    nm, nw = sum(v == "m" for v in g.values()), sum(v == "w" for v in g.values())
-    with st.expander(f"👫 男性・女性（男性 {nm}・女性 {nw}・未設定 {len(members) - nm - nw}人）🔒管理者だけ", key="adm_genders"):
-        st.caption("ここで決めた男性・女性は管理者にだけ表示されます。「⚡ この参加者で対戦表をつくる」で、対戦表の男女にもそのまま入ります。"
-                   "新しく登録する方は、登録のときに自分で選びます。")
-        label = {m["id"]: m["name"] + (f"（{find(data['members'], m['family_of'])['name']}さんの家族）"
-                                       if m["family_of"] and find(data["members"], m["family_of"]) else "") for m in members}
-        with st.form("adm_genders_form", border=False):
-            sel = {}
-            for code, icon in (("m", "🔵"), ("w", "🔴")):
-                sel[code] = st.multiselect(f"{icon} {GENDER_NAME[code]}の人", [m["id"] for m in members],
-                                           default=[i for i, v in g.items() if v == code],
-                                           format_func=lambda i: label.get(i, i), placeholder="名前を選んでください",
-                                           key=f"adm_gd_{code}")
-            st.caption("どちらにも入れなかった人は「未設定」です（対戦表では男性として入ります）。")
-            ok = st.form_submit_button("保存", type="primary", width="stretch")
-        if ok:
-            both = set(sel["m"]) & set(sel["w"])
-            if both:
-                st.warning("男性と女性の両方に入っている人がいます：" + "、".join(label[i] for i in both))
-            else:
-                new = {i: ("m" if i in sel["m"] else "w" if i in sel["w"] else "") for i in g}
-                changed = [i for i in g if new[i] != g[i]]
-                for i in changed:
-                    _update("members", i, {"gender": new[i]})
-                st.session_state["flash"] = f"男性・女性を保存しました（{len(changed)}人を変更）。"
+    label = {m["id"]: m["name"] + (f"（{find(data['members'], m['family_of'])['name']}さんの家族）"
+                                   if m["family_of"] and find(data["members"], m["family_of"]) else "") for m in members}
+    unset = [m for m in members if m.get("gender") not in ("m", "w")]
+    done = [m for m in members if m.get("gender") in ("m", "w")]
+    nm = sum(m.get("gender") == "m" for m in done)
+    with st.expander(f"👫 男性・女性（未設定 {len(unset)}人）🔒管理者だけ", key="adm_genders"):
+        st.caption("まだ決めていない人だけが並んでいます。「男性」「女性」を押すとすぐ保存され、この一覧から消えます。"
+                   "ここで決めた男女は管理者にだけ表示され、対戦表の男女にもそのまま入ります。")
+        if not unset:
+            st.success("全員の男性・女性が決まっています 🎉")
+        for m in unset:
+            row = st.container(horizontal=True, gap="small", wrap=False, vertical_alignment="center", key=f"gdrow_{m['id']}")
+            row.markdown(f"<div class='fam-name'>{esc(label[m['id']])}</div>", unsafe_allow_html=True)
+            for code in ("m", "w"):
+                if row.button(GENDER_NAME[code], key=f"gd_{code}_{m['id']}", width="content"):
+                    _update("members", m["id"], {"gender": code})
+                    st.session_state["flash"] = f"{m['name']} さんを{GENDER_NAME[code]}にしました"
+                    st.rerun()
+        if done:
+            md(f"**設定ずみ：男性 {nm}人・女性 {len(done) - nm}人**")
+            with st.form("adm_gd_fix", border=False):
+                who = st.selectbox("設定ずみの人を直す", [m["id"] for m in done], index=None, placeholder="名前を選んでください",
+                                   format_func=lambda i: f"{label[i]}（{GENDER_NAME[find(data['members'], i)['gender']]}）")
+                to = st.radio("直したあと", ["男性", "女性", "未設定にもどす"], horizontal=True, index=None)
+                ok = st.form_submit_button("直す", width="stretch")
+            if ok and who and to:
+                _update("members", who, {"gender": GENDER_CODE.get(to, "")})
+                st.session_state["flash"] = f"{find(data['members'], who)['name']} さんを{to.replace('にもどす', '')}にしました"
                 st.rerun()
 
 
