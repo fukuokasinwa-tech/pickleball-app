@@ -803,6 +803,10 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   border-radius: 999px; padding: 7px 15px; font-weight: 900; font-size: 1.05rem; }
 .pk-pill.me { background: var(--brand); }
 .pk-pill.first { background: var(--red); color: #fff; }
+.pk-pill .lv { font-size: .72rem; border-radius: 5px; padding: 1px 5px; margin-left: 4px; font-weight: 900; }
+.lv.lv1 { background: #2E7D32; color: #fff; } .lv.lv2 { background: #F9A825; color: #111; } .lv.lv3 { background: #E65100; color: #fff; }
+.ev-lvbox { font-size: .85rem; font-weight: 800; background: #FFF6E8; border: 2px dashed #111; border-radius: 10px; padding: 6px 10px; margin: 6px 0; line-height: 1.8; }
+.ev-lvbox .lv { font-size: .75rem; border-radius: 5px; padding: 1px 6px; }
 .pk-pill .hatsu { background: var(--ink); color: #fff; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
 .pk-pill .src { font-size: .82rem; font-weight: 800; }
 .ev-note { color: var(--sub); font-weight: 700; line-height: 1.7; margin: 8px 0; }
@@ -1173,6 +1177,28 @@ GACHI_KEY = "gachi_ids"  # settings シート：ガチ枠のメンバーID（カ
 def gachi_ids(data: dict) -> set[str]:
     row = find(data["settings"], GACHI_KEY)
     return {i for i in (row["value"] if row else "").split(",") if i and find(data["members"], i)}
+
+
+LEVEL_KEY = "member_levels"  # 管理者だけが見る、メンバーのレベル（設定シートに「id:1,id:3」の形で保存）
+LEVEL_NAMES = {1: "初級", 2: "中級", 3: "上級"}
+TAISEN_URL = "https://fukuokasinwa-tech.github.io/pickleball-app/taisen/"
+
+
+def member_levels(data: dict) -> dict[str, int]:
+    row = find(data["settings"], LEVEL_KEY)
+    out = {}
+    for part in (row["value"] if row else "").split(","):
+        i, _, v = part.partition(":")
+        if i and v in ("1", "2", "3"):
+            out[i] = int(v)
+    return out
+
+
+def taisen_import_url(title: str, people: list[tuple[str, int]]) -> str:
+    """対戦表のページに、参加者の名前とレベルを渡すURL（初級→中級→上級の順に番号をつける）。"""
+    people = sorted(people, key=lambda x: x[1])  # 同じレベルの中は参加した順のまま
+    payload = json.dumps({"t": title, "p": [[n, lv] for n, lv in people]}, ensure_ascii=False, separators=(",", ":"))
+    return TAISEN_URL + "#imp=" + base64.urlsafe_b64encode(payload.encode("utf-8")).decode().rstrip("=")
 
 
 def is_gachi_event(e: dict) -> bool:
@@ -1837,13 +1863,15 @@ def render_rules() -> None:
             st.image(path, width="stretch")
 
 
-def pill(data: dict, m: dict, ev: dict, me: dict | None) -> str:
+def pill(data: dict, m: dict, ev: dict, me: dict | None, lv: int = 0) -> str:
+    # lv：管理者が見ているときだけ渡す（レベルの印は一般の方には出さない）
+    lv_html = f'<span class="lv lv{lv}">{LEVEL_NAMES[lv]}</span>' if lv else ""
     if is_first_time(data, m["id"], ev):
         src = m["source"] + (f"（{m['referrer']}）" if m["referrer"] else "")
         src_html = f'<span class="src">{esc(src)}</span>' if src else ""
-        return f'<span class="pk-pill first">{esc(m["name"])}<span class="hatsu">初</span>{src_html}</span>'
+        return f'<span class="pk-pill first">{esc(m["name"])}<span class="hatsu">初</span>{lv_html}{src_html}</span>'
     mine = me and (m["id"] == me["id"] or m["family_of"] == me["id"])
-    return f'<span class="pk-pill{" me" if mine else ""}">{esc(m["name"])}</span>'
+    return f'<span class="pk-pill{" me" if mine else ""}">{esc(m["name"])}{lv_html}</span>'
 
 
 def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot: int = 0) -> None:
@@ -1883,7 +1911,10 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
         chip = ""
     first_txt = f'<span class="ev-first">🔰 初参加 {n_first}人</span>' if n_first else ""
 
-    roster = "".join(pill(data, m, ev, me) for m in going)
+    admin = is_admin_view(data, me)
+    lvs = member_levels(data) if admin else {}
+    lv_of = lambda m: lvs.get(m["id"], 2)  # まだ決めていない人は中級
+    roster = "".join(pill(data, m, ev, me, lv_of(m) if admin else 0) for m in going)
     def wpill(m: dict) -> str:  # 見学の方は、参加者と同じ大きさのボタン風で、色と「見学」の印で分ける
         mine = me and (m["id"] == me["id"] or m["family_of"] == me["id"])
         return f'<span class="pk-pill watch{" me" if mine else ""}"><span class="mi">👀 見学</span>{esc(m["name"])}</span>'
@@ -1907,6 +1938,13 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
   <div class="pk-roster">{roster}</div>
   {notes}{watch_html}
 </div>""")
+        if admin and going and not past:  # 管理者だけ：レベルの人数と、この参加者で対戦表を作るボタン
+            cnt = {v: sum(lv_of(m) == v for m in going) for v in (1, 2, 3)}
+            md('<div class="ev-lvbox">🔒 管理者だけに表示：'
+               + "・".join(f'<span class="lv lv{v}">{LEVEL_NAMES[v]}</span> {cnt[v]}人' for v in (1, 2, 3)) + '</div>')
+            st.link_button("⚡ この参加者で対戦表をつくる（レベルつき）",
+                           taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m)) for m in going]),
+                           width="stretch")
         if not past:
             # 自分はいつもの大きなボタン。家族・知り合いは、たたんだ枠の中に1人1行で小さく並べる（スクロールを短く）
             g_ids = gachi_ids(data) if is_gachi_event(ev) else None
@@ -3712,8 +3750,39 @@ def admin_gachi(data: dict) -> None:
             st.rerun()
 
 
+def admin_levels(data: dict) -> None:
+    lvs = member_levels(data)
+    members = sorted(data["members"], key=lambda m: m["created_at"])
+    n = {v: sum(lvs.get(m["id"], 2) == v for m in members) for v in (1, 2, 3)}
+    with st.expander(f"🏷 レベル（初級 {n[1]}・中級 {n[2]}・上級 {n[3]}人）🔒管理者だけ", key="adm_levels"):
+        st.caption("ここで決めたレベルは管理者にだけ表示されます（一般の方には見えません）。"
+                   "練習会の参加者の名前に「初・中・上」の印がつき、「⚡ この参加者で対戦表をつくる」で対戦表にもそのまま入ります。"
+                   "決めていない人は中級になります。")
+        label = {m["id"]: m["name"] + (f"（{find(data['members'], m['family_of'])['name']}さんの家族）"
+                                       if m["family_of"] and find(data["members"], m["family_of"]) else "") for m in members}
+        with st.form("adm_levels_form", border=False):
+            sel = {}
+            for v, icon in ((3, "🟠"), (1, "🟢")):
+                sel[v] = st.multiselect(f"{icon} {LEVEL_NAMES[v]}の人", [m["id"] for m in members],
+                                        default=[m["id"] for m in members if lvs.get(m["id"]) == v],
+                                        format_func=lambda i: label.get(i, i), placeholder="名前を選んでください",
+                                        key=f"adm_lv_{v}")
+            st.caption("🟡 どちらにも入れなかった人は中級です。")
+            ok = st.form_submit_button("保存", type="primary", width="stretch")
+        if ok:
+            both = set(sel[1]) & set(sel[3])
+            if both:
+                st.warning("上級と初級の両方に入っている人がいます：" + "、".join(label[i] for i in both))
+            else:
+                val = ",".join([f"{i}:3" for i in sel[3]] + [f"{i}:1" for i in sel[1]])
+                save_setting(data, LEVEL_KEY, val)
+                st.session_state["flash"] = f"レベルを保存しました（上級 {len(sel[3])}人・初級 {len(sel[1])}人）。"
+                st.rerun()
+
+
 def admin_members(data: dict) -> None:
     admin_gachi(data)
+    admin_levels(data)
     admin_kyouka_line(data)
     st.caption("👑 管理者にした人がログインしているときだけ、画面下に管理者メニューが表示されます"
                "（管理者が1人もいないときは全員に表示）。")

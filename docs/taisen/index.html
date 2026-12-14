@@ -108,6 +108,11 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .lnums { display:grid; grid-template-columns:repeat(5, 1fr); gap:8px; margin:10px 0 12px; }
 .lnums button { border:2.5px solid var(--ink); border-radius:12px; background:#fff; padding:10px 0; font-size:20px; font-weight:900; font-family:inherit; }
 .lnums button.m { color:#1565C0; } .lnums button.w { color:#D81B60; }
+.lnums button .gnm { display:block; font-style:normal; font-size:11px; line-height:1.2; margin:2px 2px 0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; color:var(--ink); }
+.pnm { font-size:.7em; margin-left:2px; font-weight:900; }
+.impbox { display:flex; gap:8px; align-items:center; background:#FFF6E8; border:2.5px solid var(--ink); border-radius:14px; padding:8px 10px; margin:6px 0 10px; }
+.impbox > div { flex:1; font-size:14px; line-height:1.4; } .impbox small { display:block; font-size:11.5px; color:#555; font-weight:700; }
+.impbox button { border:2px solid var(--ink); border-radius:999px; background:#fff; font-family:inherit; font-weight:900; font-size:12px; padding:6px 10px; white-space:nowrap; }
 .lnums button.off { background:#555; color:#fff; text-decoration:line-through; }
 select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; color:var(--ink); }
 .round h3 { display:flex; justify-content:space-between; align-items:center; }
@@ -237,6 +242,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div><label for="nm" class="m">男性の人数</label><div class="num"><button data-t="nm" data-d="-1">−</button><input id="nm" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="nm" data-d="1">＋</button></div></div>
     <div><label for="nw" class="w">女性の人数</label><div class="num"><button data-t="nw" data-d="-1">−</button><input id="nw" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="nw" data-d="1">＋</button></div></div>
   </div>
+  <div id="impBox" class="impbox hidden"><div><b>📥 <span id="impTitle"></span></b><small id="impSub"></small></div><button id="impClear">名前を消す</button></div>
   <div id="grpBox" class="hidden">
     <label id="grpLabel">④ 番号を押して振り分ける</label>
     <div class="note hidden" id="tagNote" style="margin-top:0;font-weight:700">試合は「初級＋中級」か「中級＋上級」で組みます。<b>初級と上級は同じ試合に入れません。</b>全員中級のままなら、ふつうに全員で組みます。</div>
@@ -476,6 +482,9 @@ const GN = {f: "楽しむ", g: "ガチ練"}, GL = {f: "楽しむ方", g: "ガチ
 let gsel = {};
 // 分けないとき：番号ごとのレベル（1初級・2中級・3上級。はじめは中級）。初級と上級は同じ試合に入れない
 let lsel = {};
+// アプリの練習会から読みこんだ名前（番号→名前）。なければ番号だけ
+let pnames = {}, pTitle = "";
+const pn = p => pnames[p] || "";
 const lvOf = p => +lsel[p] || 2, LVN = {1: "初級", 2: "中級", 3: "上級"};
 const lvCount = v => people().players.filter(p => lvOf(p) === v).length;
 const lvOn = () => !grouped && people().players.some(p => lvOf(p) !== 2);
@@ -488,7 +497,7 @@ let gKey = "";
 function drawGroups(){
   const {players, gender} = people(), key = players.map(p => p + (gender[p] || "")).join(",");
   // 番号が変わったときだけボタンを作り直す（押している途中で作り直すと、押したのが効かないため）
-  if (key !== gKey){ gKey = key; $("gGrid").innerHTML = players.map(p => `<button data-p="${p}" class="${gender[p] || ""}">${p}<small class="gt"></small></button>`).join(""); }
+  if (key !== gKey){ gKey = key; $("gGrid").innerHTML = players.map(p => `<button data-p="${p}" class="${gender[p] || ""}">${p}${pn(p) ? `<i class="gnm">${esc(pn(p))}</i>` : ""}<small class="gt"></small></button>`).join(""); }
   if (!grouped){
     $("gGrid").querySelectorAll("button").forEach(b => { const sm = b.querySelector("small"), v = lvOf(b.dataset.p); sm.className = "gt l" + v; sm.textContent = LVN[v]; });
     $("gCnt").innerHTML = `初級 ${lvCount(1)}人・中級 ${lvCount(2)}人・上級 ${lvCount(3)}人`; return;
@@ -569,9 +578,10 @@ $("lAll").onclick = () => { lsel = {}; setFair(); };
 $("gSort").onclick = () => {
   const {players, gender} = people(), G = needGender(), order = [];
   const ks = grouped ? ["f","g"] : [1,2,3], of = p => grouped ? gOf(p) : lvOf(p);
-  for (const k of ks) for (const sx of G ? ["m","w"] : [null]) players.filter(p => of(p) === k && (!sx || gender[p] === sx)).forEach(p => order.push({k, sx}));
-  const ns = {}, ng = {};
-  order.forEach((o, i) => { const p = String(i + 1); if (grouped ? o.k === "f" : o.k !== 2) ns[p] = o.k; if (G) ng[p] = o.sx; });
+  for (const k of ks) for (const sx of G ? ["m","w"] : [null]) players.filter(p => of(p) === k && (!sx || gender[p] === sx)).forEach(p => order.push({k, sx, p}));
+  const ns = {}, ng = {}, nn = {};
+  order.forEach((o, i) => { const p = String(i + 1); if (grouped ? o.k === "f" : o.k !== 2) ns[p] = o.k; if (G) ng[p] = o.sx; if (pnames[o.p]) nn[p] = pnames[o.p]; });
+  if (Object.keys(pnames).length) pnames = nn;
   if (grouped) gsel = ns; else lsel = ns;
   gGender = G ? ng : null; gKey = ""; setFair();
   toast("🔢 " + (grouped ? "楽しむ方 → ガチ練の方" : "初級 → 中級 → 上級") + (G ? "（男性 → 女性）" : "") + " の順に並べ替えました");
@@ -580,6 +590,14 @@ $("gAllG").onclick = () => { gsel = {}; setFair(); };
 $("gAllF").onclick = () => { gsel = {}; people().players.forEach(p => gsel[p] = "f"); setFair(); };
 // 参加者には番号を配る。男女を分けるときは、男性が1番から、女性はその続きの番号。
 // グループ分けのときも番号の配り方は同じ。配ったあとで、番号ごとに楽しむ方・ガチ練の方を決める。
+function drawImp(){
+  const n = Object.keys(pnames).length;
+  $("impBox").classList.toggle("hidden", !n);
+  if (!n) return;
+  $("impTitle").textContent = (pTitle || "練習会") + " の参加者 " + n + "人";
+  $("impSub").textContent = "アプリのレベル（初級・中級・上級）が入っています。番号を押すと変えられます。";
+}
+$("impClear") && ($("impClear").onclick = () => { if (!confirm("読みこんだ名前を消して、番号だけにしますか？")) return; pnames = {}; pTitle = ""; gKey = ""; drawImp(); setFair(); });
 function people(){
   const base = basePeople();
   if (!grouped) return base;
@@ -618,7 +636,9 @@ function fullGuide(){
       return `${chip(k)} ` + [pm.length ? `男性 <b class="m">${rng(pm)}</b>` : "", pw.length ? `女性 <b class="w">${rng(pw)}</b>` : ""].filter(Boolean).join("、"); }).join("<br>");
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
-const nm = p => { const g = last && last.gender[p]; return `<span class="${g || ""}">${esc(p)}</span>`; };
+const nm = p => { const g = last && last.gender[p], n = last && last.names && last.names[p];
+  return `<span class="${g || ""}">${esc(p)}${n ? `<small class="pnm">${esc(n)}</small>` : ""}</span>`; };
+const tn = p => (last && last.names && last.names[p]) ? `${p} ${last.names[p]}` : `${p}番`;
 function levelTag(m){
   if (!last || last.lmode !== "same") return "";
   const v = m.team1.concat(m.team2).map(p => (last.levels || {})[p] || 2);
@@ -677,9 +697,10 @@ const spare = rd => rd.sp || partsOf(rd).map(pt => ({...pt, singles: [], free: [
 function render(){
   const {players, plan, gender} = last;
   assignSpare(plan);
+  const SEP = last.names && Object.keys(last.names).length ? "<br>" : "・"; // 名前があるときは1人1行
   const ghd = sp => sp.grp ? `<div class="ghd ${sp.grp}">${GI[sp.grp]} ${GL[sp.grp]}</div>` : "";
   const partHtml = sp => ghd(sp) +
-    sp.courts.map(m => `<div class="court"><span class="c">コート${m.court}</span><span>${m.team1.map(nm).join("・")}</span><span class="vs">vs</span><span>${m.team2.map(nm).join("・")}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender))}</div>`).join("") +
+    sp.courts.map(m => `<div class="court"><span class="c">コート${m.court}</span><span>${m.team1.map(nm).join(SEP)}</span><span class="vs">vs</span><span>${m.team2.map(nm).join(SEP)}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender))}</div>`).join("") +
     sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}</span><div class="tags"><span class="tag sg">シングル練習 or 休憩</span></div></div>`).join("") +
     sp.free.map(c => `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`).join("") +
     (sp.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
@@ -704,7 +725,7 @@ function render(){
   const st = {}; players.forEach(p => st[p]={g:0,r:0,s:0});
   plan.forEach(rd => { rd.courts.forEach(m => m.team1.concat(m.team2).forEach(p => st[p].g++)); rd.rest.forEach(p => st[p].r++);
     spare(rd).forEach(sp => sp.singles.forEach(x => x.pair.forEach(p => st[p].s++))); });
-  const G = last.group || {}, line = p => `${nm(p)}番：${st[p].g}試合・休み${st[p].r}回${st[p].s ? `（うちシングル練習${st[p].s}回）` : ""}`;
+  const G = last.group || {}, line = p => `${esc(tn(p))}：${st[p].g}試合・休み${st[p].r}回${st[p].s ? `（うちシングル練習${st[p].s}回）` : ""}`;
   $("stats").innerHTML = last.grouped ? ["f","g"].filter(k => players.some(p => G[p] === k)).map(k => `<div class="ghd ${k}" style="margin:6px 0 2px">${GI[k]} ${GL[k]}</div><br>` + players.filter(p => G[p] === k).map(line).join("<br>")).join("<br>")
     : players.map(line).join("<br>");
   const here = players.filter(p => !last.away.has(p));
@@ -714,15 +735,15 @@ function render(){
     : diff === 1 ? "（休みの差は1回まで）" : `（組み方（男女・グループ）を守るため、休みに最大${diff}回の差があります）`;
   const plain = h => h.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "");
   const partText = sp => (sp.grp ? [`［${GI[sp.grp]}${GN[sp.grp]}］`] : []).concat(
-    sp.courts.map(m => `コート${m.court}：${m.team1.join("・")}番 vs ${m.team2.join("・")}番`),
-    sp.singles.map(x => `コート${x.court}：${x.pair.join("番 vs ")}番（シングル練習 or 休憩）`), sp.free.map(c => `コート${c}：空き`),
-    sp.rest.length === 2 ? [`休憩 または シングル練習：${sp.rest.join("番 vs ")}番`] : sp.rest.length ? [`休み：${sp.rest.join("・")}番`] : []);
-  const head = ["【YAME PICK 対戦表】"].concat(last.gendered || last.grouped ? [plain(last.guide || "").replace(/\nの番号を配ってください。|の番号を配ってください。/, "").trim()] : []);
+    sp.courts.map(m => `コート${m.court}：${m.team1.map(tn).join("・")} vs ${m.team2.map(tn).join("・")}`),
+    sp.singles.map(x => `コート${x.court}：${x.pair.map(tn).join(" vs ")}（シングル練習 or 休憩）`), sp.free.map(c => `コート${c}：空き`),
+    sp.rest.length === 2 ? [`休憩 または シングル練習：${sp.rest.map(tn).join(" vs ")}`] : sp.rest.length ? [`休み：${sp.rest.map(tn).join("・")}`] : []);
+  const head = ["【YAME PICK 対戦表】" + (last.title ? " " + last.title : "")].concat(last.gendered || last.grouped ? [plain(last.guide || "").replace(/\nの番号を配ってください。|の番号を配ってください。/, "").trim()] : []);
   $("text").value = (last.grouped
     ? head.concat(...ks.map(k => ["", `━━ ${GI[k]}${GL[k]} ━━`].concat(...plan.map((rd,i) => { const aw = (rd.away || []).filter(p => GG[p] === k);
-        return ["", `■ 第${i+1}試合`].concat(...spare(rd).filter(sp => sp.grp === k).map(sp => partText({...sp, grp: null})), aw.length ? [`抜けた人：${aw.join("・")}番`] : []); }))))
+        return ["", `■ 第${i+1}試合`].concat(...spare(rd).filter(sp => sp.grp === k).map(sp => partText({...sp, grp: null})), aw.length ? [`抜けた人：${aw.map(tn).join("・")}`] : []); }))))
     : head.concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
-    ...spare(rd).map(partText), rd.away && rd.away.length ? [`抜けた人：${rd.away.join("・")}番`] : [])))).join("\n");
+    ...spare(rd).map(partText), rd.away && rd.away.length ? [`抜けた人：${rd.away.map(tn).join("・")}`] : [])))).join("\n");
   $("guide2").innerHTML = "🎫 " + (last.guide || numberGuide());
   $("regrpBtns").classList.toggle("hidden", !last.grouped);
   document.querySelectorAll("#plan .donebtn, #plan .backbtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i, b.dataset.k || null));
@@ -766,6 +787,7 @@ function make(){
   const gcourts = {f: +$("fc").value, g: +$("gc").value};
   const courts = grouped ? ["f","g"].filter(k => gCount(k) >= 4).reduce((a, k) => a + gcourts[k], 0) : +$("c").value;
   last = {players, gender, mode, courts, gendered: needGender(), grouped, gmodes: {...gmodes}, group: group || {}, gcourts, guide: fullGuide(), away: new Set(), tag: null, lmode: lvOn() ? "same" : "off", levels: lvOn() ? Object.fromEntries(players.map(p => [p, lvOf(p)])) : null, view: grouped ? (gCount("f") ? "f" : "g") : null};
+  last.names = Object.fromEntries(players.filter(p => pnames[p]).map(p => [p, pnames[p]])); last.title = pTitle;
   last.plan = buildPlan(last, players, r, Date.now() % 1000000, []);
   render(); $("plan").scrollIntoView({behavior:"smooth"});
 }
@@ -867,14 +889,37 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, lsel, gGender, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, lsel, gGender, pnames, pTitle, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 layout(); setFair();
+// ---- アプリの練習会から、参加者の名前とレベルを読みこむ（URL の #imp=...） ----
+let imported = null;
+try {
+  const m = location.hash.match(/imp=([A-Za-z0-9_-]+)/);
+  if (m){
+    const b = atob(m[1].replace(/-/g, "+").replace(/_/g, "/") + "===".slice((m[1].length + 3) % 4));
+    imported = JSON.parse(new TextDecoder().decode(Uint8Array.from(b, c => c.charCodeAt(0))));
+    history.replaceState(null, "", location.pathname);
+    const had = JSON.parse(localStorage.getItem("yp_taisen") || "null");
+    if (had && had.plan && had.plan.length && !confirm("練習会の参加者（" + imported.p.length + "人）を読みこみます。いまの対戦表は消えますが、よろしいですか？")) imported = null;
+  }
+} catch(e){ imported = null; }
+if (imported && imported.p && imported.p.length){
+  try { localStorage.removeItem("yp_taisen"); } catch(e){}
+  const gb = document.querySelector('.gmode[data-g="off"]'); if (gb) gb.click();
+  const mb = document.querySelector('#boxMode .mode[data-m="any"]'); if (mb) mb.click();
+  pnames = {}; lsel = {}; gGender = null; pTitle = imported.t || "";
+  imported.p.forEach(([name, lv], i) => { const p = String(i + 1); pnames[p] = name; if (lv === 1 || lv === 3) lsel[p] = lv; });
+  $("n").value = Math.max(4, Math.min(40, imported.p.length));
+  gKey = ""; setFair();
+  setTimeout(() => toast("📥 " + (pTitle ? pTitle + " の" : "") + "参加者 " + imported.p.length + "人を読みこみました"), 300);
+}
+drawImp();
 try {
   const sv = JSON.parse(localStorage.getItem("yp_taisen") || "null");
   if (sv && sv.plan && sv.plan.length){
     const u = sv.ui || {}; ["n","nm","nw","c","r","fc","gc"].forEach(id => { if (u[id] != null && u[id] !== "") $(id).value = u[id]; });
-    if (u.gsel) gsel = u.gsel; if (u.lsel) lsel = u.lsel; if (u.gGender) gGender = u.gGender;
+    if (u.gsel) gsel = u.gsel; if (u.lsel) lsel = u.lsel; if (u.gGender) gGender = u.gGender; if (u.pnames) pnames = u.pnames; if (u.pTitle) pTitle = u.pTitle;
     const gb = document.querySelector(`.gmode[data-g="${u.grouped ? "on" : "off"}"]`); if (gb) gb.click();
     const btn = document.querySelector(`#boxMode .mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
     if (u.gmodes) for (const k of ["f","g"]){ const b2 = document.querySelector(`.gm[data-k="${k}"] .mode[data-m="${u.gmodes[k] || "any"}"]`); if (b2) b2.click(); }
@@ -886,7 +931,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-12-39", VERSION_LABEL = "12/12版 No.39";
+const VERSION = "2026-12-14-40", VERSION_LABEL = "12/14版 No.40";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
