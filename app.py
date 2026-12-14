@@ -253,6 +253,8 @@ def _fresh_data() -> dict:
             e["capacity"] = int(float(e.get("capacity") or 0))
         except ValueError:
             e["capacity"] = 0
+    # 作った順（シートの下に足していくので、シートの並び＝作った順）を覚えておく
+    data["events_created"] = [e["id"] for e in data["events"]]
     # 日付の順。同じ日は開始時刻の早い順（第1部 → 第2部）
     data["events"].sort(key=lambda e: (e["date"], split_time(e.get("time", ""))[0]))
     data["news"].sort(key=lambda n: n["date"], reverse=True)
@@ -2763,10 +2765,19 @@ def admin_events(data: dict) -> None:
                 admin_event_row(data, e)
     st.divider()
     md("**＋ 新しい練習会を作る**")
-    st.caption("直近の練習会の内容を初期値にしています。")
-    # 新規作成時は直近の練習会の内容を初期値にする
-    latest = max(data["events"], key=lambda e: e["date"]) if data["events"] else {}
+    st.caption("いつもの「練習会・体験会」の内容を初期値にしています（ガチ練の内容は使いません）。")
+    latest = base_event(data)
     event_form("adm_ev_form_new", None, latest)
+
+
+def base_event(data: dict) -> dict:
+    """新しい練習会を作るときの初期値：いつもの「練習会・体験会」のうち、いちばん最後に作ったもの。
+    ガチ練（ガチ枠だけの練習会）は使わない。見つからなければ、最後に作った練習会。"""
+    order = {i: n for n, i in enumerate(data.get("events_created", []))}
+    newest = lambda evs: max(evs, key=lambda e: (order.get(e["id"], -1), e["date"])) if evs else None
+    normal = [e for e in data["events"] if not is_gachi_event(e)]
+    usual = [e for e in normal if "体験" in e["title"] or "練習会" in e["title"]]
+    return newest(usual) or newest(normal) or newest(data["events"]) or {}
 
 
 def admin_event_row(data: dict, e: dict) -> None:
