@@ -695,19 +695,20 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-time { color: #E60012; font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif !important;
   font-weight: 900 !important; font-size: 1.12em; letter-spacing: .01em; font-variant-numeric: tabular-nums;
   -webkit-text-stroke: .3px #E60012; }
+/* 見学の案内：参加者一覧の「👀 見学」と同じ緑（自分ノートの緑） */
 .ev-watch-note { position: relative; margin: 14px 14px 12px; padding: 18px 14px 12px; border-radius: 18px;
-  background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 65%, #24180a 100%); border: 2px solid #C8A24A;
-  font-size: .86rem; font-weight: 800; line-height: 1.5; color: #e9e9e9; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
+  background: #06C755; border: 2px solid #048A3B;
+  font-size: .86rem; font-weight: 800; line-height: 1.5; color: #fff; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
 .ev-watch-note::before { content: ""; position: absolute; top: -9px; left: 50%; width: 16px; height: 16px; transform: translateX(-50%) rotate(45deg);
-  background: #1c1c1c; border-left: 2px solid #C8A24A; border-top: 2px solid #C8A24A; }
-.ev-watch-note .wn-badge { position: absolute; top: -13px; left: 14px; background: #C8A24A; color: #111; border-radius: 6px;
-  padding: 2px 12px 3px; font-size: .78rem; font-weight: 900; letter-spacing: .04em; }
-.ev-watch-note .wn-badge b { color: #111; font-weight: 900; }
-.ev-watch-note .wn-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(200,162,74,.25); }
+  background: #06C755; border-left: 2px solid #048A3B; border-top: 2px solid #048A3B; }
+.ev-watch-note .wn-badge { position: absolute; top: -13px; left: 14px; background: #fff; color: #048A3B; border: 2px solid #048A3B; border-radius: 6px;
+  padding: 1px 12px 2px; font-size: .78rem; font-weight: 900; letter-spacing: .04em; }
+.ev-watch-note .wn-badge b { color: #048A3B; font-weight: 900; }
+.ev-watch-note .wn-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.35); }
 .ev-watch-note .wn-row:last-child { border-bottom: none; }
-.ev-watch-note .wn-ic { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid #C8A24A;
+.ev-watch-note .wn-ic { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid #fff;
   display: grid; place-items: center; font-size: .82rem; }
-.ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #E8C978; }
+.ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #fff; }
 .ev-watch-note .wn-one { text-align: center; line-height: 1.6; white-space: nowrap; font-size: .9rem; }
 /* ガチ枠の練習会：ステップアップメンバーと同じ配色（黒＋金） */
 [class*="st-key-evcard_"][class*="_gachi"] { background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 60%, #241708 100%) !important;
@@ -806,11 +807,12 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .pk-pill .lv { font-size: .72rem; border-radius: 5px; padding: 1px 5px; margin-left: 4px; font-weight: 900; }
 .lv.lv1 { background: #2E7D32; color: #fff; } .lv.lv2 { background: #F9A825; color: #111; } .lv.lv3 { background: #E65100; color: #fff; }
 .ev-lvbox { font-size: .85rem; font-weight: 800; background: #FFF6E8; border: 2px dashed #111; border-radius: 10px; padding: 6px 10px; margin: 6px 0; line-height: 1.8; }
-[class*="st-key-lvtap_"] button { border-radius: 999px; border: 2px solid #111; min-height: 0; padding: 4px 12px; font-weight: 800; }
-[class*="st-key-lvb1_"] button { background: #2E7D32; color: #fff; }
-[class*="st-key-lvb2_"] button { background: #F9A825; color: #111; }
-[class*="st-key-lvb3_"] button { background: #E65100; color: #fff; }
-[class*="st-key-lvtap_"] button p { font-weight: 800; }
+[class*="st-key-lvtap_"] { margin: -4px 0 8px; padding: 0 18px; flex-wrap: wrap; }
+[class*="st-key-lvtap_"] button { background: var(--pill); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 999px;
+  min-height: 0; padding: 7px 15px; }
+[class*="st-key-lvtap_"] button p { font-weight: 900; font-size: 1.05rem; }
+[class*="st-key-lvbme_"] button { background: var(--brand); }
+[class*="st-key-lvbfirst_"] button { background: var(--red); color: #fff; }
 .ev-lvbox .lv { font-size: .75rem; border-radius: 5px; padding: 1px 6px; }
 .pk-pill .hatsu { background: var(--ink); color: #fff; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
 .pk-pill .src { font-size: .82rem; font-weight: 800; }
@@ -1967,14 +1969,13 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
   {notes}{watch_html}
 </div>""")
         if lv_tap:  # 管理者だけ：参加者の名前をタップすると 中級→上級→初級 と変わる（当日その場で変えられる）
-            cnt = {v: sum(lv_of(m) == v for m in going) for v in (1, 2, 3)}
-            md('<div class="ev-lvbox">🔒 管理者だけに表示：名前をタップするとレベルが変わります（中級→上級→初級）<br>'
-               + "・".join(f'<span class="lv lv{v}">{LEVEL_NAMES[v]}</span> {cnt[v]}人' for v in (1, 2, 3)) + '</div>')
             with st.container(horizontal=True, gap="small", key=f"lvtap_{ev['id']}"):
                 for m in going:
                     lv = lv_of(m)
-                    first = "🔰" if is_first_time(data, m["id"], ev) else ""
-                    if st.button(f"{first}{m['name']}・{LEVEL_NAMES[lv]}", key=f"lvb{lv}_{ev['id']}_{m['id']}", width="content"):
+                    # 色はいつもの名前と同じ（初参加は赤、自分・家族はオレンジ）。中の「初級・中級・上級」だけがタップで変わる
+                    kind = ("first" if is_first_time(data, m["id"], ev)
+                            else "me" if me and (m["id"] == me["id"] or m["family_of"] == me["id"]) else "n")
+                    if st.button(f"{m['name']}　{LEVEL_NAMES[lv]}", key=f"lvb{kind}_{ev['id']}_{m['id']}_{lv}", width="content"):
                         new = NEXT_LEVEL[lv]
                         set_member_level(data, m["id"], new)
                         st.session_state["flash"] = f"{m['name']} さんを{LEVEL_NAMES[new]}にしました"
