@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>YAME PICK 得点カウンター</title>
+<meta name="theme-color" content="#111111">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="../logo.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<style>
+/* インターネットがなくても動くよう、すべてこのファイルの中だけで完結 */
+:root { --ink:#111; --brand:#FE971A; --bg:#F2F2EE; --y:#FFE14D; --a:#1565C0; --b:#C62828; }
+* { box-sizing:border-box; }
+button, input, select { touch-action:manipulation; -webkit-tap-highlight-color:transparent; font-family:inherit; }
+button { transition:transform .06s, filter .06s; }
+button:active { transform:scale(.95); filter:brightness(.85); }
+body { margin:0; background:var(--bg); color:var(--ink); font-family:"Hiragino Maru Gothic ProN","Hiragino Sans","Yu Gothic",sans-serif;
+  font-weight:700; padding: env(safe-area-inset-top) max(14px, env(safe-area-inset-right)) 40px max(14px, env(safe-area-inset-left)); }
+@media (min-width:640px){ html { background:#DCDCD5; } body { max-width:560px; margin:0 auto; min-height:100vh; box-shadow:0 0 24px rgba(0,0,0,.12); } }
+header { background:var(--ink); color:#fff; border-radius:0 0 22px 22px; margin:0 -14px 14px; padding:12px 16px 12px; }
+header small { color:var(--brand); letter-spacing:.14em; font-size:12px; font-weight:900; }
+header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand); }
+.verlabel { display:inline-block; background:#333; color:#fff; border-radius:999px; padding:4px 8px; font-size:12px; margin-top:8px; }
+.tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin:10px 0 12px; position:sticky; top:0; z-index:20; background:var(--bg,#F2F2EE); padding:4px 0; }
+.tabs a { display:block; text-align:center; padding:10px 2px; border:2.5px solid var(--ink); border-radius:999px; font-weight:900; font-size:13px; color:var(--ink); text-decoration:none; background:#fff; white-space:nowrap; }
+.tabs a.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
+.card { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:14px; box-shadow:4px 5px 0 var(--brand); margin-bottom:16px; }
+.hidden { display:none !important; }
+
+/* 大きなコール表示 */
+.call { background:var(--ink); color:#fff; border-radius:20px; padding:10px 12px 12px; text-align:center; margin-bottom:12px; box-shadow:4px 5px 0 var(--brand); }
+.call .lbl { font-size:13px; color:#ccc; }
+.call .big { font-size:68px; line-height:1.05; font-weight:900; letter-spacing:.02em; white-space:nowrap; }
+.call .big .d { color:#777; font-size:50px; vertical-align:6px; margin:0 4px; }
+.call .big .sn { color:var(--y); }
+.call .who { font-size:17px; margin-top:4px; }
+.call .who b { color:var(--y); }
+.call.over { background:#0a8a3a; }
+.call .gp { display:inline-block; background:#E60012; color:#fff; border-radius:999px; padding:2px 12px; font-size:14px; margin-top:6px; }
+
+/* 小さいコート図 */
+.cwrap { display:grid; grid-template-columns:1fr; gap:0; border:3px solid var(--ink); border-radius:14px; overflow:hidden; margin-bottom:12px; background:#5B8F5B; }
+.half { display:grid; grid-template-columns:1fr 1fr; gap:3px; padding:3px; }
+.half .p { background:rgba(255,255,255,.92); border-radius:10px; padding:8px 4px; text-align:center; font-size:15px; min-height:54px; display:flex; flex-direction:column; justify-content:center; }
+.half .p small { font-size:11px; color:#666; }
+.half .p.srv { background:var(--y); outline:3px solid var(--ink); }
+.half .p.rcv { outline:3px dashed #fff; }
+.half.ta .p .nm { color:var(--a); } .half.tb .p .nm { color:var(--b); }
+.net { background:#fff; height:6px; position:relative; }
+.net::after { content:"ネット"; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; font-size:10px; padding:0 6px; border-radius:4px; }
+
+/* 大きな2つのボタン */
+.wins { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
+.win { border:3px solid var(--ink); border-radius:18px; padding:18px 6px; font-size:19px; font-weight:900; color:#fff; box-shadow:3px 4px 0 var(--ink); line-height:1.3; }
+.win small { display:block; font-size:12px; font-weight:700; opacity:.9; }
+.win.a { background:var(--a); } .win.b { background:var(--b); }
+.win:disabled { opacity:.35; }
+.sub { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.btn { border:2.5px solid var(--ink); border-radius:999px; padding:11px; font-size:15px; font-weight:900; box-shadow:3px 4px 0 var(--ink); background:#fff; color:var(--ink); }
+.btn.go { background:var(--brand); }
+.msg { text-align:center; min-height:26px; font-size:16px; margin:2px 0 10px; }
+.msg.so { color:#E60012; }
+
+/* 設定 */
+label { display:block; font-size:13px; margin:8px 0 4px; }
+.names { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.names input { width:100%; border:2px solid var(--ink); border-radius:10px; padding:8px; font-size:15px; font-weight:700; }
+.names .ha { color:var(--a); } .names .hb { color:var(--b); }
+.opts { display:flex; gap:6px; flex-wrap:wrap; }
+.opt { border:2.5px solid var(--ink); border-radius:12px; padding:7px 12px; background:#fff; font-weight:900; font-size:14px; color:var(--ink); }
+.opt.on { background:var(--ink); color:var(--brand); }
+.note { font-size:12.5px; color:#555; margin:8px 0; line-height:1.6; font-weight:700; }
+.rules { font-size:14px; line-height:1.75; }
+.rules b { background:var(--y); padding:0 3px; }
+details summary { font-weight:900; font-size:16px; cursor:pointer; }
+.log { font-size:13px; color:#444; line-height:1.7; max-height:180px; overflow:auto; }
+</style>
+</head>
+<body>
+<header><small>YAME PICK</small><h1>🔢 得点<span>カウンター</span></h1>
+<div class="note" style="color:#ccc;margin:6px 0 0">インターネットがなくても使えます（一度開けばOK）</div>
+<span class="verlabel" id="verLabel"></span></header>
+<nav class="tabs"><a href="../taisen/">⚡ 対戦表</a><a href="../renshu/">🏓 練習メニュー</a><a href="../score/" class="on">🔢 得点</a></nav>
+
+<div class="call" id="call">
+  <div class="lbl">サーバーが言うコール</div>
+  <div class="big" id="big"></div>
+  <div class="who" id="who"></div>
+  <div id="gp"></div>
+</div>
+
+<div class="cwrap" id="court"></div>
+
+<div class="msg" id="msg">ラリーに勝ったチームのボタンを押してください</div>
+
+<div class="wins">
+  <button class="win a" id="winA">Aチームが<br>ラリーに勝った<small id="subA"></small></button>
+  <button class="win b" id="winB">Bチームが<br>ラリーに勝った<small id="subB"></small></button>
+</div>
+<div class="sub">
+  <button class="btn" id="undo">↩ 1つ戻す</button>
+  <button class="btn go" id="newGame">🆕 新しい試合</button>
+</div>
+
+<div class="card" style="margin-top:16px">
+  <details id="setBox">
+    <summary>⚙️ 名前・設定</summary>
+    <label>名前（なくてもOK・右側にいる人から）</label>
+    <div class="names">
+      <div><span class="ha">Aチーム 右</span><input id="nA0" placeholder="A1"></div>
+      <div><span class="ha">Aチーム 左</span><input id="nA1" placeholder="A2"></div>
+      <div><span class="hb">Bチーム 右</span><input id="nB0" placeholder="B1"></div>
+      <div><span class="hb">Bチーム 左</span><input id="nB1" placeholder="B2"></div>
+    </div>
+    <label>何点で勝ち？（2点差が必要）</label>
+    <div class="opts" id="ptOpts">
+      <button class="opt" data-v="11">11点</button><button class="opt" data-v="15">15点</button><button class="opt" data-v="21">21点</button>
+    </div>
+    <label>最初にサーブするチーム</label>
+    <div class="opts" id="firstOpts">
+      <button class="opt" data-v="A">Aチーム</button><button class="opt" data-v="B">Bチーム</button>
+    </div>
+    <label>読み上げ（スマホが点数を声で言う）</label>
+    <div class="opts" id="voiceOpts">
+      <button class="opt" data-v="1">🔊 する</button><button class="opt" data-v="0">🔇 しない</button>
+    </div>
+    <div class="note">名前・設定を変えたら「🆕 新しい試合」を押すと反映されます（名前だけは今の試合にもすぐ反映）。</div>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>📘 数え方のルール（ダブルス）</summary>
+    <div class="rules">
+      ・コールは <b>サーブ側の点 - 相手の点 - サーバー番号</b> の順。<br>
+      ・試合の最初は <b>0-0-2</b> から（最初のチームはサーバー1人だけ）。<br>
+      ・点が入るのは <b>サーブ側がラリーに勝ったときだけ</b>。<br>
+      ・サーブ側が勝ったら、サーバーはパートナーと <b>左右を入れかわって</b> 続けてサーブ。<br>
+      ・サーブ側が負けたら、1番目→ <b>2番目のサーバー</b> へ。2番目も負けたら <b>サイドアウト</b>（相手のサーブ）。<br>
+      ・サイドアウト後は、その時 <b>右側にいる人</b> が1番目のサーバー。<br>
+      ・サーブは <b>対角線</b>（ななめ向かい）へ。<br>
+      ・<b>11点・2点差</b> で勝ち。
+    </div>
+  </details>
+</div>
+
+<div class="card">
+  <details>
+    <summary>📝 この試合の記録</summary>
+    <div class="log" id="log"></div>
+  </details>
+</div>
+
+<script>
+const VERSION = "2026-12-14-1", VERSION_LABEL = "12/14版 No.1";
+const $ = id => document.getElementById(id);
+$("verLabel").textContent = "📦 " + VERSION_LABEL;
+const KEY = "yamepick-score";
+
+// ---- 状態 ----
+// pos[T] = [右にいる人, 左にいる人]（0=1人目 1=2人目）
+let cfg = {names: {A: ["", ""], B: ["", ""]}, pts: 11, first: "A", voice: "1"};
+let st, hist = [];
+function fresh() {
+  return {sc: {A: 0, B: 0}, srv: cfg.first, num: 2, pos: {A: [0, 1], B: [0, 1]}, over: null, log: []};
+}
+function save() { try { localStorage.setItem(KEY, JSON.stringify({cfg, st, hist})); } catch (e) {} }
+function load() {
+  try {
+    const d = JSON.parse(localStorage.getItem(KEY) || "null");
+    if (d && d.cfg && d.st) { cfg = Object.assign(cfg, d.cfg); st = d.st; hist = d.hist || []; return; }
+  } catch (e) {}
+  st = fresh();
+}
+// 対戦表から「#n=名前1,名前2,名前3,名前4」で名前を受け取る
+function fromHash() {
+  const m = location.hash.match(/n=([^&]+)/);
+  if (!m) return;
+  try {
+    const a = decodeURIComponent(m[1]).split(",");
+    cfg.names = {A: [a[0] || "", a[1] || ""], B: [a[2] || "", a[3] || ""]};
+    st = fresh(); hist = [];
+    history.replaceState(null, "", location.pathname);
+  } catch (e) {}
+}
+const other = t => t === "A" ? "B" : "A";
+const pname = (t, i) => cfg.names[t][i] || (t + (i + 1));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
+
+// サーブしている人：1番目は（サイドアウト直後に）右にいた人、2番目はそのパートナー
+function server() {
+  const t = st.srv;
+  return st.who != null ? st.who : st.pos[t][0];
+}
+
+// ---- ラリーの結果を入れる ----
+function rally(w) {
+  if (st.over) return;
+  hist.push(JSON.stringify(st));
+  if (hist.length > 300) hist.shift();
+  const t = st.srv, me = server();
+  let text, so = false;
+  if (w === t) {
+    st.sc[t]++;
+    st.pos[t] = [st.pos[t][1], st.pos[t][0]];   // サーバーは左右を入れかわる
+    st.who = me;
+    text = `${t}チームに1点！ ${pname(t, me)}さんが続けてサーブ`;
+  } else if (st.num === 1) {
+    st.num = 2;
+    st.who = 1 - me;                              // パートナーが2番目のサーバー
+    text = `2番目のサーバーへ → ${pname(t, st.who)}さん`;
+  } else {
+    st.srv = other(t); st.num = 1; st.who = null; // サイドアウト：右にいる人から
+    so = true;
+    text = `サイドアウト！ ${st.srv}チームのサーブ`;
+  }
+  const s = st.sc;
+  const goal = cfg.pts;
+  for (const T of ["A", "B"]) if (s[T] >= goal && s[T] - s[other(T)] >= 2) st.over = T;
+  if (st.over) text = `🏆 ゲーム終了！ ${st.over}チームの勝ち（${s[st.over]} - ${s[other(st.over)]}）`;
+  st.log.push((so ? "🔁 " : st.over ? "🏆 " : "・") + text.replace(/^🏆 /, "") + "　→ " + callText());
+  setMsg(text, so);
+  beep(st.over ? 3 : so ? 2 : 1);
+  save(); draw(); speak();
+}
+function callText() {
+  const t = st.srv;
+  return `${st.sc[t]}-${st.sc[other(t)]}-${st.num}`;
+}
+
+// ---- 画面 ----
+function setMsg(t, so) { const m = $("msg"); m.textContent = t; m.className = "msg" + (so ? " so" : ""); }
+function draw() {
+  const t = st.srv, o = other(t), me = server();
+  const side = st.pos[t][0] === me ? "右" : "左";
+  $("big").innerHTML = st.over
+    ? `${st.sc[st.over]}<span class="d">-</span>${st.sc[other(st.over)]}`
+    : `${st.sc[t]}<span class="d">-</span>${st.sc[o]}<span class="d">-</span><span class="sn">${st.num}</span>`;
+  $("who").innerHTML = st.over
+    ? `🏆 <b>${st.over}チームの勝ち！</b>`
+    : `🎾 サーブ：<b>${esc(pname(t, me))}</b>（${t}チーム）<br>${st.num}番目のサーバー・<b>${side}側</b>から`;
+  $("call").classList.toggle("over", !!st.over);
+  // ゲームポイント
+  let gp = "";
+  if (!st.over && st.sc[t] >= cfg.pts - 1 && st.sc[t] > st.sc[o]) gp = `<span class="gp">あと1点で${t}チームの勝ち</span>`;
+  $("gp").innerHTML = gp;
+  // コート図：上がBチーム（向こう向き）、下がAチーム（手前）
+  // Aチームは手前から見て「右」が画面の右。Bチームは向かい合うので「右」が画面の左。
+  const rcvSide = side === "右" ? 0 : 1;   // サーブは対角線＝相手の同じ側（右なら相手の右）
+  const cell = (T, slot) => {
+    const i = st.pos[T][slot];
+    const isS = !st.over && T === t && i === me;
+    const isR = !st.over && T === o && slot === rcvSide;
+    return `<div class="p${isS ? " srv" : ""}${isR ? " rcv" : ""}"><span class="nm">${isS ? "🎾 " : ""}${esc(pname(T, i))}</span><small>${T}チーム・${slot === 0 ? "右" : "左"}${isR ? "・レシーブ" : ""}</small></div>`;
+  };
+  $("court").innerHTML =
+    `<div class="half tb">${cell("B", 0)}${cell("B", 1)}</div><div class="net"></div>` +
+    `<div class="half ta">${cell("A", 1)}${cell("A", 0)}</div>`;
+  $("winA").disabled = $("winB").disabled = !!st.over;
+  $("subA").textContent = st.over ? "" : (t === "A" ? "＝Aに1点" : (st.num === 1 ? "＝Bは2番目へ" : "＝サイドアウト"));
+  $("subB").textContent = st.over ? "" : (t === "B" ? "＝Bに1点" : (st.num === 1 ? "＝Aは2番目へ" : "＝サイドアウト"));
+  $("undo").disabled = !hist.length;
+  $("log").innerHTML = st.log.length ? st.log.map(esc).join("<br>") : "まだ記録はありません";
+  for (const [id, v] of [["ptOpts", String(cfg.pts)], ["firstOpts", cfg.first], ["voiceOpts", cfg.voice]])
+    $(id).querySelectorAll(".opt").forEach(b => b.classList.toggle("on", b.dataset.v === v));
+  ["A", "B"].forEach(T => [0, 1].forEach(i => { const el = $("n" + T + i); if (document.activeElement !== el) el.value = cfg.names[T][i]; }));
+}
+
+// ---- 音と読み上げ ----
+let ac;
+function beep(n) {
+  try {
+    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
+    for (let k = 0; k < n; k++) {
+      const o = ac.createOscillator(), g = ac.createGain();
+      o.frequency.value = n === 2 ? 660 : 880; g.gain.value = .12;
+      o.connect(g); g.connect(ac.destination);
+      const t0 = ac.currentTime + k * .16; o.start(t0); o.stop(t0 + .1);
+    }
+  } catch (e) {}
+}
+function speak() {
+  if (cfg.voice !== "1" || !window.speechSynthesis) return;
+  try {
+    speechSynthesis.cancel();
+    const t = st.srv;
+    const text = st.over ? `ゲーム。${st.over}チームの勝ち` : `${st.sc[t]}、${st.sc[other(t)]}、${st.num}`;
+    const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 1.05;
+    speechSynthesis.speak(u);
+  } catch (e) {}
+}
+
+// ---- ボタン ----
+let lastTap = 0;
+function guard(f) { return () => { const n = Date.now(); if (n - lastTap < 350) return; lastTap = n; f(); }; }
+$("winA").onclick = guard(() => rally("A"));
+$("winB").onclick = guard(() => rally("B"));
+$("undo").onclick = () => {
+  if (!hist.length) return;
+  st = JSON.parse(hist.pop());
+  setMsg("↩ 1つ前にもどしました"); save(); draw(); speak();
+};
+$("newGame").onclick = () => {
+  if (st.log.length && !st.over && !confirm("今の試合を終わりにして、0-0-2 から始めますか？")) return;
+  st = fresh(); hist = [];
+  setMsg("新しい試合です。0-0-2 から始めます"); save(); draw(); speak();
+};
+for (const [id, k] of [["ptOpts", "pts"], ["firstOpts", "first"], ["voiceOpts", "voice"]])
+  $(id).querySelectorAll(".opt").forEach(b => b.onclick = () => {
+    cfg[k] = k === "pts" ? +b.dataset.v : b.dataset.v;
+    if (!st.log.length) st = fresh();   // まだ始まっていなければすぐ反映
+    save(); draw();
+  });
+["A", "B"].forEach(T => [0, 1].forEach(i => $("n" + T + i).oninput = e => { cfg.names[T][i] = e.target.value.trim(); save(); draw(); }));
+
+// 試合中に画面が消えないようにする（対応しているスマホだけ）
+async function keepAwake() { try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e) {} }
+document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
+keepAwake();
+
+load(); fromHash(); save(); draw();
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+</script>
+</body>
+</html>

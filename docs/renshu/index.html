@@ -248,8 +248,8 @@ body.qton { padding-bottom:190px; }
 .ehead { font-size:18px; font-weight:900; } .ehint { font-size:11.5px; color:#666; margin-top:3px; } .ebox #eSave { margin-top:12px; }
 #run .timer { margin:-4px 0 14px; box-shadow:4px 5px 0 var(--brand); }
 .nav { text-align:center; font-size:12px; margin-top:10px; } .nav a { color:var(--ink); }
-.tabs { display:grid; grid-template-columns:1fr 1fr; gap:6px; margin:10px 0 12px; position:sticky; top:0; z-index:20; background:var(--bg,#F2F2EE); padding:4px 0; }
-.tabs a { display:block; text-align:center; padding:10px 4px; border:2.5px solid var(--ink); border-radius:999px; font-weight:900; font-size:15px; color:var(--ink); text-decoration:none; background:#fff; }
+.tabs { display:grid; grid-template-columns:1fr 1fr 1fr; gap:6px; margin:10px 0 12px; position:sticky; top:0; z-index:20; background:var(--bg,#F2F2EE); padding:4px 0; }
+.tabs a { display:block; text-align:center; padding:10px 2px; border:2.5px solid var(--ink); border-radius:999px; font-weight:900; font-size:13px; color:var(--ink); text-decoration:none; background:#fff; white-space:nowrap; }
 .tabs a.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
 </style>
 </head>
@@ -258,7 +258,7 @@ body.qton { padding-bottom:190px; }
 <div class="note" style="color:#ccc;margin:6px 0 0">インターネットがなくても使えます（一度開けばOK）</div>
 <div class="verbar"><span class="verlabel" id="verLabel"></span><span class="verstate" id="verState">確認中…</span>
 <button id="updBtn" class="updbtn">🔄 更新</button></div></header>
-<nav class="tabs"><a href="../taisen/" class="">⚡ 対戦表</a><a href="../renshu/" class="on">🏓 練習メニュー</a></nav>
+<nav class="tabs"><a href="../taisen/" class="">⚡ 対戦表</a><a href="../renshu/" class="on">🏓 練習メニュー</a><a href="../score/" class="">🔢 得点</a></nav>
 <div id="newVer" class="newver hidden">🆕 新しい版があります <button id="newVerBtn">今すぐ更新する</button></div>
 <div id="toast" class="toast hidden"></div>
 <div id="qt" class="qt hidden">
@@ -894,7 +894,7 @@ $("rotMake").onclick = () => {
 if (ROT.inp){ $("rotN").value = ROT.inp.N; $("rotC").value = ROT.inp.C; $("rotM").value = ROT.inp.M; $("rotMix").checked = ROT.inp.mix; $("rotNames").value = ROT.inp.names || ""; }
 if (ROT.plan) $("rotBox").open = true;
 rotDraw();
-const VERSION = "renshu-2026-12-14-47", VERSION_LABEL = "No.47";
+const VERSION = "renshu-2026-12-14-48", VERSION_LABEL = "No.48";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
