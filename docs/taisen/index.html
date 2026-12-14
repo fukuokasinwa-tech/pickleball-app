@@ -498,7 +498,7 @@ const gCount = k => people().players.filter(p => gOf(p) === k).length;
 const total = () => !needGender() ? +$("n").value : (+$("nm").value) + (+$("nw").value);
 let gKey = "";
 function drawGroups(){
-  const {players, gender} = people(), key = players.map(p => p + (gender[p] || "")).join(",");
+  const {players} = people(), gender = {...(hasNames() && gGender ? gGender : {}), ...people().gender}, key = players.map(p => p + (gender[p] || "")).join(",");
   // 番号が変わったときだけボタンを作り直す（押している途中で作り直すと、押したのが効かないため）
   if (key !== gKey){ gKey = key; $("gGrid").innerHTML = players.map(p => `<button data-p="${p}" class="${gender[p] || ""}">${p}${pn(p) ? `<i class="gnm">${esc(pn(p))}</i>` : ""}<small class="gt"></small></button>`).join(""); }
   if (!grouped){
@@ -953,7 +953,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-14-43", VERSION_LABEL = "12/14版 No.43";
+const VERSION = "2026-12-14-44", VERSION_LABEL = "12/14版 No.44";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
