@@ -847,6 +847,10 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="st-key-lvtap_"] button p { font-weight: 900; font-size: 1.05rem; }
 /* 管理者だけの色分け：自分（家族）＝オレンジ、男性＝青、女性＝ピンク、未設定＝いつもの色 */
 [class*="st-key-lvbme_"] button { background: var(--brand); }
+.pk-pill.gm { background: #1E6FD9; color: #fff; }
+.pk-pill.gw { background: #FF9CC6; }
+.pk-pill .hz { font-size: .8rem; margin-right: -2px; }
+.ev-admin-roster { padding: 4px 18px 14px; }
 [class*="st-key-lvbm_"] button { background: #1E6FD9; color: #fff; }
 [class*="st-key-lvbw_"] button { background: #FF9CC6; color: var(--ink); }
 .ev-lvbox .lv { font-size: .75rem; border-radius: 5px; padding: 1px 6px; }
@@ -2035,20 +2039,14 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
   {roster_html}
   {notes}{watch_html}
 </div>""")
-        if lv_tap:  # 管理者だけ：参加者の名前をタップすると 中級→上級→初級 と変わる（当日その場で変えられる）
-            with st.container(horizontal=True, gap="small", key=f"lvtap_{ev['id']}"):
-                for m in going:
-                    lv = lv_of(m)
-                    # 管理者だけの色分け：自分・家族はオレンジ、男性は青、女性はピンク（未設定はいつもの色）
-                    # 初参加の人は名前の前に「🔰初」。中の「初級・中級・上級」だけがタップで変わる
-                    kind = ("me" if me and (m["id"] == me["id"] or m["family_of"] == me["id"])
-                            else {"m": "m", "w": "w"}.get(m.get("gender", ""), "n"))
-                    hatsu = "🔰初 " if is_first_time(data, m["id"], ev) else ""
-                    if st.button(f"{hatsu}{m['name']}　{LEVEL_NAMES[lv]}", key=f"lvb{kind}_{ev['id']}_{m['id']}_{lv}", width="content"):
-                        new = NEXT_LEVEL[lv]
-                        set_member_level(data, m["id"], new)
-                        st.session_state["flash"] = f"{m['name']} さんを{LEVEL_NAMES[new]}にしました"
-                        st.rerun()
+        if lv_tap:  # 管理者だけ：参加者を色分けして表示（レベルは出さない。レベルは管理者メニューの「🏷 レベル」で変える）
+            def apill(m: dict) -> str:
+                # 自分・家族はオレンジ、男性は青、女性はピンク（未設定はいつもの色）。初参加の人は名前の前に「🔰初」
+                kind = ("me" if me and (m["id"] == me["id"] or m["family_of"] == me["id"])
+                        else {"m": "gm", "w": "gw"}.get(m.get("gender", ""), ""))
+                hatsu = '<span class="hz">🔰初</span>' if is_first_time(data, m["id"], ev) else ""
+                return f'<span class="pk-pill {kind}">{hatsu}{esc(m["name"])}</span>'
+            md(f'<div class="pk-roster ev-admin-roster">{"".join(apill(m) for m in going)}</div>')
             if watch_roster:  # 管理者のときも、見学の方は参加者の下に
                 md(f'<div class="ev-watch-wrap">{watch_roster}</div>')
         if not past:
