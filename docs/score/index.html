@@ -31,7 +31,7 @@ header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand
 /* 大きなコール表示 */
 .call { background:var(--ink); color:#fff; border-radius:20px; padding:10px 12px 12px; text-align:center; margin-bottom:12px; box-shadow:4px 5px 0 var(--brand); }
 .call .lbl { font-size:13px; color:#ccc; }
-.call .big { font-size:min(40px, 9vw); line-height:1.15; font-weight:900; }
+.call .big { font-size:min(38px, 8.4vw); white-space:nowrap; line-height:1.15; font-weight:900; }
 .call .big .d { color:#777; font-size:50px; vertical-align:6px; margin:0 4px; }
 .call .big .sn { color:var(--y); font-size:1.35em; }
 .call .who { font-size:17px; margin-top:4px; }
@@ -138,7 +138,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="flash hidden" id="flash"></div>
 
 <script>
-const VERSION = "2026-12-14-13", VERSION_LABEL = "12/14版 No.13";
+const VERSION = "2026-12-14-14", VERSION_LABEL = "12/14版 No.14";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
@@ -204,7 +204,7 @@ function rally(w) {
   save(); draw();
   // 押したことが目で分かるように：ボタンが光る・大きな文字がパッと出る・点数がはねる・（対応スマホは）ブルッとふるえる
   hit("win" + w);
-  showFlash(st.over ? `🏆 ${TN(st.over)}の勝ち！` : w === t ? `${w === "A" ? "👈 左" : "右 👉"} ＋1点` : so ? "🔁 サイドアウト" : "🎾 サーブ2回目へ", w);
+  showFlash(st.over ? `🏆 ${st.over === "A" ? "左" : "右"}の勝ち！` : w === t ? `${w === "A" ? "👈 左" : "右 👉"} ＋1点` : so ? "🔁 サイドアウト" : "🎾 サーブ2回目へ", w);
   if (w === t) pop("sc" + w);
   try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
 }
@@ -220,8 +220,8 @@ function draw() {
   const mySlot = st.pos[t][0] === me ? 0 : 1;
   // サーブ何回目か（試合の最初だけは2回目から始まる）
   $("big").innerHTML = st.over
-    ? `🏆 ${TN(st.over)}の勝ち！`
-    : `🎾 サーブ <span class="sn">${st.num}</span>回目`;
+    ? `🏆 ${st.over === "A" ? "左" : "右"}の勝ち！`
+    : `🎾 ${t === "A" ? "左" : "右"}のサーブ <span class="sn">${st.num}</span>回目`;
   $("who").innerHTML = st.over
     ? `${st.sc[st.over]} 対 ${st.sc[other(st.over)]}`
     : `${TN(t)}の <b>${place(t, mySlot)}の人</b> がサーブ` + (!st.log.length ? `<br><small>（試合の最初は2回目から始めます）</small>` : "");
