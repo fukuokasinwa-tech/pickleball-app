@@ -254,7 +254,6 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div id="gGrid" class="lnums"></div>
     <div class="btns" style="margin-top:0" id="gAllBox"><button class="btn" id="gAllG">🔥 全員ガチ練に</button><button class="btn" id="gAllF">🎉 全員楽しむに</button></div>
     <button class="btn hidden" id="lAll" style="margin-top:0">🔄 全員中級にもどす</button>
-    <button class="btn go" id="gSort" style="margin-top:8px;font-size:15px">🔢 番号を並べ替える<br><small style="font-size:12px"><span id="gSortSub">楽しむ方 → ガチ練の方、それぞれ男性 → 女性の順</span></small></button>
     <div id="gCnt" class="note" style="font-weight:900"></div>
     <div class="gcard f"><div class="ghead">🎉 楽しむ方のコート</div>
       <label for="fc">コート数</label><div class="num"><button data-t="fc" data-d="-1">−</button><input id="fc" type="number" inputmode="numeric" value="1" min="1" max="6"><button data-t="fc" data-d="1">＋</button></div>
@@ -543,7 +542,6 @@ function layout(){
   $("grpHow").innerHTML = grouped ? '番号を押すたびに <b class="gt g">🔥 ガチ練</b> ⇄ <b class="gt f">🎉 楽しむ</b> と変わります。'
     : '番号を押すたびに <b class="gt l2">中級</b> → <b class="gt l3">上級</b> → <b class="gt l1">初級</b> と変わります。';
   $("gAllBox").classList.toggle("hidden", !grouped); $("lAll").classList.toggle("hidden", grouped);
-  $("gSortSub").textContent = grouped ? "楽しむ方 → ガチ練の方、それぞれ男性 → 女性の順" : "初級 → 中級 → 上級、それぞれ男性 → 女性の順";
   gKey = "";
 }
 function info(){
@@ -594,18 +592,6 @@ $("gGrid").addEventListener("click", e => { const b = e.target.closest("button[d
   if (grouped) gsel[p] = gOf(p) === "g" ? "f" : "g"; else lsel[p] = {2: 3, 3: 1, 1: 2}[lvOf(p)];
   setFair(); });
 $("lAll").onclick = () => { lsel = {}; setFair(); };
-// 番号を並べ替える：楽しむ方の男性→楽しむ方の女性→ガチ練の方の男性→ガチ練の方の女性 の順に 1番から付け直す
-$("gSort").onclick = () => {
-  const {players, gender} = people(), G = needGender(), order = [];
-  const ks = grouped ? ["f","g"] : [1,2,3], of = p => grouped ? gOf(p) : lvOf(p);
-  for (const k of ks) for (const sx of G ? ["m","w"] : [null]) players.filter(p => of(p) === k && (!sx || gender[p] === sx)).forEach(p => order.push({k, sx, p}));
-  const ns = {}, ng = {}, nn = {};
-  order.forEach((o, i) => { const p = String(i + 1); if (grouped ? o.k === "f" : o.k !== 2) ns[p] = o.k; if (G) ng[p] = o.sx; if (pnames[o.p]) nn[p] = pnames[o.p]; });
-  if (Object.keys(pnames).length) pnames = nn;
-  if (grouped) gsel = ns; else lsel = ns;
-  gGender = G ? ng : null; gKey = ""; setFair();
-  toast("🔢 " + (grouped ? "楽しむ方 → ガチ練の方" : "初級 → 中級 → 上級") + (G ? "（男性 → 女性）" : "") + " の順に並べ替えました");
-};
 $("gAllG").onclick = () => { gsel = {}; setFair(); };
 $("gAllF").onclick = () => { gsel = {}; people().players.forEach(p => gsel[p] = "f"); setFair(); };
 // 参加者には番号を配る。男女を分けるときは、男性が1番から、女性はその続きの番号。
@@ -966,7 +952,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-14-46", VERSION_LABEL = "12/14版 No.46";
+const VERSION = "2026-12-14-47", VERSION_LABEL = "12/14版 No.47";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
