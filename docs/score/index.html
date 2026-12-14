@@ -56,6 +56,17 @@ header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand
 .win { border:3px solid var(--ink); border-radius:18px; padding:18px 6px; font-size:19px; font-weight:900; color:#fff; box-shadow:3px 4px 0 var(--ink); line-height:1.3; }
 .win small { display:block; font-size:12px; font-weight:700; opacity:.9; }
 .win .wt { display:block; font-size:min(24px, 5.6vw); white-space:nowrap; }
+@keyframes hit { 0% { box-shadow:0 0 0 0 rgba(255,225,77,1), 3px 4px 0 var(--ink); transform:scale(.94); }
+  60% { box-shadow:0 0 0 12px rgba(255,225,77,0), 3px 4px 0 var(--ink); transform:scale(1.03); } 100% { transform:scale(1); } }
+.win.hit { animation:hit .5s ease-out; }
+@keyframes pop { 0% { transform:scale(1); } 35% { transform:scale(1.5); color:var(--y); } 100% { transform:scale(1); } }
+.board b.pop { animation:pop .5s ease-out; }
+.flash { position:fixed; left:50%; top:38%; transform:translate(-50%,-50%); z-index:90; color:#fff; font-size:30px; font-weight:900;
+  padding:16px 26px; border-radius:22px; border:4px solid #fff; box-shadow:0 10px 30px rgba(0,0,0,.35); white-space:nowrap; pointer-events:none; }
+.flash.a { background:var(--a); } .flash.b { background:var(--b); }
+@keyframes fl { 0% { opacity:0; transform:translate(-50%,-50%) scale(.6); } 20% { opacity:1; transform:translate(-50%,-50%) scale(1.08); }
+  35% { transform:translate(-50%,-50%) scale(1); } 80% { opacity:1; } 100% { opacity:0; } }
+.flash.show { animation:fl .9s ease-out forwards; }
 .win.a { background:var(--a); } .win.b { background:var(--b); }
 .win:disabled { opacity:.35; }
 .sub { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -124,20 +135,18 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
   <button class="btn go" id="newGame">🆕 新しい試合<br><small style="font-size:11px">じゃんけんから</small></button>
 </div>
 
-<div class="sub" style="margin-top:12px;grid-template-columns:1fr">
-  <button class="btn" id="voiceBtn"></button>
-</div>
-<div class="note" style="text-align:center">11点・2点差で勝ち</div>
+<div class="note" style="text-align:center;margin-top:12px">11点・2点差で勝ち</div>
+<div class="flash hidden" id="flash"></div>
 
 <script>
-const VERSION = "2026-12-14-9", VERSION_LABEL = "12/14版 No.9";
+const VERSION = "2026-12-14-10", VERSION_LABEL = "12/14版 No.10";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
 
 // ---- 状態 ----
 // pos[T] = [右にいる人, 左にいる人]（0=1人目 1=2人目）
-let cfg = {pts: 11, first: "A", voice: "1"};  // 11点・Aチームから（設定画面はなくしてシンプルに）
+let cfg = {pts: 11, first: "A"};  // 11点・Aチームから（設定画面はなくしてシンプルに）
 let st, hist = [];
 function fresh() {
   return {sc: {A: 0, B: 0}, srv: cfg.first, num: 2, pos: {A: [0, 1], B: [0, 1]}, over: null, log: []};
@@ -146,7 +155,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify({cfg, st, hist,
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (d && d.cfg && d.st) { cfg.voice = d.cfg.voice || "1"; cfg.first = d.cfg.first === "B" ? "B" : "A"; st = d.st; hist = d.hist || [];
+    if (d && d.cfg && d.st) { cfg.first = d.cfg.first === "B" ? "B" : "A"; st = d.st; hist = d.hist || [];
       // 試合が終わっている・30分以上さわっていないときは、新しい試合（じゃんけんから）にする
       if (st.over || !d.at || Date.now() - d.at > 30 * 60 * 1000) { st = fresh(); hist = []; }
       return; }
@@ -192,8 +201,12 @@ function rally(w) {
   if (st.over) text = `🏆 ゲーム終了！ ${TN(st.over)}の勝ち（${s[st.over]} - ${s[other(st.over)]}）`;
   st.log.push((so ? "🔁 " : st.over ? "🏆 " : "・") + text.replace(/^🏆 /, "") + "　→ " + callText());
   setMsg(text, so);
-  beep(st.over ? 3 : so ? 2 : 1);
-  save(); draw(); speak();
+  save(); draw();
+  // 押したことが目で分かるように：ボタンが光る・大きな文字がパッと出る・点数がはねる・（対応スマホは）ブルッとふるえる
+  hit("win" + w);
+  showFlash(st.over ? `🏆 ${TN(st.over)}の勝ち！` : w === t ? `${w === "A" ? "👈 左" : "右 👉"} ＋1点` : so ? "🔁 サイドアウト" : "2️⃣ 2番目のサーバー", w);
+  if (w === t) pop("sc" + w);
+  try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
 }
 function callText() {
   const t = st.srv;
@@ -241,31 +254,17 @@ function draw() {
   // 試合が始まる前だけ、じゃんけんで勝ったチームを選べる
   $("jk").classList.toggle("hidden", st.log.length > 0 || !!st.over);
   $("jk").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === cfg.first));
-  $("voiceBtn").textContent = cfg.voice === "1" ? "🔊 点数の読み上げ：オン" : "🔇 点数の読み上げ：オフ";
 }
 
-// ---- 音と読み上げ ----
-let ac;
-function beep(n) {
-  try {
-    ac = ac || new (window.AudioContext || window.webkitAudioContext)();
-    for (let k = 0; k < n; k++) {
-      const o = ac.createOscillator(), g = ac.createGain();
-      o.frequency.value = n === 2 ? 660 : 880; g.gain.value = .12;
-      o.connect(g); g.connect(ac.destination);
-      const t0 = ac.currentTime + k * .16; o.start(t0); o.stop(t0 + .1);
-    }
-  } catch (e) {}
-}
-function speak() {
-  if (cfg.voice !== "1" || !window.speechSynthesis) return;
-  try {
-    speechSynthesis.cancel();
-    const t = st.srv;
-    const text = st.over ? `ゲーム。${TN(st.over)}の勝ち` : `${st.sc[t]}、${st.sc[other(t)]}、${st.num}`;
-    const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 1.05;
-    speechSynthesis.speak(u);
-  } catch (e) {}
+// ---- 押したことが分かる表示 ----
+function hit(id) { const el = $(id); el.classList.remove("hit"); void el.offsetWidth; el.classList.add("hit"); }
+function pop(id) { const el = $(id); el.classList.remove("pop"); void el.offsetWidth; el.classList.add("pop"); }
+let flashTimer;
+function showFlash(text, w) {
+  const f = $("flash");
+  f.textContent = text; f.className = "flash " + (w === "A" ? "a" : "b");
+  void f.offsetWidth; f.classList.add("show");
+  clearTimeout(flashTimer); flashTimer = setTimeout(() => f.classList.add("hidden"), 900);
 }
 
 // ---- ボタン ----
@@ -276,18 +275,17 @@ $("winB").onclick = guard(() => rally("B"));
 $("undo").onclick = () => {
   if (!hist.length) return;
   st = JSON.parse(hist.pop());
-  setMsg("↩ 1つ前にもどしました"); save(); draw(); speak();
+  setMsg("↩ 1つ前にもどしました"); save(); draw();
 };
 $("newGame").onclick = () => {
   if (st.log.length && !st.over && !confirm("今の試合を終わりにして、じゃんけんから始めますか？")) return;
   st = fresh(); hist = [];
-  setMsg("新しい試合です。0-0-2 から始めます"); save(); draw(); speak();
+  setMsg("新しい試合です。0-0-2 から始めます"); save(); draw();
 };
 $("jk").querySelectorAll("button").forEach(b => b.onclick = () => {
   cfg.first = b.dataset.v; st = fresh(); hist = [];
-  setMsg(`${TN(cfg.first)}のサーブから始めます`); save(); draw(); speak();
+  setMsg(`${TN(cfg.first)}のサーブから始めます`); save(); draw();
 });
-$("voiceBtn").onclick = () => { cfg.voice = cfg.voice === "1" ? "0" : "1"; save(); draw(); speak(); };
 
 // 試合中に画面が消えないようにする（対応しているスマホだけ）
 async function keepAwake() { try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e) {} }
