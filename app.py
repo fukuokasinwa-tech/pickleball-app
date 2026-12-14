@@ -3131,49 +3131,7 @@ def match_html(plan: list[dict], pairs: list[list[str]]) -> str:
     return "".join(out)
 
 
-def quick_matches() -> None:
-    """人数とコート数だけで、ランダムのローテーション対戦表を作る（その場ですぐ使う用）。"""
-    with st.expander("⚡ かんたん対戦表（その日の人数とコート数だけで作る）", key="qm_box"):
-        st.caption("人数とコート数を入れると、毎試合ペアが変わるダブルスの対戦表をランダムで作ります。"
-                   "コートに入りきらない人は「休み」になり、休みは全員に同じ回数ずつ、続けて休まないように回ります。")
-        c1, c2, c3 = st.columns(3)
-        n = int(c1.number_input("人数", min_value=4, max_value=40, value=10, step=1, key="qm_n"))
-        courts = int(c2.number_input("コート数", min_value=1, max_value=6, value=3, step=1, key="qm_courts"))
-        fair = matchmaker.fair_rounds(n, courts)
-        rounds = int(c3.number_input("試合数", min_value=1, max_value=40, value=fair, step=1, key=f"qm_rounds_{n}_{courts}",
-                                     help="最初に入っている数にすると、全員の休みの回数がぴったり同じになります"))
-        k = min(courts, n // 4)
-        rest = n - 4 * k
-        if courts > k:
-            st.caption(f"※ {n}人だと同時に使えるのは {k}コートまでです。")
-        st.caption(f"1試合あたり：{k}コートで {4 * k}人が試合、{rest}人が休み")
-        names_text = st.text_area("名前（任意・1行に1人）", key="qm_names", height=90,
-                                  placeholder="空欄なら「1番・2番…」で作ります。名前を入れると、その名前で作ります。")
-        b1, b2 = st.columns(2)
-        make = b1.button("⚡ 対戦表を作る", type="primary", width="stretch", key="qm_make")
-        again = b2.button("🔀 組み直す", width="stretch", key="qm_again", disabled="qm_plan" not in st.session_state)
-        if make or again:
-            names = [x.strip() for x in names_text.splitlines() if x.strip()][:n]
-            names = list(dict.fromkeys(names))
-            names += [f"{i}番" for i in range(1, n + 1) if f"{i}番" not in names][:n - len(names)]
-            seed = int(time.time() * 1000) % 1_000_000
-            st.session_state["qm_plan"] = {"names": names, "plan": matchmaker.rotation(names, rounds, courts, seed)}
-            st.rerun()
-        res = st.session_state.get("qm_plan")
-        if not res:
-            return
-        names, plan = res["names"], res["plan"]
-        md(match_html(plan, []))
-        stats = matchmaker.summary(names, plan)
-        rests = {s["rest"] for s in stats.values()}
-        md("**📊 一人ずつの試合数・休み**" + ("　✅ 全員の休みが同じ回数です" if len(rests) == 1 else "　（休みの差は1回まで）"))
-        md("<br>".join(f"{esc(p)}：{s['games']}試合・休み{s['rest']}回" for p, s in stats.items()))
-        md("**LINE に貼る文章**（右上の📋でコピー）")
-        st.code(matchmaker.plan_text("かんたん", plan), language=None, wrap_lines=True)
-
-
 def admin_matches(data: dict) -> None:
-    quick_matches()
     st.caption("練習会に「参加する」を押した人と当日参加の人で、ダブルスの組み合わせと対戦表を作ります。")
     if not data["events"]:
         st.info("練習会がありません。「📅 練習会」で作成してください。")
@@ -3319,7 +3277,12 @@ def load_sales(data: dict) -> dict:
 
 
 def auto_sales(data: dict, ev: dict) -> int:
-    """その日の売上金の自動計算：🎾 対戦表の参加者（来なかった人を除く・当日参加を含む）× 参加費。"""
+    """売上金の自動計算はやめた（手で入れた金額だけを使う）。"""
+    return 0
+
+
+def _old_auto_sales(data: dict, ev: dict) -> int:
+    """（以前の）自動計算：🎾 対戦表の参加者 × 参加費。自動計算をやめる前の金額を残すためだけに使う。"""
     cfg = load_match(data, ev["id"])
     people = [p for p in match_people(data, ev, cfg) if p["id"] not in cfg["excluded"]]
     return sum(fee_of(p, cfg["fee_normal"], cfg["fee_first"]) for p in people)
@@ -3464,9 +3427,22 @@ def apply_sales_voice(data: dict, cfg: dict, events: list[dict], autos: dict) ->
     st.rerun()
 
 
+def freeze_old_sales(data: dict, cfg: dict) -> None:
+    """自動計算をやめる前に終わっていた練習会は、そのときの自動計算の金額を「入力した金額」として一度だけ残す
+    （月別・総売上の数字が急に0にならないように）。"""
+    if cfg.get("auto_off"):
+        return
+    for e in data["events"]:
+        if e["date"] <= today() and e["id"] not in cfg["amounts"]:
+            if a := _old_auto_sales(data, e):
+                cfg["amounts"][e["id"]] = a
+    cfg["auto_off"] = True
+    save_setting(data, SALES_KEY, json.dumps(cfg, ensure_ascii=False))
+
+
 def event_sales(data: dict, cfg: dict, ev: dict) -> int:
-    """その練習会の売上金（手で直した金額があればそれ、なければ自動計算）。"""
-    return int(cfg["amounts"].get(ev["id"], auto_sales(data, ev)))
+    """その練習会の売上金（入力した金額。入れていなければ0円）。"""
+    return int(cfg["amounts"].get(ev["id"], 0))
 
 
 def fiscal_year(d: date) -> int:
@@ -3530,14 +3506,14 @@ def render_sales_summary(data: dict, cfg: dict) -> None:
                 st.session_state.pop(f"sl_months_{fy}", None)
                 st.session_state["flash"] = f"{fy}年度の月別を保存しました。"
                 st.rerun()
-        st.caption("アプリの記録は、終わった練習会の売上金の合計です（主催者など「参加費がかからない人」は0円で計算。"
-                   "下の表で手入力した金額があればその金額）。")
+        st.caption("アプリの記録は、終わった練習会ごとに下の表で入力した売上金の合計です。")
 
 
 def admin_sales(data: dict) -> None:
     st.caption("練習会ごとの売上金をまとめて、授産売上金提出表（Excel・A4縦）を作ります。"
-               "売上金は「🎾 対戦表」の参加者と参加費から自動で入ります（主催者は0円）。表の「売上金」を押すと直接書き換えられます。")
+               "売上金は、表の「売上金」を押して入力してください（自動計算はしません）。")
     cfg = load_sales(data)
+    freeze_old_sales(data, cfg)
     render_sales_summary(data, cfg)
     t = date.fromisoformat(today())
     c1, c2 = st.columns(2)
@@ -3555,7 +3531,7 @@ def admin_sales(data: dict) -> None:
         return
     with st.expander("⚙ 参加費がかからない人（主催者など）"):
         free_text = st.text_input("お名前（複数のときは「、」で区切る）", value=free_names_text(data), key="sl_free",
-                                  help="ここに入れた人は、売上金と対戦表の参加費の計算で0円になります。")
+                                  help="ここに入れた人は、対戦表の参加費の計算で0円になります。")
         if free_text.strip() != free_names_text(data):
             save_setting(data, FREE_KEY, free_text.strip())
             for k in [k for k in st.session_state if str(k).startswith("sl_table_")]:
@@ -3571,36 +3547,28 @@ def admin_sales(data: dict) -> None:
     base = [{"含める": e["id"] not in cfg["excluded"],
              "受領日": date.fromisoformat(e["date"]),
              "売上先": cfg["dests"].get(e["id"], SALES_DEST),
-             "売上金": int(cfg["amounts"].get(e["id"], autos[e["id"]])),
-             "自動計算": autos[e["id"]],
+             "売上金": int(cfg["amounts"].get(e["id"], 0)),
              "備考": cfg["notes"].get(e["id"], "")} for e in events]
     editor_key = f"sl_table_{start}_{end}"
     edited = st.data_editor(
         base, key=editor_key, hide_index=True, width="stretch", num_rows="fixed",
-        disabled=["受領日", "自動計算"],
+        disabled=["受領日"],
         column_config={
             "含める": st.column_config.CheckboxColumn("含める", width="small"),
             "受領日": st.column_config.DateColumn("受領日", format="YYYY-MM-DD"),
             "売上先": st.column_config.TextColumn("売上先", width="medium"),
             "売上金": st.column_config.NumberColumn("売上金（円）✏️", min_value=0, step=100, format="%,d"),
-            "自動計算": st.column_config.NumberColumn("自動計算", format="%,d", help="対戦表の参加者 × 参加費"),
             "備考": st.column_config.TextColumn("備考"),
         })
     rows = [{"date": r["受領日"], "dest": r["売上先"] or "", "amount": int(r["売上金"] or 0), "note": r["備考"] or ""}
             for r in edited if r["含める"]]
     total = sum(r["amount"] for r in rows)
     md(f"**提出金合計　{total:,}円**（{len(rows)}日分）")
-    manual = [(e, int(r["売上金"] or 0)) for e, r in zip(events, edited) if int(r["売上金"] or 0) != autos[e["id"]]]
-    if manual:
-        st.caption("✏️ 手入力：" + "、".join(f"{short_date(e['date'])} {a:,}円（自動 {autos[e['id']]:,}円）"
-                                            for e, a in manual))
-
-    b1, b2, b3 = st.columns(3)
+    b1, b3 = st.columns(2)
     if b1.button("💾 保存", type="primary", width="stretch", key="sl_save"):
         for e, r in zip(events, edited):
             eid, amount = e["id"], int(r["売上金"] or 0)
-            # 自動計算と同じ金額なら手入力を消して、あとで参加者が変わっても自動で反映されるようにする
-            if amount == autos[eid]:
+            if amount == 0:
                 cfg["amounts"].pop(eid, None)
             else:
                 cfg["amounts"][eid] = amount
@@ -3618,14 +3586,6 @@ def admin_sales(data: dict) -> None:
         save_setting(data, SALES_KEY, json.dumps(cfg, ensure_ascii=False))
         st.session_state.pop(editor_key, None)
         st.session_state["flash"] = "売上表を保存しました。"
-        st.rerun()
-    if b2.button("↩ 自動計算に戻す", width="stretch", key="sl_reset",
-                 help="この期間の手入力した売上金を消して、自動計算の金額に戻します"):
-        for e in events:
-            cfg["amounts"].pop(e["id"], None)
-        save_setting(data, SALES_KEY, json.dumps(cfg, ensure_ascii=False))
-        st.session_state.pop(editor_key, None)
-        st.session_state["flash"] = "自動計算の金額に戻しました。"
         st.rerun()
     xlsx = sales_report.build_xlsx(submit, office, no, rows)
     b3.download_button("📥 Excelで保存", xlsx, width="stretch", key="sl_xlsx",
