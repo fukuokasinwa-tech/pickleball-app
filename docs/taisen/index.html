@@ -113,6 +113,36 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .impbox { display:flex; gap:8px; align-items:center; background:#FFF6E8; border:2.5px solid var(--ink); border-radius:14px; padding:8px 10px; margin:6px 0 10px; }
 .impbox > div { flex:1; font-size:14px; line-height:1.4; } .impbox small { display:block; font-size:11.5px; color:#555; font-weight:700; }
 .impbox button { border:2px solid var(--ink); border-radius:999px; background:#fff; font-family:inherit; font-weight:900; font-size:12px; padding:6px 10px; white-space:nowrap; }
+.easy { display:grid; grid-template-columns:1.2fr 1fr; gap:10px; margin:0 0 12px; }
+.easy .btn { padding:10px 6px; font-size:16px; line-height:1.2; } .easy .btn small { display:block; font-size:11px; font-weight:700; margin-top:2px; }
+.findbox { background:#fff; border:2.5px solid var(--ink); border-radius:16px; padding:10px; margin-bottom:12px; }
+.fhead { font-size:13px; margin-bottom:6px; }
+.fnums { display:grid; grid-template-columns:repeat(5, 1fr); gap:6px; }
+.fnums button { border:2px solid var(--ink); border-radius:10px; background:#fff; font-family:inherit; font-weight:900; font-size:17px; padding:6px 0; color:var(--ink); }
+.fnums button.m { color:#1565C0; } .fnums button.w { color:#D81B60; }
+.fnums button i { display:block; font-style:normal; font-size:10.5px; color:var(--ink); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; padding:0 2px; }
+.fnums button.on { background:var(--y); box-shadow:0 0 0 3px var(--brand); }
+.fwho { font-size:16px; margin:10px 0 4px; }
+.frow { display:flex; gap:8px; align-items:flex-start; font-size:14px; line-height:1.5; padding:5px 0; border-top:1.5px dashed #ddd; }
+.flab { flex-shrink:0; background:#eee; border-radius:6px; padding:0 8px; font-size:12.5px; } .flab.now { background:var(--brand); }
+.frow .fc { color:#E60012; } .frow .fr { color:#666; }
+#plan span.hit { background:var(--y); outline:3px solid var(--brand); border-radius:6px; }
+.big { position:fixed; inset:0; background:#111; color:#fff; z-index:50; overflow:auto; padding:10px 12px 30px; }
+.bigtop { display:flex; justify-content:space-between; align-items:center; font-size:15px; color:var(--brand); margin-bottom:6px; }
+.bigtop button { border:2px solid #fff; background:none; color:#fff; border-radius:999px; padding:6px 14px; font-family:inherit; font-weight:900; font-size:14px; }
+.bgrp { margin-bottom:18px; }
+.bghd { display:inline-block; border-radius:999px; padding:3px 14px; font-size:16px; margin-bottom:4px; } .bghd.f { background:#2E7D32; } .bghd.g { background:#E65100; }
+.bround { font-size:30px; font-weight:900; color:var(--y); margin:2px 0 8px; } .bround small { font-size:14px; color:#aaa; }
+.bcourts { display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:10px; }
+.bcourt { background:#fff; color:var(--ink); border-radius:18px; padding:10px; display:grid; grid-template-columns:1fr auto 1fr; align-items:center; gap:4px 8px; border:4px solid var(--brand); }
+.bcourt .bcn { grid-column:1 / -1; background:var(--y); border-radius:10px; text-align:center; font-size:18px; padding:2px 0; }
+.bcourt .bteam { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.bcourt .bvs { color:#E60012; font-size:18px; }
+.bp { font-size:40px; font-weight:900; line-height:1; text-align:center; } .bp small { display:block; font-size:16px; margin-top:2px; }
+.brest { margin-top:10px; font-size:18px; color:#ddd; }
+.bnext { margin-top:10px; font-size:14px; color:#bbb; line-height:1.6; border-top:1px dashed #555; padding-top:8px; } .bnext b { display:block; color:#fff; }
+.bok { width:100%; margin-top:12px; border:none; border-radius:999px; background:var(--brand); color:var(--ink); font-family:inherit; font-weight:900; font-size:20px; padding:14px; }
+.bback { width:100%; margin-top:8px; border:2px solid #777; border-radius:999px; background:none; color:#ccc; font-family:inherit; font-weight:900; font-size:14px; padding:8px; }
 .lnums button.off { background:#555; color:#fff; text-decoration:line-through; }
 select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; color:var(--ink); }
 .round h3 { display:flex; justify-content:space-between; align-items:center; }
@@ -273,6 +303,8 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button>
   <div class="btns hidden" id="regrpBtns" style="margin-top:8px"><button class="btn" data-k="f" style="font-size:14px;padding:10px 4px">🎉 楽しむ方だけ<br>組み直す</button><button class="btn" data-k="g" style="font-size:14px;padding:10px 4px">🔥 ガチ練の方だけ<br>組み直す</button></div></div>
   <div id="progress" class="progress"></div>
+  <div class="easy"><button class="btn go" id="bigBtn">📺 大きく表示<small>コートに置く・みんなで見る用</small></button><button class="btn" id="findBtn">🔍 自分の試合<small>番号を押すと光る</small></button></div>
+  <div id="findBox" class="findbox hidden"><div class="fhead">自分の番号を押してください</div><div id="findNums" class="fnums"></div><div id="findRes"></div></div>
   <div id="plan"></div>
   <button class="btn copy" id="allBtn" style="margin-bottom:12px">📋 全部の試合を見る</button>
 
@@ -311,6 +343,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div class="note" id="rgMsg" style="color:#E60012"></div>
   </div>
 </div>
+<div id="big" class="big hidden"><div class="bigtop"><span id="bigTitle"></span><button id="bigClose">✕ とじる</button></div><div id="bigBody"></div></div>
 <footer>YAME PICK ─ 八女でピックルボール</footer>
 
 <script>
@@ -637,7 +670,7 @@ function fullGuide(){
 }
 const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const nm = p => { const g = last && last.gender[p], n = last && last.names && last.names[p];
-  return `<span class="${g || ""}">${esc(p)}${n ? `<small class="pnm">${esc(n)}</small>` : ""}</span>`; };
+  return `<span data-p="${esc(p)}" class="${g || ""}${findP === p ? " hit" : ""}">${esc(p)}${n ? `<small class="pnm">${esc(n)}</small>` : ""}</span>`; };
 const tn = p => (last && last.names && last.names[p]) ? `${p} ${last.names[p]}` : `${p}番`;
 function levelTag(m){
   if (!last || last.lmode !== "same") return "";
@@ -746,6 +779,7 @@ function render(){
     ...spare(rd).map(partText), rd.away && rd.away.length ? [`抜けた人：${rd.away.map(tn).join("・")}`] : [])))).join("\n");
   $("guide2").innerHTML = "🎫 " + (last.guide || numberGuide());
   $("regrpBtns").classList.toggle("hidden", !last.grouped);
+  drawFind(); drawBig();
   document.querySelectorAll("#plan .donebtn, #plan .backbtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i, b.dataset.k || null));
   const left = plan.filter(rd => !isDone(rd, null)).length;
   $("progress").textContent = last.grouped ? "" : left ? `${plan.length - left} / ${plan.length} 試合終了（次は第${plan.findIndex(rd => !isDone(rd, null)) + 1}試合）` : "";
@@ -800,6 +834,55 @@ function toggleDone(i, k){
   render();
 }
 let showAll = false;
+// ---- わかりやすく見る（デモ）：大きく表示・自分の試合をさがす ----
+let findP = null;
+$("findBtn").onclick = () => { $("findBox").classList.toggle("hidden"); drawFind(); };
+function whereIs(rd, p){
+  for (const sp of spare(rd)){
+    for (const m of sp.courts) if (m.team1.concat(m.team2).includes(p)){
+      const mine = m.team1.includes(p) ? m.team1 : m.team2, opp = m.team1.includes(p) ? m.team2 : m.team1;
+      const pal = mine.filter(x => x !== p);
+      return `<b class="fc">コート${m.court}</b> ペア ${pal.map(tn).join("・")}／相手 ${opp.map(tn).join("・")}`;
+    }
+    for (const x of sp.singles) if (x.pair.includes(p)) return `<b class="fc">コート${x.court}</b> シングル練習（相手 ${tn(x.pair.find(y => y !== p))}）`;
+  }
+  if ((rd.away || []).includes(p)) return "🚪 抜けている";
+  return `<b class="fr">☕ 休み</b>`;
+}
+function drawFind(){
+  if (!last || $("findBox").classList.contains("hidden")) return;
+  $("findNums").innerHTML = last.players.map(p => `<button data-p="${esc(p)}" class="${last.gender[p] || ""}${findP === p ? " on" : ""}">${esc(p)}${last.names && last.names[p] ? `<i>${esc(last.names[p])}</i>` : ""}</button>`).join("");
+  $("findNums").querySelectorAll("button").forEach(b => b.onclick = () => { findP = findP === b.dataset.p ? null : b.dataset.p; render(); });
+  if (!findP){ $("findRes").innerHTML = ""; return; }
+  const k = last.grouped ? (last.group || {})[findP] : null, from = last.plan.findIndex(rd => !isDone(rd, k));
+  const list = from < 0 ? [] : last.plan.map((rd, i) => i).slice(from, from + 3);
+  $("findRes").innerHTML = `<div class="fwho">🙋 ${esc(tn(findP))}${k ? `（${GI[k]} ${GL[k]}）` : ""}</div>` +
+    (list.length ? list.map((i, j) => `<div class="frow"><span class="flab ${j ? "" : "now"}">${["いま", "次", "その次"][j]}</span><span>第${i + 1}試合：${whereIs(last.plan[i], findP)}</span></div>`).join("")
+      : `<div class="frow">🎉 全部の試合が終わりました</div>`);
+}
+const bigName = p => `<span class="bp">${esc(p)}${last.names && last.names[p] ? `<small>${esc(last.names[p])}</small>` : ""}</span>`;
+function drawBig(){
+  if ($("big").classList.contains("hidden")) return;
+  const ks = GRPS();
+  $("bigBody").innerHTML = ks.map(k => {
+    const i = last.plan.findIndex(rd => !isDone(rd, k));
+    if (i < 0) return `<div class="bgrp">${k ? `<div class="bghd ${k}">${GI[k]} ${GL[k]}</div>` : ""}<div class="bdone">🎉 全${last.plan.length}試合 終了！</div></div>`;
+    const rd = last.plan[i], nx = last.plan[i + 1], parts = spare(rd).filter(sp => !k || sp.grp === k);
+    const courts = parts.flatMap(sp => sp.courts.map(m => `<div class="bcourt"><div class="bcn">コート${m.court}</div><div class="bteam">${m.team1.map(bigName).join("")}</div><div class="bvs">VS</div><div class="bteam">${m.team2.map(bigName).join("")}</div></div>`)
+      .concat(sp.singles.map(x => `<div class="bcourt sg"><div class="bcn">コート${x.court}</div><div class="bteam">${bigName(x.pair[0])}</div><div class="bvs">シングル</div><div class="bteam">${bigName(x.pair[1])}</div></div>`))).join("");
+    const rest = parts.flatMap(sp => sp.singles.length ? [] : sp.rest);
+    const nxt = nx ? spare(nx).filter(sp => !k || sp.grp === k).flatMap(sp => sp.courts.map(m => `コート${m.court}：${m.team1.map(tn).join("・")} vs ${m.team2.map(tn).join("・")}`)) : [];
+    return `<div class="bgrp">${k ? `<div class="bghd ${k}">${GI[k]} ${GL[k]}</div>` : ""}<div class="bround">第${i + 1}試合 <small>/ 全${last.plan.length}試合</small></div>
+      <div class="bcourts">${courts}</div>
+      ${rest.length ? `<div class="brest">☕ 休み：${rest.map(tn).join("・")}</div>` : ""}
+      ${nxt.length ? `<div class="bnext"><b>次の試合（第${i + 2}試合）</b>${nxt.join("<br>")}</div>` : ""}
+      <button class="bok" data-i="${i}" data-k="${k || ""}">✅ 第${i + 1}試合おわり → 次へ</button>
+      ${i > 0 ? `<button class="bback" data-i="${i - 1}" data-k="${k || ""}">↩ 1つ前にもどす</button>` : ""}</div>`;
+  }).join("");
+  $("bigBody").querySelectorAll(".bok, .bback").forEach(b => b.onclick = () => toggleDone(+b.dataset.i, b.dataset.k || null));
+}
+$("bigBtn").onclick = () => { $("big").classList.remove("hidden"); document.body.style.overflow = "hidden"; $("bigTitle").textContent = "📺 " + (last.title || "YAME PICK 対戦表"); drawBig(); };
+$("bigClose").onclick = () => { $("big").classList.add("hidden"); document.body.style.overflow = ""; };
 $("allBtn").onclick = () => { showAll = !showAll; render(); };
 // ---- 途中で抜ける・戻る ----
 let pending = null, callOpen = false;
@@ -931,7 +1014,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-14-40", VERSION_LABEL = "12/14版 No.40";
+const VERSION = "2026-12-14-40d", VERSION_LABEL = "12/14版 No.40 デモ";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
