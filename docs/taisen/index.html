@@ -131,17 +131,17 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .backbtn { display:block; margin:-4px 0 12px auto; background:#fff; border:2px solid var(--ink); border-radius:999px; padding:5px 12px; font-size:13px; font-weight:900; font-family:inherit; color:var(--ink); }
 .alldone { text-align:center; font-weight:900; font-size:17px; padding:14px; background:#fff; border:2.5px dashed var(--ink); border-radius:16px; margin-bottom:12px; }
 /* 試合カードを2列に小さく並べる */
-.rgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:12px; }
+.rgrid { display:grid; grid-template-columns:1fr; gap:10px; margin-bottom:12px; } /* 1試合1行 */
 .rgrid .round { margin:0; border-radius:12px; border-width:2px; }
-.rgrid .round h3 { font-size:13px; padding:4px 6px 4px 8px; gap:4px; }
-.rgrid .donebtn { font-size:12px; padding:3px 8px; border-width:1.5px; white-space:nowrap; flex-shrink:0; }
+.rgrid .round h3 { font-size:15px; padding:5px 8px 5px 12px; gap:4px; }
+.rgrid .donebtn { font-size:13px; padding:4px 12px; border-width:1.5px; white-space:nowrap; flex-shrink:0; }
 .rgrid .round h3 { flex-wrap:wrap; row-gap:3px; } .rgrid .round h3 > span { white-space:nowrap; }
-.rgrid .court { grid-template-columns:1fr auto 1fr; gap:2px 4px; padding:5px 6px; font-size:15px; }
-.rgrid .court .c { grid-column:1 / -1; justify-self:start; font-size:11px; padding:1px 6px; }
+.rgrid .court { grid-template-columns:64px 1fr auto 1fr; gap:2px 8px; padding:7px 10px; font-size:18px; }
+.rgrid .court .c { font-size:12px; padding:2px 0; }
 .rgrid .court > span:nth-child(2) { text-align:right; }
-.rgrid .court .tags { grid-column:1 / -1; }
-.rgrid .court .tag { font-size:10px; padding:1px 5px; }
-.rgrid .rest { font-size:11px; padding:4px 6px 6px; line-height:1.4; }
+.rgrid .court .tags { grid-column:2 / -1; }
+.rgrid .court .tag { font-size:11px; padding:1px 6px; }
+.rgrid .rest { font-size:13px; padding:5px 10px 7px; line-height:1.5; }
 .rgrid .court > span { white-space:normal; }
 .rgrid .round.now { border-color:var(--brand); box-shadow:0 0 0 3px var(--brand); }
 .rlab { display:inline-block; font-size:10px; border-radius:999px; padding:1px 5px; margin-right:3px; vertical-align:1px; }
@@ -966,7 +966,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-14-45", VERSION_LABEL = "12/14版 No.45";
+const VERSION = "2026-12-14-46", VERSION_LABEL = "12/14版 No.46";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
