@@ -109,7 +109,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 </div>
 <div class="sub">
   <button class="btn" id="undo">↩ 1つ戻す</button>
-  <button class="btn go" id="newGame">🆕 新しい試合</button>
+  <button class="btn go" id="newGame">🆕 新しい試合<br><small style="font-size:11px">じゃんけんから</small></button>
 </div>
 
 <div class="sub" style="margin-top:12px;grid-template-columns:1fr">
@@ -118,7 +118,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="note" style="text-align:center">11点・2点差で勝ち</div>
 
 <script>
-const VERSION = "2026-12-14-6", VERSION_LABEL = "12/14版 No.6";
+const VERSION = "2026-12-14-7", VERSION_LABEL = "12/14版 No.7";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
@@ -130,11 +130,14 @@ let st, hist = [];
 function fresh() {
   return {sc: {A: 0, B: 0}, srv: cfg.first, num: 2, pos: {A: [0, 1], B: [0, 1]}, over: null, log: []};
 }
-function save() { try { localStorage.setItem(KEY, JSON.stringify({cfg, st, hist})); } catch (e) {} }
+function save() { try { localStorage.setItem(KEY, JSON.stringify({cfg, st, hist, at: Date.now()})); } catch (e) {} }
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (d && d.cfg && d.st) { cfg.voice = d.cfg.voice || "1"; cfg.first = d.cfg.first === "B" ? "B" : "A"; st = d.st; hist = d.hist || []; return; }
+    if (d && d.cfg && d.st) { cfg.voice = d.cfg.voice || "1"; cfg.first = d.cfg.first === "B" ? "B" : "A"; st = d.st; hist = d.hist || [];
+      // 試合が終わっている・30分以上さわっていないときは、新しい試合（じゃんけんから）にする
+      if (st.over || !d.at || Date.now() - d.at > 30 * 60 * 1000) { st = fresh(); hist = []; }
+      return; }
   } catch (e) {}
   st = fresh();
 }
@@ -257,7 +260,7 @@ $("undo").onclick = () => {
   setMsg("↩ 1つ前にもどしました"); save(); draw(); speak();
 };
 $("newGame").onclick = () => {
-  if (st.log.length && !st.over && !confirm("今の試合を終わりにして、0-0-2 から始めますか？")) return;
+  if (st.log.length && !st.over && !confirm("今の試合を終わりにして、じゃんけんから始めますか？")) return;
   st = fresh(); hist = [];
   setMsg("新しい試合です。0-0-2 から始めます"); save(); draw(); speak();
 };
