@@ -68,6 +68,12 @@ label { display:block; font-size:13px; margin:8px 0 4px; }
 .opts { display:flex; gap:6px; flex-wrap:wrap; }
 .opt { border:2.5px solid var(--ink); border-radius:12px; padding:7px 12px; background:#fff; font-weight:900; font-size:14px; color:var(--ink); }
 .opt.on { background:var(--ink); color:var(--brand); }
+.board { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:12px; }
+.board div { border:3px solid var(--ink); border-radius:16px; color:#fff; text-align:center; padding:6px 4px 8px; box-shadow:3px 4px 0 var(--ink); }
+.board .a { background:var(--a); } .board .b { background:var(--b); }
+.board small { display:block; font-size:14px; }
+.board b { display:block; font-size:44px; line-height:1.05; }
+.board .sv { outline:4px solid var(--y); outline-offset:-8px; }
 .jk { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:12px; margin-bottom:12px; text-align:center; box-shadow:4px 5px 0 var(--brand); }
 .jk .q { font-size:18px; margin-bottom:8px; }
 .jk .jb { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
@@ -91,6 +97,11 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
   <div class="q">✊✌️✋ じゃんけんに勝ったのは？</div>
   <div class="jb"><button class="a" data-v="A">👈 左のチーム</button><button class="b" data-v="B">右のチーム 👉</button></div>
   <small>勝ったチームからサーブします（0-0-2 から）</small>
+</div>
+
+<div class="board">
+  <div class="a" id="bdA"><small>👈 左のチーム</small><b id="scA">0</b></div>
+  <div class="b" id="bdB"><small>右のチーム 👉</small><b id="scB">0</b></div>
 </div>
 
 <div class="call" id="call">
@@ -118,7 +129,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="note" style="text-align:center">11点・2点差で勝ち</div>
 
 <script>
-const VERSION = "2026-12-14-7", VERSION_LABEL = "12/14版 No.7";
+const VERSION = "2026-12-14-8", VERSION_LABEL = "12/14版 No.8";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
@@ -200,6 +211,13 @@ function draw() {
     ? `🏆 <b>${TN(st.over)}の勝ち！</b>`
     : `🎾 ${TN(t)}の <b>${place(t, mySlot)}の人</b> がサーブ<br>（${st.num}番目のサーバー）`;
   $("call").classList.toggle("over", !!st.over);
+  // 左右のチームの点数をいつも表示（サーブ中のチームに🎾）
+  for (const T of ["A", "B"]) {
+    $("sc" + T).textContent = st.sc[T];
+    const on = !st.over && T === t;
+    $("bd" + T).classList.toggle("sv", on);
+    $("bd" + T).querySelector("small").textContent = (T === "A" ? "👈 左のチーム" : "右のチーム 👉") + (on ? " 🎾" : st.over === T ? " 🏆" : "");
+  }
   // ゲームポイント
   let gp = "";
   if (!st.over && st.sc[t] >= cfg.pts - 1 && st.sc[t] > st.sc[o]) gp = `<span class="gp">あと1点で${TN(t)}の勝ち</span>`;
