@@ -139,7 +139,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="flash hidden" id="flash"></div>
 
 <script>
-const VERSION = "2026-12-14-11", VERSION_LABEL = "12/14版 No.11";
+const VERSION = "2026-12-14-12", VERSION_LABEL = "12/14版 No.12";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
@@ -294,7 +294,18 @@ document.addEventListener("visibilitychange", () => { if (document.visibilitySta
 keepAwake();
 
 load(); save(); draw();
-if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js", {updateViaCache: "none"}).then(r => r.update()).catch(() => {});
+// 開いたときに新しい版があれば、自動で入れかえる（点数はスマホに保存してあるので消えない）
+(async () => {
+  try {
+    const res = await fetch("./index.html?check=" + Date.now(), {cache: "no-store"});
+    const m = (await res.text()).match(/const VERSION = "([^"]+)"/);
+    if (m && m[1] !== VERSION && sessionStorage.getItem("score-reloaded") !== m[1]) {
+      sessionStorage.setItem("score-reloaded", m[1]);
+      location.replace("./?v=" + Date.now());
+    }
+  } catch (e) {}
+})();
 </script>
 </body>
 </html>

@@ -950,7 +950,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-14-49", VERSION_LABEL = "12/14版 No.49";
+const VERSION = "2026-12-14-50", VERSION_LABEL = "12/14版 No.50";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
@@ -983,6 +983,8 @@ const keepPos = () => { try { sessionStorage.setItem("yp_pos_taisen", String(scr
 addEventListener("pagehide", keepPos); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") keepPos(); });
 document.querySelectorAll(".tabs a").forEach(a => a.addEventListener("click", keepPos));
 try { const y = +sessionStorage.getItem("yp_pos_taisen"); if (y) requestAnimationFrame(() => setTimeout(() => scrollTo(0, y), 30)); } catch(e){}
+// 得点タブは毎回ちがう印を付けて開き、古い画面が出ないようにする
+document.querySelectorAll('.tabs a[href="../score/"]').forEach(a => a.addEventListener("click", () => { a.href = "../score/?v=" + Date.now(); }));
 </script>
 </body>
 </html>

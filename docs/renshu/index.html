@@ -894,7 +894,7 @@ $("rotMake").onclick = () => {
 if (ROT.inp){ $("rotN").value = ROT.inp.N; $("rotC").value = ROT.inp.C; $("rotM").value = ROT.inp.M; $("rotMix").checked = ROT.inp.mix; $("rotNames").value = ROT.inp.names || ""; }
 if (ROT.plan) $("rotBox").open = true;
 rotDraw();
-const VERSION = "renshu-2026-12-14-48", VERSION_LABEL = "No.48";
+const VERSION = "renshu-2026-12-14-49", VERSION_LABEL = "No.49";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
@@ -1003,6 +1003,8 @@ const keepPos = () => { try { sessionStorage.setItem("yp_pos_renshu", String(scr
 addEventListener("pagehide", keepPos); document.addEventListener("visibilitychange", () => { if (document.visibilityState === "hidden") keepPos(); });
 document.querySelectorAll(".tabs a").forEach(a => a.addEventListener("click", keepPos));
 try { const y = +sessionStorage.getItem("yp_pos_renshu"); if (y) requestAnimationFrame(() => setTimeout(() => scrollTo(0, y), 30)); } catch(e){}
+// 得点タブは毎回ちがう印を付けて開き、古い画面が出ないようにする
+document.querySelectorAll('.tabs a[href="../score/"]').forEach(a => a.addEventListener("click", () => { a.href = "../score/?v=" + Date.now(); }));
 </script>
 </body>
 </html>

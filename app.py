@@ -1946,7 +1946,9 @@ SCORE_URL = "https://fukuokasinwa-tech.github.io/pickleball-app/score/"
 
 def render_score_button() -> None:
     """試合中に点数とサーブの順番をスマホで数える「得点カウンター」へのボタン（だれでも見られる）。"""
-    md(f'<a class="pk-score-btn" id="sec-score" href="{SCORE_URL}" target="_blank" rel="noopener">'
+    # 毎回ちがう印（?v=）を付けて、スマホに残っている古い画面ではなく必ず最新のページを開く
+    url = f"{SCORE_URL}?v={int(datetime.now().timestamp()) // 60}"
+    md(f'<a class="pk-score-btn" id="sec-score" href="{url}" target="_blank" rel="noopener">'
        '🔢 得点カウンターを開く<small>押すだけで点数とサーブ順がわかります（ネットがなくても使えます）</small></a>')
 
 
@@ -2704,7 +2706,7 @@ def admin_share() -> None:
 OFFLINE_PAGES = [
     ("⚡ かんたん対戦表（オフライン）", "https://fukuokasinwa-tech.github.io/pickleball-app/taisen/"),
     ("🏓 練習メニュー（オフライン）", "https://fukuokasinwa-tech.github.io/pickleball-app/renshu/"),
-    ("🔢 得点カウンター（オフライン）", "https://fukuokasinwa-tech.github.io/pickleball-app/score/"),
+    ("🔢 得点カウンター（オフライン）", SCORE_URL),
 ]
 
 
