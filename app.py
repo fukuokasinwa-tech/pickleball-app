@@ -962,6 +962,10 @@ a.pk-map-btn {
 }
 [class*="st-key-gal_"] iframe { border-radius: 12px; }
 .pk-gal-cap { font-weight: 800; line-height: 1.6; padding: 0 4px; }
+.pk-score-btn { display: block; text-align: center; text-decoration: none !important; color: #111 !important; background: #FFE14D;
+  border: 3px solid #111; border-radius: 18px; box-shadow: 4px 5px 0 #FE971A; padding: 14px 10px; margin: 14px 0 6px;
+  font-weight: 900; font-size: 1.15rem; line-height: 1.4; }
+.pk-score-btn small { display: block; font-size: 0.8rem; font-weight: 700; color: #333; }
 .pk-rules-lead { font-weight: 700; line-height: 1.6; padding: 0 4px 6px; font-size: 0.92rem; }
 
 /* ---- お問い合わせ（入力欄まで出して、説明は「詳しく」に） ---- */
@@ -1594,7 +1598,7 @@ def line_link(text: str) -> str:
 
 
 NAV_ITEMS = [("schedule", "🏓", "参加する"), ("calendar", "📅", "カレンダー"), ("voice", "😆", "感想"),
-             ("news", "📣", "お知らせ"), ("gallery", "📸", "ギャラリー"), ("rules", "📘", "ルール"), ("access", "📍", "場所"), ("line", "💬", "オプチャ"),
+             ("news", "📣", "お知らせ"), ("gallery", "📸", "ギャラリー"), ("rules", "📘", "ルール"), ("score", "🔢", "得点"), ("access", "📍", "場所"), ("line", "💬", "オプチャ"),
              ("contact", "📮", "問い合わせ")]
 
 
@@ -1934,6 +1938,16 @@ def render_rules() -> None:
     for tab, path in zip(st.tabs(RULE_TABS), paths):
         with tab:
             st.image(path, width="stretch")
+    render_score_button()
+
+
+SCORE_URL = "https://fukuokasinwa-tech.github.io/pickleball-app/score/"
+
+
+def render_score_button() -> None:
+    """試合中に点数とサーブの順番をスマホで数える「得点カウンター」へのボタン（だれでも見られる）。"""
+    md(f'<a class="pk-score-btn" id="sec-score" href="{SCORE_URL}" target="_blank" rel="noopener">'
+       '🔢 得点カウンターを開く<small>押すだけで点数とサーブ順がわかります（ネットがなくても使えます）</small></a>')
 
 
 def pill(data: dict, m: dict, ev: dict, me: dict | None, lv: int = 0) -> str:
@@ -2690,6 +2704,7 @@ def admin_share() -> None:
 OFFLINE_PAGES = [
     ("⚡ かんたん対戦表（オフライン）", "https://fukuokasinwa-tech.github.io/pickleball-app/taisen/"),
     ("🏓 練習メニュー（オフライン）", "https://fukuokasinwa-tech.github.io/pickleball-app/renshu/"),
+    ("🔢 得点カウンター（オフライン）", "https://fukuokasinwa-tech.github.io/pickleball-app/score/"),
 ]
 
 
@@ -2710,7 +2725,7 @@ def admin_offline_links() -> None:
                 st.link_button(label, url, use_container_width=True)
                 st.code(url, language=None, wrap_lines=True)
         st.caption("一度ネットのある所で開いておくと、コートなどネットがない所でも使えます。"
-                   "2つのページは上のボタンで行き来できます。")
+                   "3つのページは上のボタンで行き来できます。")
     # アプリが使っている大元のスプレッドシート（似た名前のコピーとまちがえないように）
     target = str(secret_section("gsheets").get("spreadsheet", ""))
     if target:

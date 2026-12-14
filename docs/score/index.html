@@ -64,9 +64,6 @@ header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand
 
 /* 設定 */
 label { display:block; font-size:13px; margin:8px 0 4px; }
-.names { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-.names input { width:100%; border:2px solid var(--ink); border-radius:10px; padding:8px; font-size:15px; font-weight:700; }
-.names .ha { color:var(--a); } .names .hb { color:var(--b); }
 .opts { display:flex; gap:6px; flex-wrap:wrap; }
 .opt { border:2.5px solid var(--ink); border-radius:12px; padding:7px 12px; background:#fff; font-weight:900; font-size:14px; color:var(--ink); }
 .opt.on { background:var(--ink); color:var(--brand); }
@@ -103,64 +100,20 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
   <button class="btn go" id="newGame">🆕 新しい試合</button>
 </div>
 
-<div class="card" style="margin-top:16px">
-  <details id="setBox">
-    <summary>⚙️ 名前・設定</summary>
-    <label>名前（なくてもOK・右側にいる人から）</label>
-    <div class="names">
-      <div><span class="ha">Aチーム 右</span><input id="nA0" placeholder="A1"></div>
-      <div><span class="ha">Aチーム 左</span><input id="nA1" placeholder="A2"></div>
-      <div><span class="hb">Bチーム 右</span><input id="nB0" placeholder="B1"></div>
-      <div><span class="hb">Bチーム 左</span><input id="nB1" placeholder="B2"></div>
-    </div>
-    <label>何点で勝ち？（2点差が必要）</label>
-    <div class="opts" id="ptOpts">
-      <button class="opt" data-v="11">11点</button><button class="opt" data-v="15">15点</button><button class="opt" data-v="21">21点</button>
-    </div>
-    <label>最初にサーブするチーム</label>
-    <div class="opts" id="firstOpts">
-      <button class="opt" data-v="A">Aチーム</button><button class="opt" data-v="B">Bチーム</button>
-    </div>
-    <label>読み上げ（スマホが点数を声で言う）</label>
-    <div class="opts" id="voiceOpts">
-      <button class="opt" data-v="1">🔊 する</button><button class="opt" data-v="0">🔇 しない</button>
-    </div>
-    <div class="note">名前・設定を変えたら「🆕 新しい試合」を押すと反映されます（名前だけは今の試合にもすぐ反映）。</div>
-  </details>
+<div class="sub" style="margin-top:12px;grid-template-columns:1fr">
+  <button class="btn" id="voiceBtn"></button>
 </div>
-
-<div class="card">
-  <details>
-    <summary>📘 数え方のルール（ダブルス）</summary>
-    <div class="rules">
-      ・コールは <b>サーブ側の点 - 相手の点 - サーバー番号</b> の順。<br>
-      ・試合の最初は <b>0-0-2</b> から（最初のチームはサーバー1人だけ）。<br>
-      ・点が入るのは <b>サーブ側がラリーに勝ったときだけ</b>。<br>
-      ・サーブ側が勝ったら、サーバーはパートナーと <b>左右を入れかわって</b> 続けてサーブ。<br>
-      ・サーブ側が負けたら、1番目→ <b>2番目のサーバー</b> へ。2番目も負けたら <b>サイドアウト</b>（相手のサーブ）。<br>
-      ・サイドアウト後は、その時 <b>右側にいる人</b> が1番目のサーバー。<br>
-      ・サーブは <b>対角線</b>（ななめ向かい）へ。<br>
-      ・<b>11点・2点差</b> で勝ち。
-    </div>
-  </details>
-</div>
-
-<div class="card">
-  <details>
-    <summary>📝 この試合の記録</summary>
-    <div class="log" id="log"></div>
-  </details>
-</div>
+<div class="note" style="text-align:center">11点・2点差で勝ち。最初にサーブするチームを「A」にしてください。</div>
 
 <script>
-const VERSION = "2026-12-14-1", VERSION_LABEL = "12/14版 No.1";
+const VERSION = "2026-12-14-2", VERSION_LABEL = "12/14版 No.2";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
 
 // ---- 状態 ----
 // pos[T] = [右にいる人, 左にいる人]（0=1人目 1=2人目）
-let cfg = {names: {A: ["", ""], B: ["", ""]}, pts: 11, first: "A", voice: "1"};
+let cfg = {pts: 11, first: "A", voice: "1"};  // 11点・Aチームから（設定画面はなくしてシンプルに）
 let st, hist = [];
 function fresh() {
   return {sc: {A: 0, B: 0}, srv: cfg.first, num: 2, pos: {A: [0, 1], B: [0, 1]}, over: null, log: []};
@@ -169,23 +122,11 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify({cfg, st, hist}
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (d && d.cfg && d.st) { cfg = Object.assign(cfg, d.cfg); st = d.st; hist = d.hist || []; return; }
+    if (d && d.cfg && d.st) { cfg.voice = d.cfg.voice || "1"; st = d.st; hist = d.hist || []; return; }
   } catch (e) {}
   st = fresh();
 }
-// 対戦表から「#n=名前1,名前2,名前3,名前4」で名前を受け取る
-function fromHash() {
-  const m = location.hash.match(/n=([^&]+)/);
-  if (!m) return;
-  try {
-    const a = decodeURIComponent(m[1]).split(",");
-    cfg.names = {A: [a[0] || "", a[1] || ""], B: [a[2] || "", a[3] || ""]};
-    st = fresh(); hist = [];
-    history.replaceState(null, "", location.pathname);
-  } catch (e) {}
-}
 const other = t => t === "A" ? "B" : "A";
-const pname = (t, i) => cfg.names[t][i] || (t + (i + 1));
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
 // サーブしている人：1番目は（サイドアウト直後に）右にいた人、2番目はそのパートナー
@@ -205,11 +146,11 @@ function rally(w) {
     st.sc[t]++;
     st.pos[t] = [st.pos[t][1], st.pos[t][0]];   // サーバーは左右を入れかわる
     st.who = me;
-    text = `${t}チームに1点！ ${pname(t, me)}さんが続けてサーブ`;
+    text = `${t}チームに1点！ 同じ人が${st.pos[t][0] === me ? "右" : "左"}側に移って続けてサーブ`;
   } else if (st.num === 1) {
     st.num = 2;
     st.who = 1 - me;                              // パートナーが2番目のサーバー
-    text = `2番目のサーバーへ → ${pname(t, st.who)}さん`;
+    text = `2番目のサーバーへ → パートナー（${st.pos[t][0] === st.who ? "右" : "左"}側の人）がサーブ`;
   } else {
     st.srv = other(t); st.num = 1; st.who = null; // サイドアウト：右にいる人から
     so = true;
@@ -239,7 +180,7 @@ function draw() {
     : `${st.sc[t]}<span class="d">-</span>${st.sc[o]}<span class="d">-</span><span class="sn">${st.num}</span>`;
   $("who").innerHTML = st.over
     ? `🏆 <b>${st.over}チームの勝ち！</b>`
-    : `🎾 サーブ：<b>${esc(pname(t, me))}</b>（${t}チーム）<br>${st.num}番目のサーバー・<b>${side}側</b>から`;
+    : `🎾 ${t}チームの <b>${side}側の人</b> がサーブ<br>（${st.num}番目のサーバー）`;
   $("call").classList.toggle("over", !!st.over);
   // ゲームポイント
   let gp = "";
@@ -252,7 +193,7 @@ function draw() {
     const i = st.pos[T][slot];
     const isS = !st.over && T === t && i === me;
     const isR = !st.over && T === o && slot === rcvSide;
-    return `<div class="p${isS ? " srv" : ""}${isR ? " rcv" : ""}"><span class="nm">${isS ? "🎾 " : ""}${esc(pname(T, i))}</span><small>${T}チーム・${slot === 0 ? "右" : "左"}${isR ? "・レシーブ" : ""}</small></div>`;
+    return `<div class="p${isS ? " srv" : ""}${isR ? " rcv" : ""}"><span class="nm">${isS ? "🎾 サーブ" : isR ? "レシーブ" : T + "チーム"}</span><small>${T}チーム・${slot === 0 ? "右" : "左"}側</small></div>`;
   };
   $("court").innerHTML =
     `<div class="half tb">${cell("B", 0)}${cell("B", 1)}</div><div class="net"></div>` +
@@ -261,10 +202,7 @@ function draw() {
   $("subA").textContent = st.over ? "" : (t === "A" ? "＝Aに1点" : (st.num === 1 ? "＝Bは2番目へ" : "＝サイドアウト"));
   $("subB").textContent = st.over ? "" : (t === "B" ? "＝Bに1点" : (st.num === 1 ? "＝Aは2番目へ" : "＝サイドアウト"));
   $("undo").disabled = !hist.length;
-  $("log").innerHTML = st.log.length ? st.log.map(esc).join("<br>") : "まだ記録はありません";
-  for (const [id, v] of [["ptOpts", String(cfg.pts)], ["firstOpts", cfg.first], ["voiceOpts", cfg.voice]])
-    $(id).querySelectorAll(".opt").forEach(b => b.classList.toggle("on", b.dataset.v === v));
-  ["A", "B"].forEach(T => [0, 1].forEach(i => { const el = $("n" + T + i); if (document.activeElement !== el) el.value = cfg.names[T][i]; }));
+  $("voiceBtn").textContent = cfg.voice === "1" ? "🔊 点数の読み上げ：オン" : "🔇 点数の読み上げ：オフ";
 }
 
 // ---- 音と読み上げ ----
@@ -306,20 +244,14 @@ $("newGame").onclick = () => {
   st = fresh(); hist = [];
   setMsg("新しい試合です。0-0-2 から始めます"); save(); draw(); speak();
 };
-for (const [id, k] of [["ptOpts", "pts"], ["firstOpts", "first"], ["voiceOpts", "voice"]])
-  $(id).querySelectorAll(".opt").forEach(b => b.onclick = () => {
-    cfg[k] = k === "pts" ? +b.dataset.v : b.dataset.v;
-    if (!st.log.length) st = fresh();   // まだ始まっていなければすぐ反映
-    save(); draw();
-  });
-["A", "B"].forEach(T => [0, 1].forEach(i => $("n" + T + i).oninput = e => { cfg.names[T][i] = e.target.value.trim(); save(); draw(); }));
+$("voiceBtn").onclick = () => { cfg.voice = cfg.voice === "1" ? "0" : "1"; save(); draw(); speak(); };
 
 // 試合中に画面が消えないようにする（対応しているスマホだけ）
 async function keepAwake() { try { if (navigator.wakeLock) await navigator.wakeLock.request("screen"); } catch (e) {} }
 document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") keepAwake(); });
 keepAwake();
 
-load(); fromHash(); save(); draw();
+load(); save(); draw();
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 </script>
 </body>
