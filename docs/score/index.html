@@ -40,15 +40,16 @@ header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand
 .call .gp { display:inline-block; background:#E60012; color:#fff; border-radius:999px; padding:2px 12px; font-size:14px; margin-top:6px; }
 
 /* 小さいコート図 */
-.cwrap { display:grid; grid-template-columns:1fr; gap:0; border:3px solid var(--ink); border-radius:14px; overflow:hidden; margin-bottom:12px; background:#5B8F5B; }
-.half { display:grid; grid-template-columns:1fr 1fr; gap:3px; padding:3px; }
+.cwrap { display:grid; grid-template-columns:1fr 8px 1fr; gap:0; border:3px solid var(--ink); border-radius:14px; overflow:hidden; margin-bottom:12px; background:#5B8F5B; }
+.half { display:grid; grid-template-columns:1fr; gap:3px; padding:3px; }
 .half .p { background:rgba(255,255,255,.92); border-radius:10px; padding:8px 4px; text-align:center; font-size:15px; min-height:54px; display:flex; flex-direction:column; justify-content:center; }
 .half .p small { font-size:11px; color:#666; }
 .half .p.srv { background:var(--y); outline:3px solid var(--ink); }
 .half .p.rcv { outline:3px dashed #fff; }
 .half.ta .p .nm { color:var(--a); } .half.tb .p .nm { color:var(--b); }
-.net { background:#fff; height:6px; position:relative; }
-.net::after { content:"ネット"; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; font-size:10px; padding:0 6px; border-radius:4px; }
+.net { background:#fff; position:relative; }
+.net::after { content:"ネット"; position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); background:#fff; font-size:10px; padding:4px 1px; border-radius:4px; writing-mode:vertical-rl; }
+.eye { text-align:center; font-size:12px; color:#555; margin:-6px 0 10px; }
 
 /* 大きな2つのボタン */
 .wins { display:grid; grid-template-columns:1fr 1fr; gap:10px; margin-bottom:10px; }
@@ -89,7 +90,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 
 <div class="jk" id="jk">
   <div class="q">✊✌️✋ じゃんけんに勝ったのは？</div>
-  <div class="jb"><button class="a" data-v="A">Aチーム</button><button class="b" data-v="B">Bチーム</button></div>
+  <div class="jb"><button class="a" data-v="A">👈 左のチーム</button><button class="b" data-v="B">右のチーム 👉</button></div>
   <small>勝ったチームからサーブします（0-0-2 から）</small>
 </div>
 
@@ -101,12 +102,13 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 </div>
 
 <div class="cwrap" id="court"></div>
+<div class="eye">👀 コートの横（ネットの横）に立って見たときの図です</div>
 
 <div class="msg" id="msg">ラリーに勝ったチームのボタンを押してください</div>
 
 <div class="wins">
-  <button class="win a" id="winA">Aチームが<br>ラリーに勝った<small id="subA"></small></button>
-  <button class="win b" id="winB">Bチームが<br>ラリーに勝った<small id="subB"></small></button>
+  <button class="win a" id="winA">👈 左のチームが<br>ラリーに勝った<small id="subA"></small></button>
+  <button class="win b" id="winB">右のチームが 👉<br>ラリーに勝った<small id="subB"></small></button>
 </div>
 <div class="sub">
   <button class="btn" id="undo">↩ 1つ戻す</button>
@@ -119,7 +121,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="note" style="text-align:center">11点・2点差で勝ち</div>
 
 <script>
-const VERSION = "2026-12-14-3", VERSION_LABEL = "12/14版 No.3";
+const VERSION = "2026-12-14-4", VERSION_LABEL = "12/14版 No.4";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
@@ -140,6 +142,9 @@ function load() {
   st = fresh();
 }
 const other = t => t === "A" ? "B" : "A";
+// A＝見ている人の左のチーム、B＝右のチーム。slot 0 はそのチームから見て右側（左チームなら手前、右チームなら奥）
+const TN = t => t === "A" ? "左のチーム" : "右のチーム";
+const place = (t, slot) => (t === "A") === (slot === 0) ? "手前" : "奥";
 const esc = s => String(s).replace(/[&<>"]/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;"}[c]));
 
 // サーブしている人：1番目は（サイドアウト直後に）右にいた人、2番目はそのパートナー
@@ -159,20 +164,20 @@ function rally(w) {
     st.sc[t]++;
     st.pos[t] = [st.pos[t][1], st.pos[t][0]];   // サーバーは左右を入れかわる
     st.who = me;
-    text = `${t}チームに1点！ 同じ人が${st.pos[t][0] === me ? "右" : "左"}側に移って続けてサーブ`;
+    text = `${TN(t)}に1点！ 同じ人が${place(t, st.pos[t][0] === me ? 0 : 1)}に移って続けてサーブ`;
   } else if (st.num === 1) {
     st.num = 2;
     st.who = 1 - me;                              // パートナーが2番目のサーバー
-    text = `2番目のサーバーへ → パートナー（${st.pos[t][0] === st.who ? "右" : "左"}側の人）がサーブ`;
+    text = `2番目のサーバーへ → パートナー（${place(t, st.pos[t][0] === st.who ? 0 : 1)}の人）がサーブ`;
   } else {
     st.srv = other(t); st.num = 1; st.who = null; // サイドアウト：右にいる人から
     so = true;
-    text = `サイドアウト！ ${st.srv}チームのサーブ`;
+    text = `サイドアウト！ ${TN(st.srv)}のサーブ`;
   }
   const s = st.sc;
   const goal = cfg.pts;
   for (const T of ["A", "B"]) if (s[T] >= goal && s[T] - s[other(T)] >= 2) st.over = T;
-  if (st.over) text = `🏆 ゲーム終了！ ${st.over}チームの勝ち（${s[st.over]} - ${s[other(st.over)]}）`;
+  if (st.over) text = `🏆 ゲーム終了！ ${TN(st.over)}の勝ち（${s[st.over]} - ${s[other(st.over)]}）`;
   st.log.push((so ? "🔁 " : st.over ? "🏆 " : "・") + text.replace(/^🏆 /, "") + "　→ " + callText());
   setMsg(text, so);
   beep(st.over ? 3 : so ? 2 : 1);
@@ -187,33 +192,32 @@ function callText() {
 function setMsg(t, so) { const m = $("msg"); m.textContent = t; m.className = "msg" + (so ? " so" : ""); }
 function draw() {
   const t = st.srv, o = other(t), me = server();
-  const side = st.pos[t][0] === me ? "右" : "左";
+  const mySlot = st.pos[t][0] === me ? 0 : 1;
   $("big").innerHTML = st.over
     ? `${st.sc[st.over]}<span class="d">-</span>${st.sc[other(st.over)]}`
     : `${st.sc[t]}<span class="d">-</span>${st.sc[o]}<span class="d">-</span><span class="sn">${st.num}</span>`;
   $("who").innerHTML = st.over
-    ? `🏆 <b>${st.over}チームの勝ち！</b>`
-    : `🎾 ${t}チームの <b>${side}側の人</b> がサーブ<br>（${st.num}番目のサーバー）`;
+    ? `🏆 <b>${TN(st.over)}の勝ち！</b>`
+    : `🎾 ${TN(t)}の <b>${place(t, mySlot)}の人</b> がサーブ<br>（${st.num}番目のサーバー）`;
   $("call").classList.toggle("over", !!st.over);
   // ゲームポイント
   let gp = "";
-  if (!st.over && st.sc[t] >= cfg.pts - 1 && st.sc[t] > st.sc[o]) gp = `<span class="gp">あと1点で${t}チームの勝ち</span>`;
+  if (!st.over && st.sc[t] >= cfg.pts - 1 && st.sc[t] > st.sc[o]) gp = `<span class="gp">あと1点で${TN(t)}の勝ち</span>`;
   $("gp").innerHTML = gp;
-  // コート図：上がBチーム（向こう向き）、下がAチーム（手前）
-  // Aチームは手前から見て「右」が画面の右。Bチームは向かい合うので「右」が画面の左。
-  const rcvSide = side === "右" ? 0 : 1;   // サーブは対角線＝相手の同じ側（右なら相手の右）
+  // コート図：左が左のチーム(A)、右が右のチーム(B)。サーブは対角線＝相手チームの同じ slot へ
+  const rcvSide = mySlot;
   const cell = (T, slot) => {
     const i = st.pos[T][slot];
     const isS = !st.over && T === t && i === me;
     const isR = !st.over && T === o && slot === rcvSide;
-    return `<div class="p${isS ? " srv" : ""}${isR ? " rcv" : ""}"><span class="nm">${isS ? "🎾 サーブ" : isR ? "レシーブ" : T + "チーム"}</span><small>${T}チーム・${slot === 0 ? "右" : "左"}側</small></div>`;
+    return `<div class="p${isS ? " srv" : ""}${isR ? " rcv" : ""}"><span class="nm">${isS ? "🎾 サーブ" : isR ? "レシーブ" : "　"}</span><small>${place(T, slot)}</small></div>`;
   };
   $("court").innerHTML =
-    `<div class="half tb">${cell("B", 0)}${cell("B", 1)}</div><div class="net"></div>` +
-    `<div class="half ta">${cell("A", 1)}${cell("A", 0)}</div>`;
+    `<div class="half ta">${cell("A", 1)}${cell("A", 0)}</div><div class="net"></div>` +
+    `<div class="half tb">${cell("B", 0)}${cell("B", 1)}</div>`;
   $("winA").disabled = $("winB").disabled = !!st.over;
-  $("subA").textContent = st.over ? "" : (t === "A" ? "＝Aに1点" : (st.num === 1 ? "＝Bは2番目へ" : "＝サイドアウト"));
-  $("subB").textContent = st.over ? "" : (t === "B" ? "＝Bに1点" : (st.num === 1 ? "＝Aは2番目へ" : "＝サイドアウト"));
+  $("subA").textContent = st.over ? "" : (t === "A" ? "＝左に1点" : (st.num === 1 ? "＝右は2番目へ" : "＝サイドアウト"));
+  $("subB").textContent = st.over ? "" : (t === "B" ? "＝右に1点" : (st.num === 1 ? "＝左は2番目へ" : "＝サイドアウト"));
   $("undo").disabled = !hist.length;
   // 試合が始まる前だけ、じゃんけんで勝ったチームを選べる
   $("jk").classList.toggle("hidden", st.log.length > 0 || !!st.over);
@@ -239,7 +243,7 @@ function speak() {
   try {
     speechSynthesis.cancel();
     const t = st.srv;
-    const text = st.over ? `ゲーム。${st.over}チームの勝ち` : `${st.sc[t]}、${st.sc[other(t)]}、${st.num}`;
+    const text = st.over ? `ゲーム。${TN(st.over)}の勝ち` : `${st.sc[t]}、${st.sc[other(t)]}、${st.num}`;
     const u = new SpeechSynthesisUtterance(text); u.lang = "ja-JP"; u.rate = 1.05;
     speechSynthesis.speak(u);
   } catch (e) {}
@@ -262,7 +266,7 @@ $("newGame").onclick = () => {
 };
 $("jk").querySelectorAll("button").forEach(b => b.onclick = () => {
   cfg.first = b.dataset.v; st = fresh(); hist = [];
-  setMsg(`${cfg.first}チームのサーブから始めます`); save(); draw(); speak();
+  setMsg(`${TN(cfg.first)}のサーブから始めます`); save(); draw(); speak();
 });
 $("voiceBtn").onclick = () => { cfg.voice = cfg.voice === "1" ? "0" : "1"; save(); draw(); speak(); };
 
