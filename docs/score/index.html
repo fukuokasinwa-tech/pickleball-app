@@ -100,8 +100,6 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
   <div id="gp"></div>
 </div>
 
-<div class="cwrap" id="court"></div>
-<div class="eye">👀 コートの横（ネットの横）に立って見たときの図です</div>
 
 <div class="msg" id="msg">ラリーに勝ったチームのボタンを押してください</div>
 
@@ -120,7 +118,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="note" style="text-align:center">11点・2点差で勝ち</div>
 
 <script>
-const VERSION = "2026-12-14-5", VERSION_LABEL = "12/14版 No.5";
+const VERSION = "2026-12-14-6", VERSION_LABEL = "12/14版 No.6";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
@@ -211,7 +209,7 @@ function draw() {
     const isR = !st.over && T === o && slot === rcvSide;
     return `<div class="p${isS ? " srv" : ""}${isR ? " rcv" : ""}"><span class="nm">${isS ? "🎾 サーブ" : isR ? "レシーブ" : "　"}</span><small>${place(T, slot)}</small></div>`;
   };
-  $("court").innerHTML =
+  if ($("court")) $("court").innerHTML =
     `<div class="half ta">${cell("A", 1)}${cell("A", 0)}</div><div class="net"></div>` +
     `<div class="half tb">${cell("B", 0)}${cell("B", 1)}</div>`;
   $("winA").disabled = $("winB").disabled = !!st.over;
