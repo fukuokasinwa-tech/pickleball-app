@@ -1949,7 +1949,8 @@ def render_score_button() -> None:
     # 毎回ちがう印（?v=）を付けて、スマホに残っている古い画面ではなく必ず最新のページを開く
     url = f"{SCORE_URL}?v={int(datetime.now().timestamp()) // 60}"
     md(f'<a class="pk-score-btn" id="sec-score" href="{url}" target="_blank" rel="noopener">'
-       '🔢 得点カウンターを開く<small>押すだけで点数とサーブ順がわかります（ネットがなくても使えます）</small></a>')
+       '📱 試合の点数をスマホで数える'
+       '<small>試合中に「今なん点？」「次はだれがサーブ？」が、押すだけでわかる得点表です。ネットがなくても使えます</small></a>')
 
 
 def pill(data: dict, m: dict, ev: dict, me: dict | None, lv: int = 0) -> str:
