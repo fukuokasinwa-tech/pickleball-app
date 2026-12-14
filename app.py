@@ -845,8 +845,10 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="st-key-lvtap_"] button { background: var(--pill); color: var(--ink); border: 2.5px solid var(--ink); border-radius: 999px;
   min-height: 0; padding: 7px 15px; }
 [class*="st-key-lvtap_"] button p { font-weight: 900; font-size: 1.05rem; }
+/* 管理者だけの色分け：自分（家族）＝オレンジ、男性＝青、女性＝ピンク、未設定＝いつもの色 */
 [class*="st-key-lvbme_"] button { background: var(--brand); }
-[class*="st-key-lvbfirst_"] button { background: var(--red); color: #fff; }
+[class*="st-key-lvbm_"] button { background: #1E6FD9; color: #fff; }
+[class*="st-key-lvbw_"] button { background: #FF9CC6; color: var(--ink); }
 .ev-lvbox .lv { font-size: .75rem; border-radius: 5px; padding: 1px 6px; }
 .pk-pill .hatsu { background: var(--ink); color: #fff; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
 .pk-pill .src { font-size: .82rem; font-weight: 800; }
@@ -2019,7 +2021,8 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
         first_txt += f'<span class="ev-first ev-wcnt">👀 見学 {len(watchers)}人</span>'
     notes = ""
     if n_first:
-        notes += '<div class="ev-note">🔴 赤いお名前 ＝ 今回が初参加の方です。みんなで歓迎しましょう！</div>'
+        notes += ('<div class="ev-note">🔰初 ＝ 今回が初参加の方　🟦 男性　🩷 女性　🟧 自分</div>' if lv_tap else
+                  '<div class="ev-note">🔴 赤いお名前 ＝ 今回が初参加の方です。みんなで歓迎しましょう！</div>')
 
     with st.container(key=f"evcard_{ev['id']}" + ("_gachi" if is_gachi_event(ev) else "")):
         md(f"""<div class="ev-top">
@@ -2036,12 +2039,12 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
             with st.container(horizontal=True, gap="small", key=f"lvtap_{ev['id']}"):
                 for m in going:
                     lv = lv_of(m)
-                    # 色はいつもの名前と同じ（初参加は赤、自分・家族はオレンジ）。中の「初級・中級・上級」だけがタップで変わる
-                    kind = ("first" if is_first_time(data, m["id"], ev)
-                            else "me" if me and (m["id"] == me["id"] or m["family_of"] == me["id"]) else "n")
-                    # 管理者だけに見える：「男」「女」の文字（未設定は「？」）
-                    gmark = {"m": "男", "w": "女"}.get(m.get("gender", ""), "？")
-                    if st.button(f"{m['name']}　{gmark}・{LEVEL_NAMES[lv]}", key=f"lvb{kind}_{ev['id']}_{m['id']}_{lv}", width="content"):
+                    # 管理者だけの色分け：自分・家族はオレンジ、男性は青、女性はピンク（未設定はいつもの色）
+                    # 初参加の人は名前の前に「🔰初」。中の「初級・中級・上級」だけがタップで変わる
+                    kind = ("me" if me and (m["id"] == me["id"] or m["family_of"] == me["id"])
+                            else {"m": "m", "w": "w"}.get(m.get("gender", ""), "n"))
+                    hatsu = "🔰初 " if is_first_time(data, m["id"], ev) else ""
+                    if st.button(f"{hatsu}{m['name']}　{LEVEL_NAMES[lv]}", key=f"lvb{kind}_{ev['id']}_{m['id']}_{lv}", width="content"):
                         new = NEXT_LEVEL[lv]
                         set_member_level(data, m["id"], new)
                         st.session_state["flash"] = f"{m['name']} さんを{LEVEL_NAMES[new]}にしました"
