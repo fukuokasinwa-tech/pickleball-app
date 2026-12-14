@@ -155,6 +155,27 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 .tag { font-size:11px; border-radius:6px; padding:2px 7px; margin-left:4px; color:#fff; vertical-align:2px; white-space:nowrap; display:inline-block; line-height:1.4; }
 .tag.mx { background:#8E24AA; } .tag.mm { background:#1565C0; } .tag.ww { background:#D81B60; } .tag.mw { background:#777; }
 .copy { width:100%; margin-top:8px; }
+.rot summary { font-size:16px; font-weight:900; cursor:pointer; }
+.rot .rrow { display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px; margin:10px 0; }
+.rot input[type=number] { width:100%; border:2px solid var(--ink); border-radius:12px; padding:8px 4px; font-size:20px; font-weight:900; text-align:center; font-family:inherit; }
+.rot .rkind { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:8px; }
+.rot .chk { display:flex; gap:6px; align-items:center; font-size:13.5px; margin:8px 0; }
+.rteam { font-size:13px; line-height:1.7; background:#FFF6E8; border:2px solid var(--ink); border-radius:12px; padding:8px 10px; margin:10px 0; }
+.rteam b.a { color:#0a6fd6; } .rteam b.b { color:#E60012; }
+.rhalf { background:var(--ink); color:var(--brand); border-radius:12px; padding:8px 12px; margin:12px 0 8px; font-size:14px; line-height:1.5; }
+.rhalf small { display:block; color:#fff; font-size:12px; font-weight:700; }
+.rnd { background:#fff; border:2.5px solid var(--ink); border-radius:14px; margin-bottom:10px; overflow:hidden; }
+.rnd h4 { margin:0; background:#eee; font-size:14px; padding:5px 10px; display:flex; justify-content:space-between; align-items:center; }
+.rnd.cur { box-shadow:0 0 0 3px var(--brand); } .rnd.cur h4 { background:var(--brand); }
+.rnd.done { opacity:.45; }
+.rl { display:grid; grid-template-columns:76px 1fr 22px 1fr; align-items:center; gap:4px; padding:5px 10px; border-bottom:1.5px dashed #ddd; font-size:16px; }
+.rl .ln { font-size:11.5px; background:var(--y); border:2px solid var(--ink); border-radius:8px; text-align:center; padding:1px 0; white-space:nowrap; }
+.rl .ra { text-align:right; color:#0a6fd6; } .rl .rb { color:#E60012; } .rl .x { text-align:center; color:#999; }
+.rl .ra, .rl .rb { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; font-weight:900; }
+.rnd .rest { padding:5px 10px 7px; }
+.rnav { position:sticky; bottom:66px; display:grid; grid-template-columns:1fr 1.2fr 1fr; gap:8px; margin-top:8px; z-index:5; }
+.rnav .btn { padding:10px 4px; font-size:14px; }
+.rstat { font-size:13px; line-height:1.6; margin-top:8px; }
 footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 
 /* ---- 練習メニュー用 ---- */
@@ -290,6 +311,18 @@ body.qton { padding-bottom:190px; }
     <div class="ebtns"><button class="btn" id="addBtn">＋ 練習を追加</button><button class="btn" id="resetMenu">↺ 最初の内容に戻す</button></div>
     <button class="btn go copy" id="startBtn">▶ この練習で始める</button>
   </div>
+  <details class="card rot" id="rotBox"><summary>🔄 大人数のディンク回し（組み合わせ表）</summary>
+    <div class="note">正面ディンク・クロスディンクを、<b>できるだけいろんな人と当たる</b>ように回す表を自動でつくります。2チーム（A・B）に分かれ、笛ごとに決まった方向へ1つずれるだけです。</div>
+    <div class="rkind"><button class="lmode on" data-k="front">🏓 正面ディンク<small>1面に3組（全員が打てる）</small></button><button class="lmode" data-k="cross">↗️ クロスディンク<small>1面に2組（待ちあり）</small></button></div>
+    <div class="rrow"><div><label>人数</label><input type="number" id="rotN" min="4" max="60" value="18" inputmode="numeric"></div>
+      <div><label>コート数</label><input type="number" id="rotC" min="1" max="10" value="3" inputmode="numeric"></div>
+      <div><label>1回の分数</label><input type="number" id="rotM" min="1" max="10" value="2" inputmode="numeric"></div></div>
+    <label class="chk"><input type="checkbox" id="rotMix" checked> 後半もつくる（チームを混ぜて、別の人とも当たる）</label>
+    <label>名前（なくてもOK・1行に1人。書かなければ番号で出ます）</label>
+    <textarea id="rotNames" rows="3" placeholder="例：&#10;山田&#10;佐藤"></textarea>
+    <button class="btn go copy" id="rotMake" style="width:100%;margin-top:10px">📋 組み合わせ表をつくる</button>
+    <div id="rotOut"></div>
+  </details>
   <div class="card" id="savedBox"><label>💾 保存した練習（名前をつけて呼び出せます）</label>
   <div id="savedList"></div>
   <button class="btn" id="saveSetup" style="margin-top:8px;font-size:14px;padding:9px 4px">💾 いまの練習を名前をつけて保存</button></div>
@@ -769,7 +802,99 @@ try { const st = JSON.parse(localStorage.getItem("yp_renshu_timer") || "null");
 drawTimer();
 
 // ---- 版（バージョン）の表示と更新 ----
-const VERSION = "renshu-2026-12-12-46", VERSION_LABEL = "No.46";
+
+// ---- 大人数のディンク回し（組み合わせ表） ----
+// Aチームは番号の前半、Bチームは後半。全員が入れるとき：Aは動かず、Bだけ1つずれる。
+// 待ちが出るとき：Aは右へ、Bは左へ1つずつ（反対向き）。場所の数を奇数にすると、毎回ちがう相手になる。
+const ROT = {kind: "front", plan: null, cur: 0, names: []};
+try { Object.assign(ROT, JSON.parse(localStorage.getItem("yp_renshu_rot") || "{}")); } catch(e){}
+const rotSave = () => { try { localStorage.setItem("yp_renshu_rot", JSON.stringify(ROT)); } catch(e){} };
+function rotHalf(A, B, S){
+  let L = Math.max(A.length, B.length); const fixed = L <= S;
+  if (!fixed && L % 2 === 0) L++;
+  const rounds = [];
+  for (let r = 0; r < L; r++){
+    const sa = Array(L).fill(null), sb = Array(L).fill(null);
+    A.forEach((p, i) => sa[fixed ? i : (i + r) % L] = p);
+    B.forEach((p, i) => sb[fixed ? (i + r) % L : ((i - r) % L + L) % L] = p);
+    const lanes = [], rest = [];
+    for (let k = 0; k < L; k++){
+      if (k < Math.min(S, L) && sa[k] != null && sb[k] != null) lanes.push([k, sa[k], sb[k]]);
+      else { if (sa[k] != null) rest.push(sa[k]); if (sb[k] != null) rest.push(sb[k]); }
+    }
+    rounds.push({lanes, rest});
+  }
+  return {fixed, L, rounds};
+}
+function rotMake(N, C, kind, mix){
+  const per = kind === "cross" ? 2 : 3, S = C * per, nA = Math.ceil(N / 2);
+  const A = [], B = []; for (let i = 1; i <= N; i++) (i <= nA ? A : B).push(i);
+  const halves = [{A, B, ...rotHalf(A, B, S)}];
+  if (mix){ // 奇数の場所（1・3・5…）の人が、向かい側の人と入れかわる
+    const A2 = [], B2 = [];
+    for (let i = 0; i < Math.max(A.length, B.length); i++){
+      const a = A[i], b = B[i];
+      if (i % 2 === 0){ if (b != null) A2.push(b); if (a != null) B2.push(a); }
+      else { if (a != null) A2.push(a); if (b != null) B2.push(b); }
+    }
+    halves.push({A: A2, B: B2, ...rotHalf(A2, B2, S)});
+  }
+  return {N, C, kind, per, S, halves};
+}
+const rotLane = (k, plan) => { const c = Math.floor(k / plan.per) + 1, j = k % plan.per;
+  return c + "面 " + (plan.kind === "cross" ? ["右クロス", "左クロス"][j] : ["左", "中", "右"][j]); };
+const rotName = p => esc(ROT.names[p - 1] || (p + "番"));
+function rotDraw(){
+  document.querySelectorAll("#rotBox .rkind .lmode").forEach(b => b.classList.toggle("on", b.dataset.k === ROT.kind));
+  const plan = ROT.plan, out = $("rotOut");
+  if (!plan){ out.innerHTML = ""; return; }
+  let h = "", no = 0; const met = {}, rests = {};
+  const meet = (a, b) => { (met[a] = met[a] || new Set()).add(b); (met[b] = met[b] || new Set()).add(a); };
+  plan.halves.forEach((hf, hi) => {
+    const nm = list => list.map(rotName).join("・");
+    h += `<div class="rteam">${plan.halves.length > 1 ? `<b>${hi ? "後半" : "前半"}</b>　` : ""}<b class="a">Aチーム</b>：${nm(hf.A)}<br><b class="b">Bチーム</b>：${nm(hf.B)}</div>`;
+    h += `<div class="rhalf">${hi ? "🔀 後半" : "▶ 前半"}（${hf.rounds.length}回）`
+      + `<small>${hf.fixed ? "笛が鳴ったら、<b>Bチームだけ</b>となりへ1つずれる（いちばん最後の場所の人は、最初の場所へ）。Aチームは動きません。"
+                           : "笛が鳴ったら、<b>Aチームは右へ・Bチームは左へ</b>1つずれる。コートの外の待ち場所も順番に入ります。"}`
+      + `${hi ? "<br>後半の始めに、1・3・5…番目の場所の人が、向かい側の人と入れかわります。" : ""}</small></div>`;
+    hf.rounds.forEach(rd => {
+      const i = no++, cls = i === ROT.cur ? " cur" : i < ROT.cur ? " done" : "";
+      h += `<div class="rnd${cls}" data-i="${i}"><h4><span>第${i + 1}回</span><span>${i === ROT.cur ? "▶ いま" : ""}</span></h4>`;
+      rd.lanes.forEach(([k, a, b]) => { meet(a, b); h += `<div class="rl"><span class="ln">${rotLane(k, plan)}</span><span class="ra">${rotName(a)}</span><span class="x">⇔</span><span class="rb">${rotName(b)}</span></div>`; });
+      rd.rest.forEach(p => rests[p] = (rests[p] || 0) + 1);
+      h += rd.rest.length ? `<div class="rest">待ち：<b>${rd.rest.map(rotName).join("・")}</b></div>` : "";
+      h += `</div>`;
+    });
+  });
+  const total = no, cnt = Object.values(met).map(s => s.size), mn = Math.min(...cnt), mx = Math.max(...cnt);
+  const rv = Object.values(rests);
+  h = `<div class="rstat">全部で <b>${total}回</b>（1回${$("rotM").value || 2}分 → 約${total * (+$("rotM").value || 2)}分）<br>`
+    + `1人あたり <b>${mn === mx ? mn : mn + "〜" + mx}人</b> のちがう相手と練習できます`
+    + (rv.length ? `<br>待ちは1人 ${Math.min(...rv) === Math.max(...rv) ? Math.max(...rv) : Math.min(...rv) + "〜" + Math.max(...rv)}回` : "<br>待ちはありません（全員がずっと打てます）")
+    + `</div>` + h
+    + `<div class="rnav"><button class="btn" id="rotPrev">◀ 戻す</button><button class="btn go" id="rotTimer">⏱ ${ROT.cur < total ? "第" + (ROT.cur + 1) + "回" : "終了"}のタイマー</button><button class="btn" id="rotNext">次へ ▶</button></div>`
+    + `<button class="btn" id="rotClear" style="width:100%;margin-top:10px;font-size:13px;padding:8px">🗑 表を消す</button>`;
+  out.innerHTML = h;
+  $("rotPrev").onclick = () => { if (ROT.cur > 0){ ROT.cur--; rotSave(); rotDraw(); rotScroll(); } };
+  $("rotNext").onclick = () => { if (ROT.cur < total){ ROT.cur++; rotSave(); rotDraw(); rotScroll(); if (ROT.cur >= total) toast("🎉 全部終わりました"); } };
+  $("rotTimer").onclick = () => qOpen({t: "ディンク回し 第" + Math.min(ROT.cur + 1, total) + "回", min: +$("rotM").value || 2, p: []});
+  $("rotClear").onclick = () => { if (confirm("組み合わせ表を消しますか？")){ ROT.plan = null; ROT.cur = 0; rotSave(); rotDraw(); } };
+  out.querySelectorAll(".rnd").forEach(el => el.onclick = () => { ROT.cur = +el.dataset.i; rotSave(); rotDraw(); });
+}
+function rotScroll(){ const el = document.querySelector(".rnd.cur"); if (el) el.scrollIntoView({behavior: "smooth", block: "center"}); }
+document.querySelectorAll("#rotBox .rkind .lmode").forEach(b => b.onclick = () => { ROT.kind = b.dataset.k; rotSave(); rotDraw(); });
+$("rotMake").onclick = () => {
+  const N = Math.max(4, Math.min(60, +$("rotN").value || 0)), C = Math.max(1, Math.min(10, +$("rotC").value || 0));
+  if (ROT.plan && ROT.cur > 0 && !confirm("いまの表を作り直しますか？")) return;
+  ROT.names = $("rotNames").value.split("\n").map(t => t.trim()).filter(Boolean).slice(0, N);
+  ROT.plan = rotMake(N, C, ROT.kind, $("rotMix").checked); ROT.cur = 0;
+  ROT.inp = {N, C, M: +$("rotM").value || 2, mix: $("rotMix").checked, names: $("rotNames").value};
+  rotSave(); rotDraw(); toast("📋 組み合わせ表をつくりました");
+};
+if (ROT.inp){ $("rotN").value = ROT.inp.N; $("rotC").value = ROT.inp.C; $("rotM").value = ROT.inp.M; $("rotMix").checked = ROT.inp.mix; $("rotNames").value = ROT.inp.names || ""; }
+if (ROT.plan) $("rotBox").open = true;
+rotDraw();
+const VERSION = "renshu-2026-12-14-47", VERSION_LABEL = "No.47";
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 try { const seen = localStorage.getItem("yp_renshu_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_renshu_ver", VERSION); } catch(e){}
 function setState(cls, text){ const el = $("verState"); el.className = "verstate " + cls; el.textContent = text; }
