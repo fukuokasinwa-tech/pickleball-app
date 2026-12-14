@@ -152,6 +152,7 @@ select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10
 #call.done #callBody { filter:grayscale(1); opacity:.5; }
 #call.done .calldone { background:#fff; }
 .tag.sg { background:#0a8a3a; }
+.tag.rpp { background:#5D4037; } .tag.rpm { background:#B71C1C; }
 .court.singles { background:#EAF7EE; }
 .court.free { color:#999; }
 .ccourt.freec { background:#555; color:#ddd; font-size:20px; font-weight:900; }
@@ -718,10 +719,22 @@ const spare = rd => rd.sp || partsOf(rd).map(pt => ({...pt, singles: [], free: [
 function render(){
   const {players, plan, gender} = last;
   assignSpare(plan);
+  // 同じペア・同じ対戦が前にもあったら「何回目」かを出す（第1試合から順に数える）
+  const REP = {}, tk = t => t.slice().sort((a, b) => a - b).join("・");
+  { const seenP = {}, seenM = {};
+    plan.forEach((rd, i) => rd.courts.forEach(m => {
+      const a = tk(m.team1), b = tk(m.team2), mk = [a, b].sort().join(" vs ");
+      seenP[a] = (seenP[a] || 0) + 1; seenP[b] = (seenP[b] || 0) + 1; seenM[mk] = (seenM[mk] || 0) + 1;
+      REP[i + "|" + a] = seenP[a]; REP[i + "|" + b] = seenP[b]; REP[i + "|M|" + mk] = seenM[mk];
+    })); }
+  const repTag = (i, m) => { if (i == null) return "";
+    const a = tk(m.team1), b = tk(m.team2), mc = REP[i + "|M|" + [a, b].sort().join(" vs ")] || 1;
+    if (mc >= 2) return `<span class="tag rpm">🔁 同じ対戦 ${mc}回目</span>`;
+    return [a, b].filter(t => (REP[i + "|" + t] || 1) >= 2).map(t => `<span class="tag rpp">🔁 ${esc(t)}番ペア ${REP[i + "|" + t]}回目</span>`).join(""); };
   const SEP = last.names && Object.keys(last.names).length ? "<br>" : "・"; // 名前があるときは1人1行
   const ghd = sp => sp.grp ? `<div class="ghd ${sp.grp}">${GI[sp.grp]} ${GL[sp.grp]}</div>` : "";
   const partHtml = sp => ghd(sp) +
-    sp.courts.map(m => `<div class="court"><span class="c">コート${m.court}</span><span>${m.team1.map(nm).join(SEP)}</span><span class="vs">vs</span><span>${m.team2.map(nm).join(SEP)}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender))}</div>`).join("") +
+    sp.courts.map(m => `<div class="court"><span class="c">コート${m.court}</span><span>${m.team1.map(nm).join(SEP)}</span><span class="vs">vs</span><span>${m.team2.map(nm).join(SEP)}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender) + repTag(sp.ri, m))}</div>`).join("") +
     sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}</span><div class="tags"><span class="tag sg">シングル練習 or 休憩</span></div></div>`).join("") +
     sp.free.map(c => `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`).join("") +
     (sp.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
@@ -730,7 +743,7 @@ function render(){
   const roundHtml = (rd, i, k, lab) => { const d = isDone(rd, k), aw = (rd.away || []).filter(p => !k || GG[p] === k);
     const L = d ? '<span class="rlab fin">終了</span>' : lab === "now" ? '<span class="rlab now">いま</span>' : lab === "next" ? '<span class="rlab next">次</span>' : "";
     return `<div class="round${d ? " done" : ""}${lab === "now" ? " now" : ""}" id="rd-${k || "a"}-${i}"><h3><span>${L}第${i+1}試合</span><button class="donebtn" data-i="${i}" data-k="${k || ""}">${d ? "↩ 戻す" : "✅終了"}</button></h3>` +
-    spare(rd).filter(sp => !k || sp.grp === k).map(sp => partHtml({...sp, grp: null})).join("") +
+    spare(rd).filter(sp => !k || sp.grp === k).map(sp => partHtml({...sp, grp: null, ri: i})).join("") +
     (aw.length ? `<div class="rest away">🚪 抜けた人：<b>${aw.map(nm).join("、")}</b></div>` : "") + `</div>`; };
   // 終わっていない試合を、グループごとに3試合まで表示（「終了」を押すと次の試合が出てくる）
   $("plan").innerHTML = ks.map(k => {
@@ -953,7 +966,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-14-44", VERSION_LABEL = "12/14版 No.44";
+const VERSION = "2026-12-14-45", VERSION_LABEL = "12/14版 No.45";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
