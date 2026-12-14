@@ -695,20 +695,19 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-time { color: #E60012; font-family: 'Noto Sans JP', 'Hiragino Kaku Gothic ProN', 'Yu Gothic', sans-serif !important;
   font-weight: 900 !important; font-size: 1.12em; letter-spacing: .01em; font-variant-numeric: tabular-nums;
   -webkit-text-stroke: .3px #E60012; }
-/* 見学の案内：参加者一覧の「👀 見学」と同じ緑（自分ノートの緑） */
 .ev-watch-note { position: relative; margin: 14px 14px 12px; padding: 18px 14px 12px; border-radius: 18px;
-  background: #06C755; border: 2px solid #048A3B;
-  font-size: .86rem; font-weight: 800; line-height: 1.5; color: #fff; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
+  background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 65%, #24180a 100%); border: 2px solid #C8A24A;
+  font-size: .86rem; font-weight: 800; line-height: 1.5; color: #e9e9e9; box-shadow: 0 6px 14px rgba(0,0,0,.18); }
 .ev-watch-note::before { content: ""; position: absolute; top: -9px; left: 50%; width: 16px; height: 16px; transform: translateX(-50%) rotate(45deg);
-  background: #06C755; border-left: 2px solid #048A3B; border-top: 2px solid #048A3B; }
-.ev-watch-note .wn-badge { position: absolute; top: -13px; left: 14px; background: #fff; color: #048A3B; border: 2px solid #048A3B; border-radius: 6px;
-  padding: 1px 12px 2px; font-size: .78rem; font-weight: 900; letter-spacing: .04em; }
-.ev-watch-note .wn-badge b { color: #048A3B; font-weight: 900; }
-.ev-watch-note .wn-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(255,255,255,.35); }
+  background: #1c1c1c; border-left: 2px solid #C8A24A; border-top: 2px solid #C8A24A; }
+.ev-watch-note .wn-badge { position: absolute; top: -13px; left: 14px; background: #C8A24A; color: #111; border-radius: 6px;
+  padding: 2px 12px 3px; font-size: .78rem; font-weight: 900; letter-spacing: .04em; }
+.ev-watch-note .wn-badge b { color: #111; font-weight: 900; }
+.ev-watch-note .wn-row { display: flex; align-items: center; gap: 10px; padding: 4px 0; border-bottom: 1px solid rgba(200,162,74,.25); }
 .ev-watch-note .wn-row:last-child { border-bottom: none; }
-.ev-watch-note .wn-ic { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid #fff;
+.ev-watch-note .wn-ic { flex: none; width: 26px; height: 26px; border-radius: 8px; border: 1.5px solid #C8A24A;
   display: grid; place-items: center; font-size: .82rem; }
-.ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #fff; }
+.ev-watch-note .wn-row b, .ev-watch-note .wn-one b { font-weight: 900; color: #E8C978; }
 .ev-watch-note .wn-one { text-align: center; line-height: 1.6; white-space: nowrap; font-size: .9rem; }
 /* ガチ枠の練習会：ステップアップメンバーと同じ配色（黒＋金） */
 [class*="st-key-evcard_"][class*="_gachi"] { background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 60%, #241708 100%) !important;
