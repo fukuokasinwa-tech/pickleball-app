@@ -1194,6 +1194,19 @@ def member_levels(data: dict) -> dict[str, int]:
     return out
 
 
+LEVEL_START = "2026-12-14"  # この日からあとに登録した人は、レベルを決めるまで初級
+
+
+def skill_of(data: dict, m: dict, lvs: dict[str, int]) -> int:
+    """メンバーのレベル（1初級・2中級・3上級）。管理者が決めていない人は、
+    はじめて参加の人（この日以降に登録した人・まだ一度も参加していない人）は初級、それ以外は中級。"""
+    if m["id"] in lvs:
+        return lvs[m["id"]]
+    new = (m.get("created_at") or "")[:10] >= LEVEL_START
+    never = m["id"] not in experienced_ids(data) and play_count(data, m["id"]) == 0
+    return 1 if new or never else 2
+
+
 def taisen_import_url(title: str, people: list[tuple[str, int]]) -> str:
     """対戦表のページに、参加者の名前とレベルを渡すURL（初級→中級→上級の順に番号をつける）。"""
     people = sorted(people, key=lambda x: x[1])  # 同じレベルの中は参加した順のまま
@@ -1913,7 +1926,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
 
     admin = is_admin_view(data, me)
     lvs = member_levels(data) if admin else {}
-    lv_of = lambda m: lvs.get(m["id"], 2)  # まだ決めていない人は中級
+    lv_of = lambda m: skill_of(data, m, lvs)  # まだ決めていない人：はじめての人は初級、それ以外は中級
     roster = "".join(pill(data, m, ev, me, lv_of(m) if admin else 0) for m in going)
     def wpill(m: dict) -> str:  # 見学の方は、参加者と同じ大きさのボタン風で、色と「見学」の印で分ける
         mine = me and (m["id"] == me["id"] or m["family_of"] == me["id"])
@@ -3753,18 +3766,19 @@ def admin_gachi(data: dict) -> None:
 def admin_levels(data: dict) -> None:
     lvs = member_levels(data)
     members = sorted(data["members"], key=lambda m: m["created_at"])
-    n = {v: sum(lvs.get(m["id"], 2) == v for m in members) for v in (1, 2, 3)}
+    cur = {m["id"]: skill_of(data, m, lvs) for m in members}
+    n = {v: sum(x == v for x in cur.values()) for v in (1, 2, 3)}
     with st.expander(f"🏷 レベル（初級 {n[1]}・中級 {n[2]}・上級 {n[3]}人）🔒管理者だけ", key="adm_levels"):
         st.caption("ここで決めたレベルは管理者にだけ表示されます（一般の方には見えません）。"
                    "練習会の参加者の名前に「初・中・上」の印がつき、「⚡ この参加者で対戦表をつくる」で対戦表にもそのまま入ります。"
-                   "決めていない人は中級になります。")
+                   "はじめて参加の人（新しく登録した人・まだ参加したことがない人）は、自動で初級になります。")
         label = {m["id"]: m["name"] + (f"（{find(data['members'], m['family_of'])['name']}さんの家族）"
                                        if m["family_of"] and find(data["members"], m["family_of"]) else "") for m in members}
         with st.form("adm_levels_form", border=False):
             sel = {}
             for v, icon in ((3, "🟠"), (1, "🟢")):
                 sel[v] = st.multiselect(f"{icon} {LEVEL_NAMES[v]}の人", [m["id"] for m in members],
-                                        default=[m["id"] for m in members if lvs.get(m["id"]) == v],
+                                        default=[m["id"] for m in members if cur[m["id"]] == v],
                                         format_func=lambda i: label.get(i, i), placeholder="名前を選んでください",
                                         key=f"adm_lv_{v}")
             st.caption("🟡 どちらにも入れなかった人は中級です。")
@@ -3774,7 +3788,10 @@ def admin_levels(data: dict) -> None:
             if both:
                 st.warning("上級と初級の両方に入っている人がいます：" + "、".join(label[i] for i in both))
             else:
-                val = ",".join([f"{i}:3" for i in sel[3]] + [f"{i}:1" for i in sel[1]])
+                # どちらにも入れなかった人は中級として保存（はじめての人が自動で初級にもどらないように）
+                mid = [m["id"] for m in members if m["id"] not in sel[1] and m["id"] not in sel[3]
+                       and (m["id"] in lvs or cur[m["id"]] != 2)]
+                val = ",".join([f"{i}:3" for i in sel[3]] + [f"{i}:1" for i in sel[1]] + [f"{i}:2" for i in mid])
                 save_setting(data, LEVEL_KEY, val)
                 st.session_state["flash"] = f"レベルを保存しました（上級 {len(sel[3])}人・初級 {len(sel[1])}人）。"
                 st.rerun()
