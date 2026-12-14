@@ -139,7 +139,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="flash hidden" id="flash"></div>
 
 <script>
-const VERSION = "2026-12-14-10", VERSION_LABEL = "12/14版 No.10";
+const VERSION = "2026-12-14-11", VERSION_LABEL = "12/14版 No.11";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
@@ -156,8 +156,9 @@ function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
     if (d && d.cfg && d.st) { cfg.first = d.cfg.first === "B" ? "B" : "A"; st = d.st; hist = d.hist || [];
-      // 試合が終わっている・30分以上さわっていないときは、新しい試合（じゃんけんから）にする
-      if (st.over || !d.at || Date.now() - d.at > 30 * 60 * 1000) { st = fresh(); hist = []; }
+      // 画面が暗くなったり閉じたりしても、そのままの点数で続けられる。
+      // 6時間以上さわっていないときだけ（次の練習会の日など）新しい試合（じゃんけんから）にする
+      if (!d.at || Date.now() - d.at > 6 * 60 * 60 * 1000) { st = fresh(); hist = []; }
       return; }
   } catch (e) {}
   st = fresh();
