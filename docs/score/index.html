@@ -67,6 +67,13 @@ label { display:block; font-size:13px; margin:8px 0 4px; }
 .opts { display:flex; gap:6px; flex-wrap:wrap; }
 .opt { border:2.5px solid var(--ink); border-radius:12px; padding:7px 12px; background:#fff; font-weight:900; font-size:14px; color:var(--ink); }
 .opt.on { background:var(--ink); color:var(--brand); }
+.jk { background:#fff; border:3px solid var(--ink); border-radius:18px; padding:12px; margin-bottom:12px; text-align:center; box-shadow:4px 5px 0 var(--brand); }
+.jk .q { font-size:18px; margin-bottom:8px; }
+.jk .jb { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.jk .jb button { border:3px solid var(--ink); border-radius:14px; padding:12px 4px; font-size:18px; font-weight:900; color:#fff; opacity:.45; }
+.jk .jb button.on { opacity:1; box-shadow:3px 4px 0 var(--ink); }
+.jk .jb .a { background:var(--a); } .jk .jb .b { background:var(--b); }
+.jk small { display:block; font-size:12.5px; color:#555; margin-top:8px; }
 .note { font-size:12.5px; color:#555; margin:8px 0; line-height:1.6; font-weight:700; }
 .rules { font-size:14px; line-height:1.75; }
 .rules b { background:var(--y); padding:0 3px; }
@@ -79,6 +86,12 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="note" style="color:#ccc;margin:6px 0 0">インターネットがなくても使えます（一度開けばOK）</div>
 <span class="verlabel" id="verLabel"></span></header>
 <nav class="tabs"><a href="../taisen/">⚡ 対戦表</a><a href="../renshu/">🏓 練習メニュー</a><a href="../score/" class="on">🔢 得点</a></nav>
+
+<div class="jk" id="jk">
+  <div class="q">✊✌️✋ じゃんけんに勝ったのは？</div>
+  <div class="jb"><button class="a" data-v="A">Aチーム</button><button class="b" data-v="B">Bチーム</button></div>
+  <small>勝ったチームからサーブします（0-0-2 から）</small>
+</div>
 
 <div class="call" id="call">
   <div class="lbl">サーバーが言うコール</div>
@@ -103,10 +116,10 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="sub" style="margin-top:12px;grid-template-columns:1fr">
   <button class="btn" id="voiceBtn"></button>
 </div>
-<div class="note" style="text-align:center">11点・2点差で勝ち。最初にサーブするチームを「A」にしてください。</div>
+<div class="note" style="text-align:center">11点・2点差で勝ち</div>
 
 <script>
-const VERSION = "2026-12-14-2", VERSION_LABEL = "12/14版 No.2";
+const VERSION = "2026-12-14-3", VERSION_LABEL = "12/14版 No.3";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
@@ -122,7 +135,7 @@ function save() { try { localStorage.setItem(KEY, JSON.stringify({cfg, st, hist}
 function load() {
   try {
     const d = JSON.parse(localStorage.getItem(KEY) || "null");
-    if (d && d.cfg && d.st) { cfg.voice = d.cfg.voice || "1"; st = d.st; hist = d.hist || []; return; }
+    if (d && d.cfg && d.st) { cfg.voice = d.cfg.voice || "1"; cfg.first = d.cfg.first === "B" ? "B" : "A"; st = d.st; hist = d.hist || []; return; }
   } catch (e) {}
   st = fresh();
 }
@@ -202,6 +215,9 @@ function draw() {
   $("subA").textContent = st.over ? "" : (t === "A" ? "＝Aに1点" : (st.num === 1 ? "＝Bは2番目へ" : "＝サイドアウト"));
   $("subB").textContent = st.over ? "" : (t === "B" ? "＝Bに1点" : (st.num === 1 ? "＝Aは2番目へ" : "＝サイドアウト"));
   $("undo").disabled = !hist.length;
+  // 試合が始まる前だけ、じゃんけんで勝ったチームを選べる
+  $("jk").classList.toggle("hidden", st.log.length > 0 || !!st.over);
+  $("jk").querySelectorAll("button").forEach(b => b.classList.toggle("on", b.dataset.v === cfg.first));
   $("voiceBtn").textContent = cfg.voice === "1" ? "🔊 点数の読み上げ：オン" : "🔇 点数の読み上げ：オフ";
 }
 
@@ -244,6 +260,10 @@ $("newGame").onclick = () => {
   st = fresh(); hist = [];
   setMsg("新しい試合です。0-0-2 から始めます"); save(); draw(); speak();
 };
+$("jk").querySelectorAll("button").forEach(b => b.onclick = () => {
+  cfg.first = b.dataset.v; st = fresh(); hist = [];
+  setMsg(`${cfg.first}チームのサーブから始めます`); save(); draw(); speak();
+});
 $("voiceBtn").onclick = () => { cfg.voice = cfg.voice === "1" ? "0" : "1"; save(); draw(); speak(); };
 
 // 試合中に画面が消えないようにする（対応しているスマホだけ）
