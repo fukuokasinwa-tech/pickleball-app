@@ -2038,7 +2038,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
                 md('<div class="ev-gachi-note">💪 この練習会は、ガチ枠の方だけが参加できます。</div>')
             if lv_tap:  # 管理者だけ：「見学は無料」の案内の下に、目立つ黄色のボタン
                 with st.container(key=f"taisenbtn_{ev['id']}"):  # 目立つ黄色のボタン
-                    st.link_button("⚡ この参加者で対戦表をつくる（レベルつき）",
+                    st.link_button("⚡ この参加者で対戦表をつくる",
                                    taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m), m.get("gender", "")) for m in going]),
                                    width="stretch")
             if me and (fam := [f for f in family_of(data, me["id"]) if g_ids is None or f["id"] in g_ids]):
