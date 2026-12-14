@@ -639,6 +639,7 @@ const esc = s => s.replace(/[&<>"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'
 const nm = p => { const g = last && last.gender[p], n = last && last.names && last.names[p];
   return `<span class="${g || ""}">${esc(p)}${n ? `<small class="pnm">${esc(n)}</small>` : ""}</span>`; };
 const tn = p => (last && last.names && last.names[p]) ? `${p} ${last.names[p]}` : `${p}番`;
+const hideLv = () => !!(last && last.names && Object.keys(last.names).length);
 function levelTag(m){
   if (!last || last.lmode !== "same") return "";
   const v = m.team1.concat(m.team2).map(p => (last.levels || {})[p] || 2);
@@ -649,7 +650,8 @@ function levelTag(m){
   return {3: '<span class="tag lvA">上級</span>', 2: '<span class="tag lvB">中級</span>', 1: '<span class="tag lvC">初級</span>'}[v[0]];
 }
 function kindTag(m, g){
-  return (last.grouped ? "" : levelTag(m)) + kindTag0(m, g);
+  // アプリから読みこんだ（名前つきの）ときは、レベルを試合の表に出さない（参加者に見せても分からないように）
+  return (last.grouped || hideLv() ? "" : levelTag(m)) + kindTag0(m, g);
 }
 function kindTag0(m, g){
   if (!last.gendered) return "";
@@ -786,7 +788,7 @@ function make(){
   const {players, gender, group} = people();
   const gcourts = {f: +$("fc").value, g: +$("gc").value};
   const courts = grouped ? ["f","g"].filter(k => gCount(k) >= 4).reduce((a, k) => a + gcourts[k], 0) : +$("c").value;
-  last = {players, gender, mode, courts, gendered: needGender(), grouped, gmodes: {...gmodes}, group: group || {}, gcourts, guide: fullGuide(), away: new Set(), tag: null, lmode: lvOn() ? "same" : "off", levels: lvOn() ? Object.fromEntries(players.map(p => [p, lvOf(p)])) : null, view: grouped ? (gCount("f") ? "f" : "g") : null};
+  last = {players, gender, mode, courts, gendered: needGender(), grouped, gmodes: {...gmodes}, group: group || {}, gcourts, guide: !grouped && Object.keys(pnames).length ? numberGuide() : fullGuide(), away: new Set(), tag: null, lmode: lvOn() ? "same" : "off", levels: lvOn() ? Object.fromEntries(players.map(p => [p, lvOf(p)])) : null, view: grouped ? (gCount("f") ? "f" : "g") : null};
   last.names = Object.fromEntries(players.filter(p => pnames[p]).map(p => [p, pnames[p]])); last.title = pTitle;
   last.plan = buildPlan(last, players, r, Date.now() % 1000000, []);
   render(); $("plan").scrollIntoView({behavior:"smooth"});
@@ -931,7 +933,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-14-40", VERSION_LABEL = "12/14版 No.40";
+const VERSION = "2026-12-14-41", VERSION_LABEL = "12/14版 No.41";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
