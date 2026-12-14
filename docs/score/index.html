@@ -31,9 +31,9 @@ header h1 { margin:4px 0 0; font-size:26px; } header h1 span { color:var(--brand
 /* 大きなコール表示 */
 .call { background:var(--ink); color:#fff; border-radius:20px; padding:10px 12px 12px; text-align:center; margin-bottom:12px; box-shadow:4px 5px 0 var(--brand); }
 .call .lbl { font-size:13px; color:#ccc; }
-.call .big { font-size:68px; line-height:1.05; font-weight:900; letter-spacing:.02em; white-space:nowrap; }
+.call .big { font-size:min(40px, 9vw); line-height:1.15; font-weight:900; }
 .call .big .d { color:#777; font-size:50px; vertical-align:6px; margin:0 4px; }
-.call .big .sn { color:var(--y); }
+.call .big .sn { color:var(--y); font-size:1.35em; }
 .call .who { font-size:17px; margin-top:4px; }
 .call .who b { color:var(--y); }
 .call.over { background:#0a8a3a; }
@@ -108,7 +108,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="jk" id="jk">
   <div class="q">✊✌️✋ じゃんけんに勝ったのは？</div>
   <div class="jb"><button class="a" data-v="A">👈 左のチーム</button><button class="b" data-v="B">右のチーム 👉</button></div>
-  <small>勝ったチームからサーブします（0-0-2 から）</small>
+  <small>勝ったチームからサーブします（サーブ2回目から）</small>
 </div>
 
 <div class="board">
@@ -116,12 +116,6 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
   <div class="b" id="bdB"><small>右のチーム 👉</small><b id="scB">0</b></div>
 </div>
 
-<div class="call" id="call">
-  <div class="lbl">サーバーが言うコール</div>
-  <div class="big" id="big"></div>
-  <div class="who" id="who"></div>
-  <div id="gp"></div>
-</div>
 
 
 <div class="msg" id="msg">ラリーを取ったチームを押してください</div>
@@ -129,6 +123,11 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="wins">
   <button class="win a" id="winA"><span class="wt">👈 左が取った</span><small id="subA"></small></button>
   <button class="win b" id="winB"><span class="wt">右が取った 👉</span><small id="subB"></small></button>
+</div>
+<div class="call" id="call">
+  <div class="big" id="big"></div>
+  <div class="who" id="who"></div>
+  <div id="gp"></div>
 </div>
 <div class="sub">
   <button class="btn" id="undo">↩ 1つ戻す</button>
@@ -139,7 +138,7 @@ details summary { font-weight:900; font-size:16px; cursor:pointer; }
 <div class="flash hidden" id="flash"></div>
 
 <script>
-const VERSION = "2026-12-14-12", VERSION_LABEL = "12/14版 No.12";
+const VERSION = "2026-12-14-13", VERSION_LABEL = "12/14版 No.13";
 const $ = id => document.getElementById(id);
 $("verLabel").textContent = "📦 " + VERSION_LABEL;
 const KEY = "yamepick-score";
@@ -190,7 +189,7 @@ function rally(w) {
   } else if (st.num === 1) {
     st.num = 2;
     st.who = 1 - me;                              // パートナーが2番目のサーバー
-    text = `2番目のサーバーへ → パートナー（${place(t, st.pos[t][0] === st.who ? 0 : 1)}の人）がサーブ`;
+    text = `サーブ2回目へ → パートナー（${place(t, st.pos[t][0] === st.who ? 0 : 1)}の人）がサーブ`;
   } else {
     st.srv = other(t); st.num = 1; st.who = null; // サイドアウト：右にいる人から
     so = true;
@@ -205,7 +204,7 @@ function rally(w) {
   save(); draw();
   // 押したことが目で分かるように：ボタンが光る・大きな文字がパッと出る・点数がはねる・（対応スマホは）ブルッとふるえる
   hit("win" + w);
-  showFlash(st.over ? `🏆 ${TN(st.over)}の勝ち！` : w === t ? `${w === "A" ? "👈 左" : "右 👉"} ＋1点` : so ? "🔁 サイドアウト" : "2️⃣ 2番目のサーバー", w);
+  showFlash(st.over ? `🏆 ${TN(st.over)}の勝ち！` : w === t ? `${w === "A" ? "👈 左" : "右 👉"} ＋1点` : so ? "🔁 サイドアウト" : "🎾 サーブ2回目へ", w);
   if (w === t) pop("sc" + w);
   try { navigator.vibrate && navigator.vibrate(40); } catch (e) {}
 }
@@ -219,12 +218,13 @@ function setMsg(t, so) { const m = $("msg"); m.textContent = t; m.className = "m
 function draw() {
   const t = st.srv, o = other(t), me = server();
   const mySlot = st.pos[t][0] === me ? 0 : 1;
+  // サーブ何回目か（試合の最初だけは2回目から始まる）
   $("big").innerHTML = st.over
-    ? `${st.sc[st.over]}<span class="d">-</span>${st.sc[other(st.over)]}`
-    : `${st.sc[t]}<span class="d">-</span>${st.sc[o]}<span class="d">-</span><span class="sn">${st.num}</span>`;
+    ? `🏆 ${TN(st.over)}の勝ち！`
+    : `🎾 サーブ <span class="sn">${st.num}</span>回目`;
   $("who").innerHTML = st.over
-    ? `🏆 <b>${TN(st.over)}の勝ち！</b>`
-    : `🎾 ${TN(t)}の <b>${place(t, mySlot)}の人</b> がサーブ<br>（${st.num}番目のサーバー）`;
+    ? `${st.sc[st.over]} 対 ${st.sc[other(st.over)]}`
+    : `${TN(t)}の <b>${place(t, mySlot)}の人</b> がサーブ` + (!st.log.length ? `<br><small>（試合の最初は2回目から始めます）</small>` : "");
   $("call").classList.toggle("over", !!st.over);
   // 左右のチームの点数をいつも表示（サーブ中のチームに🎾）
   for (const T of ["A", "B"]) {
@@ -249,8 +249,8 @@ function draw() {
     `<div class="half ta">${cell("A", 1)}${cell("A", 0)}</div><div class="net"></div>` +
     `<div class="half tb">${cell("B", 0)}${cell("B", 1)}</div>`;
   $("winA").disabled = $("winB").disabled = !!st.over;
-  $("subA").textContent = st.over ? "" : (t === "A" ? "＝左に1点" : (st.num === 1 ? "＝右は2番目へ" : "＝サイドアウト"));
-  $("subB").textContent = st.over ? "" : (t === "B" ? "＝右に1点" : (st.num === 1 ? "＝左は2番目へ" : "＝サイドアウト"));
+  $("subA").textContent = st.over ? "" : (t === "A" ? "＝左に1点" : (st.num === 1 ? "＝右はサーブ2回目へ" : "＝サイドアウト"));
+  $("subB").textContent = st.over ? "" : (t === "B" ? "＝右に1点" : (st.num === 1 ? "＝左はサーブ2回目へ" : "＝サイドアウト"));
   $("undo").disabled = !hist.length;
   // 試合が始まる前だけ、じゃんけんで勝ったチームを選べる
   $("jk").classList.toggle("hidden", st.log.length > 0 || !!st.over);
@@ -281,7 +281,7 @@ $("undo").onclick = () => {
 $("newGame").onclick = () => {
   if (st.log.length && !st.over && !confirm("今の試合を終わりにして、じゃんけんから始めますか？")) return;
   st = fresh(); hist = [];
-  setMsg("新しい試合です。0-0-2 から始めます"); save(); draw();
+  setMsg("新しい試合です。じゃんけんで勝ったチームを選んでください"); save(); draw();
 };
 $("jk").querySelectorAll("button").forEach(b => b.onclick = () => {
   cfg.first = b.dataset.v; st = fresh(); hist = [];
