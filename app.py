@@ -2039,7 +2039,9 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
                     # 色はいつもの名前と同じ（初参加は赤、自分・家族はオレンジ）。中の「初級・中級・上級」だけがタップで変わる
                     kind = ("first" if is_first_time(data, m["id"], ev)
                             else "me" if me and (m["id"] == me["id"] or m["family_of"] == me["id"]) else "n")
-                    if st.button(f"{m['name']}　{LEVEL_NAMES[lv]}", key=f"lvb{kind}_{ev['id']}_{m['id']}_{lv}", width="content"):
+                    # 管理者だけに見える：男性は👨・女性は👩（未設定は❔）
+                    gmark = {"m": "👨", "w": "👩"}.get(m.get("gender", ""), "❔")
+                    if st.button(f"{gmark}{m['name']}　{LEVEL_NAMES[lv]}", key=f"lvb{kind}_{ev['id']}_{m['id']}_{lv}", width="content"):
                         new = NEXT_LEVEL[lv]
                         set_member_level(data, m["id"], new)
                         st.session_state["flash"] = f"{m['name']} さんを{LEVEL_NAMES[new]}にしました"
