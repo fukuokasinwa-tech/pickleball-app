@@ -821,10 +821,10 @@ function toggleDone(i, k){
 }
 let showAll = false;
 $("allBtn").onclick = () => { showAll = !showAll; render(); };
-// ---- アプリにのせる：名前と試合（コート番号・ペア・休み）だけを短くまとめて、アプリのURLにつけて開く ----
+// ---- アプリにのせる：みんなに見せる用なので「楽しむ方・ガチ練」の分け方は入れず、コート1・2・3…の順に混ぜて並べる。名前と試合（コート番号・ペア・休み）だけを短くまとめて、アプリのURLにつけて開く ----
 $("shareBtn").onclick = () => {
   if (!last || !last.ev || !last.app) return;
-  const r = last.plan.map(rd => ({c: spare(rd).flatMap(sp => sp.courts).map(m => [m.court, m.team1, m.team2]), s: (rd.rest || []).slice().sort((a, b) => a - b)}));
+  const r = last.plan.map(rd => ({c: spare(rd).flatMap(sp => sp.courts).sort((x, y) => x.court - y.court).map(m => [m.court, m.team1, m.team2]), s: (rd.rest || []).slice().sort((a, b) => a - b)}));
   const json = JSON.stringify({e: last.ev, t: last.title || "", n: last.names || {}, r});
   const bytes = new TextEncoder().encode(json); let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
   const q = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
@@ -962,7 +962,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-15-53", VERSION_LABEL = "12/15版 No.53";
+const VERSION = "2026-12-15-54", VERSION_LABEL = "12/15版 No.54";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
