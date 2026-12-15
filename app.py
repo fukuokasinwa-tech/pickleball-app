@@ -692,13 +692,17 @@ header[data-testid="stHeader"], #MainMenu, footer { display: none !important; }
 
 /* ---- 見出し ---- */
 /* ---- トップのすぐ下の「すぐ移動」ボタン ---- */
-.pk-nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 2px 8px 22px 0; }
-a.pk-nav-i { display: flex; align-items: center; justify-content: center; gap: 6px; padding: 9px 4px; border-radius: 14px;
-             background: #fff; border: 2.5px solid var(--ink); box-shadow: 3px 4px 0 var(--ink); color: var(--ink) !important;
-             font-weight: 900; font-size: .88rem; text-decoration: none !important; white-space: nowrap; }
-a.pk-nav-i:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 var(--ink); }
-a.pk-nav-i span { font-size: 1.05rem; }
-[id^="sec-"] { scroll-margin-top: 16px; }
+/* スクロールしても画面の上にずっと出ている（2段・小さめのボタン） */
+[data-testid="stElementContainer"]:has(> div .pk-nav), [data-testid="stElementContainer"]:has(.pk-nav) {
+  position: sticky; top: 0; z-index: 50; background: var(--bg, #F2F2EE); padding: 6px 0 4px; margin-bottom: 14px;
+  box-shadow: 0 6px 10px -8px rgba(0,0,0,.35); }
+.pk-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 0 8px 18px 0; }
+a.pk-nav-i { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px 1px 3px; border-radius: 11px;
+             background: #fff; border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); color: var(--ink) !important;
+             font-weight: 900; font-size: .66rem; line-height: 1.25; text-decoration: none !important; white-space: nowrap; overflow: hidden; }
+a.pk-nav-i:active { transform: translate(1px, 2px); box-shadow: 0 0 0 var(--ink); }
+a.pk-nav-i span { font-size: 1.05rem; line-height: 1.2; }
+[id^="sec-"] { scroll-margin-top: 112px; }
 .pk-howto-pop { display: none; position: relative; background: #fff; border: 3px solid var(--ink); border-radius: 22px;
   padding: 18px 20px 14px; box-shadow: 5px 7px 0 0 var(--brand), 5px 7px 0 3px var(--ink); margin: 0 8px 22px 0;
   font-weight: 800; }
@@ -1633,7 +1637,9 @@ def render_nav(data: dict, me: dict | None = None) -> None:
         note = re.sub(r"右上の\s*[×✕xX]\s*でこの案内を閉じられます。?", "", note)  # ここでは下の「閉じる」で閉じる
         howto = (f'<div class="pk-howto-pop" id="sec-howto">{howto_html(title, steps, note)}'
                  f'<a class="pk-howto-close" href="#sec-nav">閉じる ✕</a></div>')
-    md(f'<nav class="pk-nav" id="sec-nav">{links}</nav>{howto}')
+    md(f'<nav class="pk-nav" id="sec-nav">{links}</nav>')
+    if howto:  # 使い方は、上に固定するボタンとは別に出す（固定の中に入らないように）
+        md(howto)
 
 
 def render_line() -> None:
