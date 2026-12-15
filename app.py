@@ -696,13 +696,17 @@ header[data-testid="stHeader"], #MainMenu, footer { display: none !important; }
 [data-testid="stElementContainer"]:has(> div .pk-nav), [data-testid="stElementContainer"]:has(.pk-nav) {
   position: sticky; top: 0; z-index: 50; background: var(--bg, #F2F2EE); padding: 6px 0 4px; margin-bottom: 14px;
   box-shadow: 0 6px 10px -8px rgba(0,0,0,.35); }
-.pk-nav { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin: 0 8px 18px 0; }
+.pk-navtitle { background: var(--ink); color: #fff; font-weight: 900; font-size: 1rem; letter-spacing: .04em; text-align: center;
+  border-radius: 12px; padding: 5px 8px; margin: 0 8px 6px 0; }
+.pk-navtitle b { color: var(--brand); }
+.pk-nav { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; margin: 0 8px 18px 0; }
 a.pk-nav-i { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 0; padding: 4px 1px 3px; border-radius: 11px;
              background: #fff; border: 2px solid var(--ink); box-shadow: 2px 2px 0 var(--ink); color: var(--ink) !important;
-             font-weight: 900; font-size: .66rem; line-height: 1.25; text-decoration: none !important; white-space: nowrap; overflow: hidden; }
+             font-weight: 900; font-size: .6rem; line-height: 1.25; text-decoration: none !important; white-space: nowrap; overflow: hidden; letter-spacing: -.02em; }
 a.pk-nav-i:active { transform: translate(1px, 2px); box-shadow: 0 0 0 var(--ink); }
+@media (max-width: 360px) { a.pk-nav-i { font-size: .5rem; letter-spacing: -.06em; padding: 4px 0 3px; } }
 a.pk-nav-i span { font-size: 1.05rem; line-height: 1.2; }
-[id^="sec-"] { scroll-margin-top: 112px; }
+[id^="sec-"] { scroll-margin-top: 150px; }
 .pk-howto-pop { display: none; position: relative; background: #fff; border: 3px solid var(--ink); border-radius: 22px;
   padding: 18px 20px 14px; box-shadow: 5px 7px 0 0 var(--brand), 5px 7px 0 3px var(--ink); margin: 0 8px 22px 0;
   font-weight: 800; }
@@ -853,10 +857,6 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="st-key-lvtap_"] button p { font-weight: 900; font-size: 1.05rem; }
 /* 管理者だけの色分け：自分（家族）＝オレンジ、男性＝青、女性＝ピンク、未設定＝いつもの色 */
 [class*="st-key-lvbme_"] button { background: var(--brand); }
-.pk-pill.gm { background: #1E6FD9; color: #fff; }
-.pk-pill.gw { background: #FF9CC6; }
-.pk-pill .hz { font-size: .8rem; margin-right: -2px; }
-.ev-admin-roster { padding: 4px 18px 14px; }
 [class*="st-key-lvbm_"] button { background: #1E6FD9; color: #fff; }
 [class*="st-key-lvbw_"] button { background: #FF9CC6; color: var(--ink); }
 .ev-lvbox .lv { font-size: .75rem; border-radius: 5px; padding: 1px 6px; }
@@ -1422,10 +1422,37 @@ TAP_FX_JS = """
 """
 
 
+NAV_JUMP_JS = """
+(function () {
+  if (window.__pkNav) return;
+  window.__pkNav = true;
+  // 上に固定したボタンを押したら、その場所の「見出し」がボタンのすぐ下に来るように移動する。
+  // 写真などがあとから読みこまれて位置がずれても、少し待って何回か合わせ直す。
+  document.addEventListener('click', (e) => {
+    const a = e.target.closest('a.pk-nav-i');
+    if (!a) return;
+    const id = (a.getAttribute('href') || '').replace('#', '');
+    if (!id || id === 'sec-howto') return;      // 使い方は今まで通り（その場で開く）
+    const el = document.getElementById(id);
+    if (!el) return;
+    e.preventDefault();
+    const go = (smooth) => {
+      const nav = document.querySelector('.pk-nav');
+      const h = nav ? nav.getBoundingClientRect().bottom : 0;
+      el.style.scrollMarginTop = (h + 12) + 'px';
+      el.scrollIntoView({ block: 'start', behavior: smooth ? 'smooth' : 'auto' });
+    };
+    go(true);
+    [450, 900, 1500].forEach((t) => setTimeout(() => go(false), t));
+  }, true);
+})();
+"""
+
+
 def pull_to_refresh() -> None:
     """スマホで画面のいちばん上を下に引っ張ると、ページを読み込み直す。"""
     with st.container(key="ptr_js"):  # 画面には何も出さない（CSSで非表示）
-        st.html(f"<script>{PULL_TO_REFRESH_JS}{TAP_FX_JS}</script>", unsafe_allow_javascript=True)
+        st.html(f"<script>{PULL_TO_REFRESH_JS}{TAP_FX_JS}{NAV_JUMP_JS}</script>", unsafe_allow_javascript=True)
 
 
 def remember_login(me: dict | None) -> None:
@@ -1637,7 +1664,8 @@ def render_nav(data: dict, me: dict | None = None) -> None:
         note = re.sub(r"右上の\s*[×✕xX]\s*でこの案内を閉じられます。?", "", note)  # ここでは下の「閉じる」で閉じる
         howto = (f'<div class="pk-howto-pop" id="sec-howto">{howto_html(title, steps, note)}'
                  f'<a class="pk-howto-close" href="#sec-nav">閉じる ✕</a></div>')
-    md(f'<nav class="pk-nav" id="sec-nav">{links}</nav>')
+    # いちばん上の「YAME PICK 参加確認」も、ボタンといっしょにスクロールしても上に残す
+    md(f'<div class="pk-navtitle">YAME <b>PICK</b> 参加確認</div><nav class="pk-nav" id="sec-nav">{links}</nav>')
     if howto:  # 使い方は、上に固定するボタンとは別に出す（固定の中に入らないように）
         md(howto)
 
@@ -2026,22 +2054,21 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     lvs = member_levels(data) if admin else {}
     lv_of = lambda m: skill_of(data, m, lvs)  # まだ決めていない人：はじめての人は初級、それ以外は中級
     lv_tap = admin and not past and bool(going)  # 管理者：名前をタップしてレベルを変える
-    roster = "" if lv_tap else "".join(pill(data, m, ev, me) for m in going)
+    roster = "".join(pill(data, m, ev, me) for m in going)  # 管理者も一般の方と同じ見え方
     def wpill(m: dict) -> str:  # 見学の方は、参加者と同じ大きさのボタン風で、色と「見学」の印で分ける
         mine = me and (m["id"] == me["id"] or m["family_of"] == me["id"])
         return f'<span class="pk-pill watch{" me" if mine else ""}"><span class="mi">👀 見学</span>{esc(m["name"])}</span>'
     watch_html = ""
     # 見学の方は、参加者の下に別の行で「👀 見学 名前」と並べる
     watch_roster = (f'<div class="pk-roster pk-watch-roster">{"".join(wpill(m) for m in watchers)}</div>' if watchers else "")
-    if not roster and not lv_tap:
+    if not roster:
         roster = "" if watchers else '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>'
-    roster_html = (f'<div class="pk-roster">{roster}</div>' if roster else "") + ("" if lv_tap else watch_roster)
+    roster_html = (f'<div class="pk-roster">{roster}</div>' if roster else "") + watch_roster
     if watchers:
         first_txt += f'<span class="ev-first ev-wcnt">👀 見学 {len(watchers)}人</span>'
     notes = ""
     if n_first:
-        notes += ('<div class="ev-note">🔰初 ＝ 今回が初参加の方　🟦 男性　🩷 女性　🟧 自分</div>' if lv_tap else
-                  '<div class="ev-note">🔴 赤いお名前 ＝ 今回が初参加の方です。みんなで歓迎しましょう！</div>')
+        notes += '<div class="ev-note">🔴 赤いお名前 ＝ 今回が初参加の方です。みんなで歓迎しましょう！</div>'
 
     with st.container(key=f"evcard_{ev['id']}" + ("_gachi" if is_gachi_event(ev) else "")):
         md(f"""<div class="ev-top">
@@ -2054,16 +2081,6 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
   {roster_html}
   {notes}{watch_html}
 </div>""")
-        if lv_tap:  # 管理者だけ：参加者を色分けして表示（レベルは出さない。レベルは管理者メニューの「🏷 レベル」で変える）
-            def apill(m: dict) -> str:
-                # 自分・家族はオレンジ、男性は青、女性はピンク（未設定はいつもの色）。初参加の人は名前の前に「🔰初」
-                kind = ("me" if me and (m["id"] == me["id"] or m["family_of"] == me["id"])
-                        else {"m": "gm", "w": "gw"}.get(m.get("gender", ""), ""))
-                hatsu = '<span class="hz">🔰初</span>' if is_first_time(data, m["id"], ev) else ""
-                return f'<span class="pk-pill {kind}">{hatsu}{esc(m["name"])}</span>'
-            md(f'<div class="pk-roster ev-admin-roster">{"".join(apill(m) for m in going)}</div>')
-            if watch_roster:  # 管理者のときも、見学の方は参加者の下に
-                md(f'<div class="ev-watch-wrap">{watch_roster}</div>')
         if not past:
             # 自分はいつもの大きなボタン。家族・知り合いは、たたんだ枠の中に1人1行で小さく並べる（スクロールを短く）
             g_ids = gachi_ids(data) if is_gachi_event(ev) else None
