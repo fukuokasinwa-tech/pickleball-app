@@ -272,6 +272,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 
 <div id="out" class="hidden">
   <div class="card guidecard"><div id="guide2"></div>
+  <button class="btn go hidden" id="shareBtn" style="width:100%;margin-top:8px;background:#06C755;color:#fff">📲 この対戦表をアプリにのせる<br><small style="font-size:11px;font-weight:700">参加者みんなが参加確認アプリで見られます（ネットが必要）</small></button>
   <button class="btn copy" id="leaveBtn">🚪 途中で抜ける人・戻る人</button>
   <div class="btns hidden" id="regrpBtns" style="margin-top:8px"><button class="btn" data-k="f" style="font-size:14px;padding:10px 4px">🎉 楽しむ方だけ<br>組み直す</button><button class="btn" data-k="g" style="font-size:14px;padding:10px 4px">🔥 ガチ練の方だけ<br>組み直す</button></div></div>
   <div id="progress" class="progress"></div>
@@ -485,7 +486,7 @@ let gsel = {};
 // 分けないとき：番号ごとのレベル（1初級・2中級・3上級。はじめは中級）。初級と上級は同じ試合に入れない
 let lsel = {};
 // アプリの練習会から読みこんだ名前（番号→名前）。なければ番号だけ
-let pnames = {}, pTitle = "";
+let pnames = {}, pTitle = "", pEv = "", pApp = ""; // pEv・pApp：アプリから来たときの練習会とアプリのURL（「アプリにのせる」に使う）
 const pn = p => pnames[p] || "";
 const lvOf = p => +lsel[p] || 2, LVN = {1: "初級", 2: "中級", 3: "上級"};
 const lvCount = v => people().players.filter(p => lvOf(p) === v).length;
@@ -739,6 +740,7 @@ function render(){
       `<div class="rgrid">` + list.map(i => roundHtml(plan[i], i, k, i === todo[0] ? "now" : i === todo[1] ? "next" : "")).join("") + `</div>` +
       (!showAll && !todo.length ? `<div class="alldone">🎉 ${k ? GL[k] + "は" : ""}全${plan.length}試合 終了！</div>` : "");
   }).join("");
+  $("shareBtn").classList.toggle("hidden", !(last.ev && last.app && last.names && Object.keys(last.names).length));
   $("allBtn").textContent = showAll ? "🔼 4試合だけの表示にもどす" : "📋 全部の試合を見る";
   const st = {}; players.forEach(p => st[p]={g:0,r:0,s:0});
   plan.forEach(rd => { rd.courts.forEach(m => m.team1.concat(m.team2).forEach(p => st[p].g++)); rd.rest.forEach(p => st[p].r++);
@@ -805,7 +807,7 @@ function make(){
   const gcourts = {f: +$("fc").value, g: +$("gc").value};
   const courts = grouped ? ["f","g"].filter(k => gCount(k) >= 4).reduce((a, k) => a + gcourts[k], 0) : +$("c").value;
   last = {players, gender, mode, courts, gendered: needGender(), grouped, gmodes: {...gmodes}, group: group || {}, gcourts, guide: !grouped && Object.keys(pnames).length ? numberGuide() : fullGuide(), away: new Set(), tag: null, lmode: lvOn() ? "same" : "off", levels: lvOn() ? Object.fromEntries(players.map(p => [p, lvOf(p)])) : null, view: grouped ? (gCount("f") ? "f" : "g") : null};
-  last.names = Object.fromEntries(players.filter(p => pnames[p]).map(p => [p, pnames[p]])); last.title = pTitle;
+  last.names = Object.fromEntries(players.filter(p => pnames[p]).map(p => [p, pnames[p]])); last.title = pTitle; last.ev = pEv; last.app = pApp;
   last.plan = buildPlan(last, players, r, Date.now() % 1000000, []);
   render(); $("plan").scrollIntoView({behavior:"smooth"});
 }
@@ -819,6 +821,16 @@ function toggleDone(i, k){
 }
 let showAll = false;
 $("allBtn").onclick = () => { showAll = !showAll; render(); };
+// ---- アプリにのせる：名前と試合（コート番号・ペア・休み）だけを短くまとめて、アプリのURLにつけて開く ----
+$("shareBtn").onclick = () => {
+  if (!last || !last.ev || !last.app) return;
+  const r = last.plan.map(rd => ({c: spare(rd).flatMap(sp => sp.courts).map(m => [m.court, m.team1, m.team2]), s: (rd.rest || []).slice().sort((a, b) => a - b)}));
+  const json = JSON.stringify({e: last.ev, t: last.title || "", n: last.names || {}, r});
+  const bytes = new TextEncoder().encode(json); let bin = ""; bytes.forEach(b => bin += String.fromCharCode(b));
+  const q = btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+  if (!navigator.onLine) { toast("📴 ネットにつながっているときに押してください"); return; }
+  window.open(last.app.replace(/\/$/, "") + "/?tsn=" + q, "_blank");
+};
 // ---- 途中で抜ける・戻る ----
 let pending = null, callOpen = false;
 function openLeave(){
@@ -907,7 +919,7 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, lsel, gGender, pnames, pTitle, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, lsel, gGender, pnames, pTitle, pEv, pApp, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 layout(); setFair();
 // ---- アプリの練習会から、参加者の名前とレベルを読みこむ（URL の #imp=...） ----
@@ -926,7 +938,7 @@ if (imported && imported.p && imported.p.length){
   try { localStorage.removeItem("yp_taisen"); } catch(e){}
   const gb = document.querySelector('.gmode[data-g="off"]'); if (gb) gb.click();
   const mb = document.querySelector('#boxMode .mode[data-m="any"]'); if (mb) mb.click();
-  pnames = {}; lsel = {}; gGender = null; pTitle = imported.t || "";
+  pnames = {}; lsel = {}; gGender = null; pTitle = imported.t || ""; pEv = imported.e || ""; pApp = imported.a || "";
   const sx = {};
   imported.p.forEach(([name, lv, g], i) => { const p = String(i + 1); pnames[p] = name; if (lv === 1 || lv === 3) lsel[p] = lv; sx[p] = g === "w" ? "w" : "m"; });
   $("n").value = Math.max(4, Math.min(40, imported.p.length));
@@ -938,7 +950,7 @@ try {
   const sv = JSON.parse(localStorage.getItem("yp_taisen") || "null");
   if (sv && sv.plan && sv.plan.length){
     const u = sv.ui || {}; ["n","nm","nw","c","r","fc","gc"].forEach(id => { if (u[id] != null && u[id] !== "") $(id).value = u[id]; });
-    if (u.gsel) gsel = u.gsel; if (u.lsel) lsel = u.lsel; if (u.gGender) gGender = u.gGender; if (u.pnames) pnames = u.pnames; if (u.pTitle) pTitle = u.pTitle;
+    if (u.gsel) gsel = u.gsel; if (u.lsel) lsel = u.lsel; if (u.gGender) gGender = u.gGender; if (u.pnames) pnames = u.pnames; if (u.pTitle) pTitle = u.pTitle; if (u.pEv) pEv = u.pEv; if (u.pApp) pApp = u.pApp;
     const gb = document.querySelector(`.gmode[data-g="${u.grouped ? "on" : "off"}"]`); if (gb) gb.click();
     const btn = document.querySelector(`#boxMode .mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
     if (u.gmodes) for (const k of ["f","g"]){ const b2 = document.querySelector(`.gm[data-k="${k}"] .mode[data-m="${u.gmodes[k] || "any"}"]`); if (b2) b2.click(); }
@@ -950,7 +962,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-15-52", VERSION_LABEL = "12/15版 No.52";
+const VERSION = "2026-12-15-53", VERSION_LABEL = "12/15版 No.53";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}

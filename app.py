@@ -849,6 +849,23 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   border-radius: 999px !important; font-weight: 900 !important; box-shadow: 2px 3px 0 #111; }
 [class*="st-key-taisenbtn_"] a p { font-weight: 900 !important; color: #111 !important; }
 [class*="st-key-taisenbtn_"] { padding: 0 18px 22px; }
+/* アプリにのせた対戦表 */
+[class*="st-key-tsx_"] { margin: 0 18px 18px; }
+[class*="st-key-tsx_"] summary p { font-weight: 900 !important; font-size: 1.05rem !important; }
+.ts-wrap { display: grid; gap: 8px; }
+.ts-round { border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: #fff; }
+.ts-round.ts-mine { border-color: var(--brand); box-shadow: 0 0 0 2px var(--brand); }
+.ts-h { background: var(--ink); color: var(--brand); font-weight: 900; padding: 3px 10px; font-size: .9rem; }
+.ts-court { display: grid; grid-template-columns: auto 1fr auto 1fr; gap: 6px; align-items: center; padding: 5px 8px;
+  border-bottom: 1.5px dashed #ddd; font-weight: 800; font-size: .95rem; }
+.ts-court:last-child { border-bottom: none; }
+.ts-c { background: #FFE14D; border: 1.5px solid var(--ink); border-radius: 6px; font-size: .72rem; padding: 0 5px; white-space: nowrap; }
+.ts-c::before { content: "コート"; }
+.ts-t:first-of-type { text-align: right; }
+.ts-court .ts-t:nth-child(2) { text-align: right; }
+.ts-vs { color: var(--red); font-weight: 900; font-size: .8rem; }
+.ts-me { background: var(--brand); border-radius: 5px; padding: 0 4px; }
+.ts-rest { font-size: .8rem; color: #555; padding: 3px 10px 5px; font-weight: 700; }
 .pk-watch-roster { margin-top: -4px; }
 .ev-watch-wrap { padding: 4px 18px 22px; }
 [class*="st-key-lvtap_"] { margin: 4px 0 20px; padding: 0 18px; flex-wrap: wrap; }
@@ -1282,11 +1299,76 @@ def set_member_level(data: dict, member_id: str, lv: int) -> None:
 NEXT_LEVEL = {2: 3, 3: 1, 1: 2}  # タップするたびに 中級 → 上級 → 初級 → 中級
 
 
-def taisen_import_url(title: str, people: list[tuple[str, int, str]]) -> str:
-    """対戦表のページに、参加者の名前・レベル・男女を渡すURL（初級→中級→上級の順に番号をつける）。"""
+def taisen_import_url(title: str, people: list[tuple[str, int, str]], event_id: str = "") -> str:
+    """対戦表のページに、参加者の名前・レベル・男女を渡すURL（初級→中級→上級の順に番号をつける）。
+    e（練習会）と a（このアプリのURL）も渡すと、対戦表のページに「📲 アプリにのせる」ボタンが出る。"""
     people = sorted(people, key=lambda x: x[1])  # 同じレベルの中は参加した順のまま
-    payload = json.dumps({"t": title, "p": [list(x) for x in people]}, ensure_ascii=False, separators=(",", ":"))
+    payload = json.dumps({"t": title, "p": [list(x) for x in people], "e": event_id, "a": APP_URL},
+                         ensure_ascii=False, separators=(",", ":"))
     return TAISEN_URL + "#imp=" + base64.urlsafe_b64encode(payload.encode("utf-8")).decode().rstrip("=")
+
+
+APP_URL = "https://pickleball-app-4vdhbkkfrztdscguvjgqja.streamlit.app"
+TAISEN_SHARE = "taisen_share_"  # settings シート：練習会ごとに、のせた対戦表（JSON）
+
+
+def handle_taisen_share(data: dict, me: dict | None) -> None:
+    """対戦表のページの「📲 アプリにのせる」から来たとき（?tsn=…）、その練習会に対戦表を保存する（管理者だけ）。"""
+    q = st.query_params.get("tsn")
+    if not q:
+        return
+    if not is_admin_view(data, me):  # ログインしていない・管理者ではない：URLは残しておき、ログインしたらのせる
+        st.session_state["flash_warn"] = "対戦表をのせるには、管理者のお名前でログインしてください（ログインすると自動でのります）"
+        return
+    st.query_params.pop("tsn", None)
+    try:
+        obj = json.loads(base64.urlsafe_b64decode(q + "=" * (-len(q) % 4)).decode("utf-8"))
+        ev = find(data["events"], str(obj.get("e", "")))
+        if not ev or not obj.get("r"):
+            raise ValueError
+    except Exception:
+        st.session_state["flash_warn"] = "対戦表を読みこめませんでした。対戦表のページからもう一度「アプリにのせる」を押してください"
+        return
+    obj["at"] = now().isoformat(timespec="minutes")
+    save_setting(data, TAISEN_SHARE + ev["id"], json.dumps(obj, ensure_ascii=False, separators=(",", ":")))
+    st.session_state["flash"] = f"📋 対戦表をアプリにのせました（{date.fromisoformat(ev['date']).month}/{date.fromisoformat(ev['date']).day} {ev['title']}）"
+    st.session_state["open_taisen"] = ev["id"]
+    st.rerun()
+
+
+def render_taisen_share(data: dict, ev: dict, me: dict | None, admin: bool) -> None:
+    """のせた対戦表を、練習会のカードの中に出す（その練習会が終わるまでの一時的な表示）。"""
+    row = find(data["settings"], TAISEN_SHARE + ev["id"])
+    if not row or is_done(ev):
+        return
+    try:
+        obj = json.loads(row["value"])
+    except Exception:
+        return
+    names = obj.get("n", {})
+    mine = {me["name"]} | {f["name"] for f in family_of(data, me["id"])} if me else set()
+    def who(p) -> str:
+        n = names.get(str(p), str(p))
+        return f'<b class="ts-me">{esc(n)}</b>' if n in mine else esc(n)
+    rounds = obj.get("r", [])
+    html = []
+    for i, rd in enumerate(rounds):
+        lines = "".join(f'<div class="ts-court"><span class="ts-c">{c}</span><span class="ts-t">{"・".join(who(x) for x in a)}</span>'
+                        f'<span class="ts-vs">vs</span><span class="ts-t">{"・".join(who(x) for x in b)}</span></div>'
+                        for c, a, b in rd.get("c", []))
+        rest = f'<div class="ts-rest">休み：{"、".join(who(x) for x in rd.get("s", []))}</div>' if rd.get("s") else ""
+        has_me = any(names.get(str(x)) in mine for c, a, b in rd.get("c", []) for x in a + b)
+        html.append(f'<div class="ts-round{" ts-mine" if has_me else ""}"><div class="ts-h">第{i + 1}試合</div>{lines}{rest}</div>')
+    with st.expander(f"📋 今日の対戦表（全{len(rounds)}試合）",
+                     expanded=st.session_state.get("open_taisen") == ev["id"], key=f"tsx_{ev['id']}"):
+        if mine:
+            st.caption("🟧 オレンジの枠・名前 ＝ 自分が出る試合です")
+        md(f'<div class="ts-wrap">{"".join(html)}</div>')
+        st.caption("練習会が終わると、この対戦表は自動で消えます。")
+        if admin and st.button("🗑 この対戦表を消す", key=f"tsdel_{ev['id']}"):
+            _delete("settings", {TAISEN_SHARE + ev["id"]})
+            st.session_state["flash"] = "対戦表を消しました"
+            st.rerun()
 
 
 def is_gachi_event(e: dict) -> bool:
@@ -2091,10 +2173,11 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
             if lv_tap:  # 管理者だけ：「見学は無料」の案内の下に、目立つ黄色のボタン
                 with st.container(key=f"taisenbtn_{ev['id']}"):  # 目立つ黄色のボタン
                     st.link_button("⚡ この参加者で対戦表をつくる",
-                                   taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m), m.get("gender", "")) for m in going]),
+                                   taisen_import_url(f"{d.month}/{d.day} {ev['title']}", [(m["name"], lv_of(m), m.get("gender", "")) for m in going], ev["id"]),
                                    width="stretch")
             if me and (fam := [f for f in family_of(data, me["id"]) if g_ids is None or f["id"] in g_ids]):
                 render_family_compact(data, ev, fam, full)
+        render_taisen_share(data, ev, me, admin)  # のせた対戦表（みんなが見られる・練習会が終わるまで）
         md('<div class="ev-spacer"></div>')
 
 
@@ -4145,6 +4228,7 @@ def render_page(data: dict) -> None:
         me = None
     remember_login(me)
     pull_to_refresh()
+    handle_taisen_share(data, me)  # 対戦表のページの「📲 アプリにのせる」から来たとき
     full, data = data, public_view(data, me)  # ガチ枠の練習会は、ガチ枠の人と管理者だけに見せる
     render_hero(data, me)
     render_my_page(data, me)
