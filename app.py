@@ -1204,8 +1204,17 @@ a.pk-insta .ig { font-size: 1.1rem; }
   .pk-title { font-size: 2.3rem; }
   .pk-logo { width: 128px; height: 128px; top: 16px; right: 10px; }
   .pk-sub { max-width: calc(100% - 128px); }  /* ロゴに重ならないよう折り返す */
-  .ev-top { grid-template-columns: 84px 1fr; }
-  .ev-date .d { font-size: 2.6rem; }
+  .ev-top { grid-template-columns: 72px 1fr; }
+  .ev-date { padding: 10px 2px; }
+  .ev-date .m, .ev-date .w { font-size: .9rem; }
+  .ev-date .d { font-size: 2.3rem; margin: 2px 0; }
+  /* 練習会のカードを小さく：スクロールを短く */
+  .ev-info { padding: 10px 12px; line-height: 1.45; font-size: .95rem; }
+  .ev-title { font-size: 1.2rem; line-height: 1.3; margin-bottom: 4px; }
+  .ev-desc { padding: 4px 8px; margin-top: 4px; }
+  .ev-body { padding: 12px 12px 8px; }
+  .ev-count .n { font-size: 2.2rem; }
+  .ev-count .of { font-size: 1.1rem; }
 }
 </style>
 """
@@ -2122,8 +2131,9 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     k_icon, k_name, k_desc, k_cls = kind_of(ev)
     kind_html = (f'<div class="ev-kind {k_cls}"><b>{k_icon} {k_name}</b><span>{k_desc}</span></div>' if k_name else "")
     watchers = [members[a["member_id"]] for a in event_rows(data, ev["id"], "watch") if a["member_id"] in members]
-    info = [f'🕘 <span class="ev-time">{esc(ev["time"])}</span>　📍 {esc(ev["place"])}' if ev.get("time") or ev.get("place") else "",
-            f"👥 定員{cap}名" if cap else "",
+    # 時間と場所は別の行に。定員は下の「○ / ○人 参加」でわかるので出さない（スクロールを短く）
+    info = [f'🕘 <span class="ev-time">{esc(ev["time"])}</span>' if ev.get("time") else "",
+            f'📍 {esc(ev["place"])}' if ev.get("place") else "",
             f'💰 参加費 {esc(ev["fee"])}' if ev.get("fee") else "",
             f'<div class="ev-desc">💬 {esc(ev["description"])}</div>' if ev.get("description") else ""]
 
