@@ -2170,9 +2170,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     roster_html = (f'<div class="pk-roster">{roster}</div>' if roster else "") + watch_roster
     if watchers:
         first_txt += f'<span class="ev-first ev-wcnt">👀 見学 {len(watchers)}人</span>'
-    notes = ""
-    if n_first:
-        notes += '<div class="ev-note">🔴 赤いお名前 ＝ 今回が初参加の方です。みんなで歓迎しましょう！</div>'
+    notes = ""  # 「赤いお名前＝初参加」の説明書きは出さない（名前の色と「初」で分かるため）
 
     with st.container(key=f"evcard_{ev['id']}" + ("_gachi" if is_gachi_event(ev) else "")):
         md(f"""<div class="ev-top">
