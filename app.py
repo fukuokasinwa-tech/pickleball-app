@@ -840,7 +840,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="st-key-taisenbtn_"] a { background: #FFE14D !important; color: #111 !important; border: 2.5px solid #111 !important;
   border-radius: 999px !important; font-weight: 900 !important; box-shadow: 2px 3px 0 #111; }
 [class*="st-key-taisenbtn_"] a p { font-weight: 900 !important; color: #111 !important; }
-[class*="st-key-taisenbtn_"] { padding: 0 18px; }
+[class*="st-key-taisenbtn_"] { padding: 0 18px 22px; }
 .pk-watch-roster { margin-top: -4px; }
 .ev-watch-wrap { padding: 4px 18px 22px; }
 [class*="st-key-lvtap_"] { margin: 4px 0 20px; padding: 0 18px; flex-wrap: wrap; }
