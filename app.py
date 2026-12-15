@@ -850,7 +850,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="st-key-taisenbtn_"] a p { font-weight: 900 !important; color: #111 !important; }
 [class*="st-key-taisenbtn_"] { padding: 0 18px 22px; }
 /* アプリにのせた対戦表 */
-[class*="st-key-tsx_"] { margin: 0 18px 18px; }
+[class*="st-key-tsx_"] { margin: 0 0 10px; }
 [class*="st-key-tsx_"] summary p { font-weight: 900 !important; font-size: 1.05rem !important; }
 .ts-wrap { display: grid; gap: 8px; }
 .ts-round { border: 2px solid var(--ink); border-radius: 12px; overflow: hidden; background: #fff; }
@@ -1359,7 +1359,12 @@ def render_taisen_share(data: dict, ev: dict, me: dict | None, admin: bool) -> N
         rest = f'<div class="ts-rest">休み：{"、".join(who(x) for x in rd.get("s", []))}</div>' if rd.get("s") else ""
         has_me = any(names.get(str(x)) in mine for c, a, b in rd.get("c", []) for x in a + b)
         html.append(f'<div class="ts-round{" ts-mine" if has_me else ""}"><div class="ts-h">第{i + 1}試合</div>{lines}{rest}</div>')
-    with st.expander(f"📋 今日の対戦表（全{len(rounds)}試合）",
+    try:
+        d = date.fromisoformat(str(ev["date"]))
+        when = "今日" if d == now().date() else f"{d.month}/{d.day}"
+    except Exception:
+        when = ""
+    with st.expander(f"📋 {when} {ev['title']} の対戦表",
                      expanded=st.session_state.get("open_taisen") == ev["id"], key=f"tsx_{ev['id']}"):
         if mine:
             st.caption("🟧 オレンジの枠・名前 ＝ 自分が出る試合です")
@@ -1369,6 +1374,13 @@ def render_taisen_share(data: dict, ev: dict, me: dict | None, admin: bool) -> N
             _delete("settings", {TAISEN_SHARE + ev["id"]})
             st.session_state["flash"] = "対戦表を消しました"
             st.rerun()
+
+
+def render_taisen_top(data: dict, me: dict | None) -> None:
+    """トップの自分ノートの上に、のせた対戦表を出す（練習会が終わるまで）。"""
+    admin = is_admin_view(data, me)
+    for ev in sorted(data["events"], key=lambda e: str(e["date"])):
+        render_taisen_share(data, ev, me, admin)
 
 
 def is_gachi_event(e: dict) -> bool:
@@ -2177,7 +2189,6 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
                                    width="stretch")
             if me and (fam := [f for f in family_of(data, me["id"]) if g_ids is None or f["id"] in g_ids]):
                 render_family_compact(data, ev, fam, full)
-        render_taisen_share(data, ev, me, admin)  # のせた対戦表（みんなが見られる・練習会が終わるまで）
         md('<div class="ev-spacer"></div>')
 
 
@@ -4231,6 +4242,7 @@ def render_page(data: dict) -> None:
     handle_taisen_share(data, me)  # 対戦表のページの「📲 アプリにのせる」から来たとき
     full, data = data, public_view(data, me)  # ガチ枠の練習会は、ガチ枠の人と管理者だけに見せる
     render_hero(data, me)
+    render_taisen_top(data, me)  # のせた対戦表（自分ノートの上）
     render_my_page(data, me)
     if any(is_done(e) for e in data["events"]):  # 感想の欄へ飛ぶ目立つボタン
         md('<a class="pk-voice-jump" href="#sec-voice">🎉 参加した感想をぜひ教えてください <span>▼</span></a>')
