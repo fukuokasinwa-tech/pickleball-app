@@ -674,7 +674,7 @@ function kindTag0(m, g){
 // 部分 = {grp: "f"/"g"/null, c0: 最初のコート番号, cn: そのグループのコート数}
 // グループ分けのときは、楽しむ方・ガチ練の方で試合の進み方を別々にする（終了もグループごと）
 const GRPS = () => last.grouped ? ["f","g"].filter(k => last.players.some(p => (last.group || {})[p] === k)) : [null];
-const isDone = (rd, k) => k ? !!(rd.gd || {})[k] : !!rd.done;
+const isDone = (rd, k) => k ? !!(rd.gd || {})[k] : last && last.grouped ? GRPS().every(g => (rd.gd || {})[g]) : !!rd.done;
 const anyDone = () => !!last && last.plan.some(rd => rd.done || Object.values(rd.gd || {}).some(Boolean));
 function curK(){ const ks = GRPS(); return ks.includes(last.view) ? last.view : ks[0]; }
 function partsOf(rd){
@@ -701,6 +701,10 @@ function assignSpare(plan){
   });
 }
 const spare = rd => rd.sp || partsOf(rd).map(pt => ({...pt, singles: [], free: []}));
+// みんなに見せる表示：「楽しむ方・ガチ練」の分け方は出さず、全部のコートを1つにまとめる
+const merged = rd => { const sp = spare(rd); return [{grp: null, courts: sp.flatMap(x => x.courts).sort((a, b) => a.court - b.court),
+  singles: sp.flatMap(x => x.singles), free: sp.flatMap(x => x.free), rest: sp.flatMap(x => x.rest).sort((a, b) => +a - +b),
+  mix: sp.filter(x => x.rest.length).length > 1}]; }; // mix：休みの人が別々のグループ（その2人でシングル練習はすすめない）
 function render(){
   const {players, plan, gender} = last;
   assignSpare(plan);
@@ -718,17 +722,18 @@ function render(){
     return [a, b].filter(t => (REP[i + "|" + t] || 1) >= 2).map(t => `<span class="tag rpp">🔁 ${esc(t)}番ペア ${REP[i + "|" + t]}回目</span>`).join(""); };
   const SEP = last.names && Object.keys(last.names).length ? "<br>" : "・"; // 名前があるときは1人1行
   const ghd = sp => sp.grp ? `<div class="ghd ${sp.grp}">${GI[sp.grp]} ${GL[sp.grp]}</div>` : "";
-  const partHtml = sp => ghd(sp) +
-    sp.courts.map(m => `<div class="court"><span class="c">コート${m.court}</span><span>${m.team1.map(nm).join(SEP)}</span><span class="vs">vs</span><span>${m.team2.map(nm).join(SEP)}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender) + repTag(sp.ri, m))}</div>`).join("") +
-    sp.singles.map(x => `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}</span><div class="tags"><span class="tag sg">シングル練習 or 休憩</span></div></div>`).join("") +
-    sp.free.map(c => `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`).join("") +
-    (sp.rest.length === 2 ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
+  const partHtml = sp => ghd(sp) + [
+    ...sp.courts.map(m => [m.court, `<div class="court"><span class="c">コート${m.court}</span><span>${m.team1.map(nm).join(SEP)}</span><span class="vs">vs</span><span>${m.team2.map(nm).join(SEP)}</span>${(t => t ? `<div class="tags">${t}</div>` : "")(kindTag(m, gender) + repTag(sp.ri, m))}</div>`]),
+    ...sp.singles.map(x => [x.court, `<div class="court singles"><span class="c">コート${x.court}</span><span>${nm(x.pair[0])}</span><span class="vs">vs</span><span>${nm(x.pair[1])}</span><div class="tags"><span class="tag sg">シングル練習 or 休憩</span></div></div>`]),
+    ...sp.free.map(c => [c, `<div class="court free"><span class="c">コート${c}</span><span style="grid-column:2/5">空き</span></div>`])
+  ].sort((a, b) => a[0] - b[0]).map(x => x[1]).join("") +
+    (sp.rest.length === 2 && !sp.mix ? `<div class="rest single">☕ 休憩 または 🏓 シングル練習：<b>${sp.rest.map(nm).join(" vs ")}</b></div>`
       : sp.rest.length ? `<div class="rest">休み：<b>${sp.rest.map(nm).join("、")}</b></div>` : "");
-  const GG = last.group || {}, ks = GRPS(), SHOW = 4;
+  const GG = last.group || {}, ks = [null], SHOW = 4; // 表示はグループを分けない（みんなに見せる形）
   const roundHtml = (rd, i, k, lab) => { const d = isDone(rd, k), aw = (rd.away || []).filter(p => !k || GG[p] === k);
     const L = d ? '<span class="rlab fin">終了</span>' : lab === "now" ? '<span class="rlab now">いま</span>' : lab === "next" ? '<span class="rlab next">次</span>' : "";
     return `<div class="round${d ? " done" : ""}${lab === "now" ? " now" : ""}" id="rd-${k || "a"}-${i}"><h3><span>${L}第${i+1}試合</span><button class="donebtn" data-i="${i}" data-k="${k || ""}">${d ? "↩ 戻す" : "✅終了"}</button></h3>` +
-    spare(rd).filter(sp => !k || sp.grp === k).map(sp => partHtml({...sp, grp: null, ri: i})).join("") +
+    merged(rd).map(sp => partHtml({...sp, ri: i})).join("") +
     (aw.length ? `<div class="rest away">🚪 抜けた人：<b>${aw.map(nm).join("、")}</b></div>` : "") + `</div>`; };
   // 終わっていない試合を、グループごとに3試合まで表示（「終了」を押すと次の試合が出てくる）
   $("plan").innerHTML = ks.map(k => {
@@ -754,21 +759,19 @@ function render(){
   $("fair").innerHTML = diff === 0 ? '<span class="ok">✅ 全員の休みが同じ回数です</span>'
     : diff === 1 ? "（休みの差は1回まで）" : `（組み方（男女・グループ）を守るため、休みに最大${diff}回の差があります）`;
   const plain = h => h.replace(/<br>/g, "\n").replace(/<[^>]+>/g, "");
-  const partText = sp => (sp.grp ? [`［${GI[sp.grp]}${GN[sp.grp]}］`] : []).concat(
-    sp.courts.map(m => `コート${m.court}：${m.team1.map(tn).join("・")} vs ${m.team2.map(tn).join("・")}`),
-    sp.singles.map(x => `コート${x.court}：${x.pair.map(tn).join(" vs ")}（シングル練習 or 休憩）`), sp.free.map(c => `コート${c}：空き`),
-    sp.rest.length === 2 ? [`休憩 または シングル練習：${sp.rest.map(tn).join(" vs ")}`] : sp.rest.length ? [`休み：${sp.rest.map(tn).join("・")}`] : []);
-  const head = ["【YAME PICK 対戦表】" + (last.title ? " " + last.title : "")].concat(last.gendered || last.grouped ? [plain(last.guide || "").replace(/\nの番号を配ってください。|の番号を配ってください。/, "").trim()] : []);
-  $("text").value = (last.grouped
-    ? head.concat(...ks.map(k => ["", `━━ ${GI[k]}${GL[k]} ━━`].concat(...plan.map((rd,i) => { const aw = (rd.away || []).filter(p => GG[p] === k);
-        return ["", `■ 第${i+1}試合`].concat(...spare(rd).filter(sp => sp.grp === k).map(sp => partText({...sp, grp: null})), aw.length ? [`抜けた人：${aw.map(tn).join("・")}`] : []); }))))
-    : head.concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
-    ...spare(rd).map(partText), rd.away && rd.away.length ? [`抜けた人：${rd.away.map(tn).join("・")}`] : [])))).join("\n");
+  const noGrp = t => t.split("\n").filter(l => !/楽しむ方|ガチ練/.test(l)).join("\n"); // みんなに見せる文には、グループ名を出さない
+  const partText = sp => [
+    ...sp.courts.map(m => [m.court, `コート${m.court}：${m.team1.map(tn).join("・")} vs ${m.team2.map(tn).join("・")}`]),
+    ...sp.singles.map(x => [x.court, `コート${x.court}：${x.pair.map(tn).join(" vs ")}（シングル練習 or 休憩）`]), ...sp.free.map(c => [c, `コート${c}：空き`])].sort((a, b) => a[0] - b[0]).map(x => x[1]).concat(
+    sp.rest.length === 2 && !sp.mix ? [`休憩 または シングル練習：${sp.rest.map(tn).join(" vs ")}`] : sp.rest.length ? [`休み：${sp.rest.map(tn).join("・")}`] : []);
+  const head = ["【YAME PICK 対戦表】" + (last.title ? " " + last.title : "")].concat(last.gendered || last.grouped ? [noGrp(plain(last.guide || "")).replace(/\nの番号を配ってください。|の番号を配ってください。/, "").trim()] : []);
+  $("text").value = (head.concat(...plan.map((rd,i) => ["", `■ 第${i+1}試合`].concat(
+    ...merged(rd).map(partText), rd.away && rd.away.length ? [`抜けた人：${rd.away.map(tn).join("・")}`] : [])))).join("\n");
   $("guide2").innerHTML = "🎫 " + (last.guide || numberGuide());
   $("regrpBtns").classList.toggle("hidden", !last.grouped);
   document.querySelectorAll("#plan .donebtn, #plan .backbtn").forEach(b => b.onclick = () => toggleDone(+b.dataset.i, b.dataset.k || null));
   const left = plan.filter(rd => !isDone(rd, null)).length;
-  $("progress").textContent = last.grouped ? "" : left ? `${plan.length - left} / ${plan.length} 試合終了（次は第${plan.findIndex(rd => !isDone(rd, null)) + 1}試合）` : "";
+  $("progress").textContent = left ? `${plan.length - left} / ${plan.length} 試合終了（次は第${plan.findIndex(rd => !isDone(rd, null)) + 1}試合）` : "";
   save();
   $("out").classList.remove("hidden"); $("again").disabled = false;
 }
@@ -806,7 +809,7 @@ function make(){
   const {players, gender, group} = people();
   const gcourts = {f: +$("fc").value, g: +$("gc").value};
   const courts = grouped ? ["f","g"].filter(k => gCount(k) >= 4).reduce((a, k) => a + gcourts[k], 0) : +$("c").value;
-  last = {players, gender, mode, courts, gendered: needGender(), grouped, gmodes: {...gmodes}, group: group || {}, gcourts, guide: !grouped && Object.keys(pnames).length ? numberGuide() : fullGuide(), away: new Set(), tag: null, lmode: lvOn() ? "same" : "off", levels: lvOn() ? Object.fromEntries(players.map(p => [p, lvOf(p)])) : null, view: grouped ? (gCount("f") ? "f" : "g") : null};
+  last = {players, gender, mode, courts, gendered: needGender(), grouped, gmodes: {...gmodes}, group: group || {}, gcourts, guide: Object.keys(pnames).length ? numberGuide() : fullGuide(), away: new Set(), tag: null, lmode: lvOn() ? "same" : "off", levels: lvOn() ? Object.fromEntries(players.map(p => [p, lvOf(p)])) : null, view: grouped ? (gCount("f") ? "f" : "g") : null};
   last.names = Object.fromEntries(players.filter(p => pnames[p]).map(p => [p, pnames[p]])); last.title = pTitle; last.ev = pEv; last.app = pApp;
   last.plan = buildPlan(last, players, r, Date.now() % 1000000, []);
   render(); $("plan").scrollIntoView({behavior:"smooth"});
@@ -816,7 +819,8 @@ const nums = arr => arr.map(nm).join("・");
 function nextUndone(k){ if (k === undefined) k = curK(); const i = last.plan.findIndex(rd => !isDone(rd, k)); return i < 0 ? last.plan.length - 1 : i; }
 function toggleDone(i, k){
   const rd = last.plan[i], nowDone = !isDone(rd, k);
-  if (k) rd.gd = {...(rd.gd || {}), [k]: nowDone}; else rd.done = nowDone;
+  if (k) rd.gd = {...(rd.gd || {}), [k]: nowDone};
+  else { rd.done = nowDone; if (last.grouped) rd.gd = Object.fromEntries(GRPS().map(g => [g, nowDone])); } // まとめた表示の「終了」は全グループ
   render();
 }
 let showAll = false;
@@ -962,7 +966,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-15-54", VERSION_LABEL = "12/15版 No.54";
+const VERSION = "2026-12-15-55", VERSION_LABEL = "12/15版 No.55";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
