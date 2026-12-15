@@ -63,6 +63,25 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .lmode { border:2.5px solid var(--ink); border-radius:14px; padding:8px 4px; background:#fff; font-family:inherit; font-weight:900; font-size:13.5px; color:var(--ink); line-height:1.3; }
 .lmode small { display:block; font-size:10.5px; color:#666; font-weight:700; }
 .lmode.on { background:var(--ink); color:var(--brand); box-shadow:3px 3px 0 var(--brand); }
+/* 勝ち上がり */
+.kindsw { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 0 12px; }
+.kindsw .lmode { font-size:15px; padding:10px 4px; }
+.ld-court { border-bottom:1.5px dashed #ddd; padding:8px 10px; }
+.ld-court:last-child { border-bottom:0; }
+.ld-head { display:flex; align-items:center; gap:8px; font-size:12px; font-weight:900; color:#555; margin-bottom:6px; }
+.ld-head .c { background:var(--y); border:2px solid var(--ink); border-radius:8px; padding:2px 8px; color:var(--ink); }
+.ld-teams { display:grid; grid-template-columns:1fr auto 1fr; gap:6px; align-items:stretch; }
+.ld-team { border:2.5px solid var(--ink); border-radius:12px; background:#fff; padding:8px 4px; font:inherit; font-weight:900; font-size:16px; line-height:1.35; color:var(--ink); }
+.ld-nm { font-size:.85em; }
+.ld-team small { display:block; font-size:11px; color:#888; margin-top:3px; }
+.ld-team.win { background:var(--brand); box-shadow:3px 3px 0 var(--ink); }
+.ld-team.win small { color:var(--ink); }
+.ld-team.lose { opacity:.45; }
+.ld-vs { align-self:center; color:#d00; font-weight:900; }
+.ld-done .ld-team { pointer-events:none; }
+.ld-hist summary { font-weight:900; padding:6px 2px; cursor:pointer; }
+.ld-mv { font-size:11px; font-weight:900; margin-left:auto; }
+.ld-mv.up { color:#0a8a3a; } .ld-mv.dn { color:#c33; }
 .lmode.on small { color:#ddd; }
 .lvgrid button { position:relative; padding:6px 0 4px; line-height:1.1; }
 .lvgrid button small { display:block; font-size:12px; margin-top:2px; border-radius:6px; color:#fff; padding:1px 0; margin:3px 6px 0; }
@@ -209,6 +228,31 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 <div id="newVer" class="newver hidden">🆕 新しい版があります <button id="newVerBtn">今すぐ更新する</button></div>
 <div id="toast" class="toast hidden"></div>
 
+<div class="kindsw"><button class="lmode on" data-kind="normal">📋 ふつうの対戦表<small>最初に全部の試合を組む</small></button>
+<button class="lmode" data-kind="ladder">🏆 勝ち上がり<small>勝てば上・負けたら下へ</small></button></div>
+<div id="ladder" class="hidden">
+  <div class="card" id="ldSet">
+    <div class="note" style="margin-top:0">1試合ごとに<b>勝ったチームを押す</b>と、次の試合が自動でできます。<br>
+    勝った2人は<b>1つ上のコート</b>へ、負けた2人は<b>1つ下のコート</b>へ。ペアは毎回変わります。<br>
+    だんだん、同じくらいの人どうしで試合ができるようになります。</div>
+    <div id="ldPpl"></div>
+    <div class="row two">
+      <div><label for="ldn">人数</label><div class="num"><button data-l="ldn" data-d="-1">−</button><input id="ldn" type="number" inputmode="numeric" value="12" min="4" max="40"><button data-l="ldn" data-d="1">＋</button></div></div>
+      <div><label for="ldc">コート数</label><div class="num"><button data-l="ldc" data-d="-1">−</button><input id="ldc" type="number" inputmode="numeric" value="3" min="1" max="6"><button data-l="ldc" data-d="1">＋</button></div></div>
+    </div>
+    <div class="note" id="ldInfo"></div>
+    <button class="btn go" id="ldStart" style="width:100%;margin-top:10px">🏆 はじめる</button>
+  </div>
+  <div id="ldOut" class="hidden">
+    <div id="ldProg" class="progress"></div>
+    <div id="ldNow"></div>
+    <div class="btns"><button class="btn go" id="ldNext" disabled>▶ 次の試合を組む</button><button class="btn" id="ldUndo">↩ 1つ前に戻す</button></div>
+    <div class="card" style="margin-top:12px"><label>📊 ここまでの成績（勝ち数）</label><div id="ldStats" class="note" style="margin-top:4px"></div></div>
+    <details class="ld-hist" id="ldHistBox"><summary>📜 これまでの試合</summary><div id="ldHist"></div></details>
+    <button class="btn copy" id="ldReset" style="margin:12px 0">🗑 勝ち上がりを終わる（最初から）</button>
+  </div>
+</div>
+<div id="normal">
 <div class="card">
   <label>① 楽しむ方・ガチ練の方に分ける？</label>
   <div class="modes lmodes gmodes">
@@ -283,6 +327,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
   <div class="card"><div style="font-weight:900">LINE に貼る文章</div><textarea id="text" readonly style="min-height:140px;margin-top:6px"></textarea>
   <button class="btn copy" id="copy">📋 コピーする</button></div>
 </div>
+</div><!-- /normal -->
 <div id="leave" class="hidden">
   <div class="lbox">
     <div class="lhead">🚪 抜ける人・🙋 戻る人</div>
@@ -964,9 +1009,117 @@ try {
     render();
   }
 } catch(e){}
+
+// ==== 🏆 勝ち上がり：勝った2人は1つ上のコートへ、負けた2人は1つ下のコートへ。ペアは毎回変える ====
+// 状態は yp_ladder に保存：{n, c, names, rounds:[{courts:[{c, t1:[a,b], t2:[c,d], w:1|2|0}], rest:[..]}], pos:{p: コート番号}}
+let LD = null;
+const ldName = p => LD && LD.names && LD.names[p] ? `${p}<span class="ld-nm"> ${esc(LD.names[p])}</span>` : String(p);
+const ldTxt = p => LD && LD.names && LD.names[p] ? `${p} ${LD.names[p]}` : String(p);
+function ldSave(){ try { localStorage.setItem("yp_ladder", JSON.stringify(LD)); } catch(e){} }
+function ldKind(k){
+  document.querySelectorAll(".kindsw .lmode").forEach(b => b.classList.toggle("on", b.dataset.kind === k));
+  $("ladder").classList.toggle("hidden", k !== "ladder"); $("normal").classList.toggle("hidden", k === "ladder");
+  try { localStorage.setItem("yp_kind", k); } catch(e){}
+  if (k === "ladder") ldSetup();
+}
+document.querySelectorAll(".kindsw .lmode").forEach(b => b.onclick = () => ldKind(b.dataset.kind));
+document.querySelectorAll("[data-l]").forEach(b => b.onclick = () => { const el = $(b.dataset.l); el.value = Math.max(+el.min, Math.min(+el.max, (+el.value || 0) + (+b.dataset.d))); ldSetup(); });
+["ldn","ldc"].forEach(id => $(id).oninput = ldSetup);
+function ldSetup(){
+  const named = Object.keys(pnames).length;
+  if (named){ $("ldn").value = named; $("ldn").disabled = true; }
+  $("ldPpl").innerHTML = named ? `<div class="impbox"><div><b>📥 ${esc(pTitle || "読みこんだ参加者")}</b><small>${named}人（上級の人から上のコートで始めます）</small></div></div>` : "";
+  const n = +$("ldn").value, c = Math.min(+$("ldc").value, Math.floor(n / 4));
+  $("ldInfo").textContent = n < 4 ? "4人以上にしてください" : `${n}人：${c}コートで ${c * 4}人が試合、${n - c * 4}人が休み（休みは順番に回ります）` + (+$("ldc").value > c ? `（${n}人だと使えるのは${c}コートまで）` : "");
+}
+// 4人を2チームに分ける。前に組んだペアはなるべく避ける
+function ldPair(four, hist){
+  const [a, b, c, d] = four, opts = [[[a, b], [c, d]], [[a, c], [b, d]], [[a, d], [b, c]]];
+  const key = t => t.slice().sort((x, y) => x - y).join("-");
+  const cost = o => (hist[key(o[0])] || 0) + (hist[key(o[1])] || 0);
+  const best = Math.min(...opts.map(cost)), ok = opts.filter(o => cost(o) === best);
+  return ok[Math.floor(Math.random() * ok.length)];
+}
+function ldPairHist(){ const h = {}; LD.rounds.forEach(r => r.courts.forEach(m => [m.t1, m.t2].forEach(t => { const k = t.slice().sort((x, y) => x - y).join("-"); h[k] = (h[k] || 0) + 1; }))); return h; }
+function ldRestCnt(){ const r = {}; LD.rounds.forEach(rd => rd.rest.forEach(p => r[p] = (r[p] || 0) + 1)); return r; }
+// order：上のコートから並べた全員。休む人を選んで、残りを4人ずつコートに入れる
+function ldBuild(order){
+  const C = LD.c, R = LD.n - C * 4, rc = ldRestCnt(), last = LD.rounds[LD.rounds.length - 1];
+  const justRested = new Set(last ? last.rest : []);
+  // 休み：休みの少ない人から。同じなら、前の試合で休んでいない人・下のほうの人から
+  const rest = order.slice().map((p, i) => ({p, i})).sort((x, y) => (rc[x.p] || 0) - (rc[y.p] || 0) || justRested.has(x.p) - justRested.has(y.p) || y.i - x.i).slice(0, R).map(x => x.p);
+  const play = order.filter(p => !rest.includes(p)), hist = ldPairHist(), courts = [];
+  for (let k = 0; k < C; k++){ const [t1, t2] = ldPair(play.slice(k * 4, k * 4 + 4), hist); courts.push({c: k + 1, t1, t2, w: 0}); }
+  courts.forEach(m => [...m.t1, ...m.t2].forEach(p => LD.pos[p] = m.c)); // 休んだ人は、前にいたコートの高さのまま
+  LD.rounds.push({courts, rest: rest.sort((a, b) => a - b)});
+}
+$("ldStart").onclick = () => {
+  const n = +$("ldn").value, c = Math.min(+$("ldc").value, Math.floor(n / 4));
+  if (n < 4){ toast("⚠ 4人以上にしてください"); return; }
+  if (LD && LD.rounds.length && !confirm("いまの勝ち上がりを消して、最初から始めますか？")) return;
+  const ps = Array.from({length: n}, (_, i) => i + 1);
+  const named = Object.keys(pnames).length;
+  // 最初：名前を読みこんだときは上級→中級→初級の順に上のコートから。それ以外はランダム
+  const rnd = ps.map(p => ({p, r: Math.random(), lv: named ? lvOf(String(p)) : 2})).sort((x, y) => y.lv - x.lv || x.r - y.r).map(x => x.p);
+  LD = {n, c, names: named ? {...pnames} : null, title: pTitle || "", rounds: [], pos: {}};
+  ps.forEach((p, i) => LD.pos[p] = Math.floor(i / 4) + 1);
+  ldBuild(rnd); ldSave(); ldRender();
+  setTimeout(() => $("ldOut").scrollIntoView({behavior: "smooth"}), 50);
+};
+// 勝ったチームを押す（もう一度押すと取り消し）
+function ldWin(k, w){ const m = LD.rounds[LD.rounds.length - 1].courts[k]; m.w = m.w === w ? 0 : w; ldSave(); ldRender(); }
+$("ldNext").onclick = () => {
+  const rd = LD.rounds[LD.rounds.length - 1], C = LD.c;
+  if (rd.courts.some(m => !m.w)){ toast("⚠ 全部のコートで、勝ったチームを押してください"); return; }
+  // 次のコート：勝ち→1つ上、負け→1つ下。休んだ人は前と同じコートの高さ
+  const tgt = {}, how = {};
+  rd.courts.forEach(m => { const W = m.w === 1 ? m.t1 : m.t2, L = m.w === 1 ? m.t2 : m.t1;
+    W.forEach(p => { tgt[p] = Math.max(1, m.c - 1); how[p] = 0; }); L.forEach(p => { tgt[p] = Math.min(C, m.c + 1); how[p] = 1; }); });
+  rd.rest.forEach(p => { tgt[p] = LD.pos[p] || C; how[p] = 0.5; });
+  const ps = Object.keys(tgt).map(Number);
+  // 同じコートに行く人の中では、勝った人を先に（上の席）。人数があふれたら下へ順に送る
+  const order = ps.sort((a, b) => tgt[a] - tgt[b] || how[a] - how[b] || Math.random() - .5);
+  LD.pos = {...tgt};
+  ldBuild(order); ldSave(); ldRender();
+  scrollTo({top: $("ldOut").offsetTop - 10, behavior: "smooth"});
+};
+$("ldUndo").onclick = () => {
+  if (!LD || LD.rounds.length < 2){ toast("これより前の試合はありません"); return; }
+  if (!confirm("いまの試合を消して、1つ前の試合（勝ち負けを選ぶところ）に戻しますか？")) return;
+  LD.rounds.pop(); ldSave(); ldRender();
+};
+$("ldReset").onclick = () => { if (!confirm("勝ち上がりを終わって、最初からにしますか？")) return; LD = null; try { localStorage.removeItem("yp_ladder"); } catch(e){} ldRender(); };
+function ldCourtHtml(m, k, live, prev){
+  const team = (t, w) => {
+    const cls = m.w === w ? " win" : m.w ? " lose" : "";
+    const sub = live ? (m.w === w ? (m.c > 1 ? "🏆 勝ち → 上のコートへ" : "🏆 勝ち → このまま") : m.w ? (m.c < LD.c ? "負け → 下のコートへ" : "負け → このまま") : "勝ったらタップ") : (m.w === w ? "🏆 勝ち" : "");
+    return `<button class="ld-team${cls}" ${live ? `data-k="${k}" data-w="${w}"` : "disabled"}>${t.map(ldName).join("<br>")}<small>${sub}</small></button>`; };
+  const lab = m.c === 1 ? "いちばん上" : m.c === LD.c ? "いちばん下" : "";
+  return `<div class="ld-court"><div class="ld-head"><span class="c">コート${m.c}</span>${lab}</div><div class="ld-teams">${team(m.t1, 1)}<span class="ld-vs">vs</span>${team(m.t2, 2)}</div></div>`;
+}
+function ldRender(){
+  $("ldSet").classList.toggle("hidden", !!LD); $("ldOut").classList.toggle("hidden", !LD);
+  if (!LD) { ldSetup(); return; }
+  const R = LD.rounds, i = R.length - 1, rd = R[i];
+  $("ldProg").textContent = `🏆 勝ち上がり：第${i + 1}試合` + (LD.title ? `（${LD.title}）` : "");
+  $("ldNow").innerHTML = `<div class="round now"><h3><span><span class="rlab now">いま</span>第${i + 1}試合</span></h3>` +
+    rd.courts.map((m, k) => ldCourtHtml(m, k, true)).join("") + (rd.rest.length ? `<div class="rest">休み：<b>${rd.rest.map(ldName).join("、")}</b></div>` : "") + `</div>`;
+  $("ldNow").querySelectorAll("[data-k]").forEach(b => b.onclick = () => ldWin(+b.dataset.k, +b.dataset.w));
+  const left = rd.courts.filter(m => !m.w).length;
+  $("ldNext").disabled = !!left; $("ldNext").textContent = left ? `▶ あと${left}コートの勝ちを押してください` : `▶ 第${i + 2}試合を組む`;
+  // 成績：勝ち数・試合数
+  const st = {}; for (let p = 1; p <= LD.n; p++) st[p] = {w: 0, g: 0};
+  R.forEach(r => r.courts.forEach(m => { if (!m.w) return; [...m.t1, ...m.t2].forEach(p => st[p].g++); (m.w === 1 ? m.t1 : m.t2).forEach(p => st[p].w++); }));
+  $("ldStats").innerHTML = Object.keys(st).map(Number).sort((a, b) => st[b].w - st[a].w || a - b).map(p => `${ldName(p)}：<b>${st[p].w}勝</b> / ${st[p].g}試合`).join("<br>");
+  $("ldHist").innerHTML = R.slice(0, i).map((r, j) => `<div class="round done"><h3><span>第${j + 1}試合</span></h3>` + r.courts.map(m => ldCourtHtml(m, 0, false)).join("") +
+    (r.rest.length ? `<div class="rest">休み：<b>${r.rest.map(ldName).join("、")}</b></div>` : "") + `</div>`).reverse().join("") || '<div class="note">まだありません</div>';
+}
+try { LD = JSON.parse(localStorage.getItem("yp_ladder") || "null"); } catch(e){ LD = null; }
+try { if (imported && imported.p && imported.p.length) { /* アプリから来たときは、ふつうの対戦表から */ } else if (localStorage.getItem("yp_kind") === "ladder") ldKind("ladder"); } catch(e){}
+ldRender();
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-15-55", VERSION_LABEL = "12/15版 No.55";
+const VERSION = "2026-12-16-56", VERSION_LABEL = "12/16版 No.56";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
