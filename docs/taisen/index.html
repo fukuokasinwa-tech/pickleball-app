@@ -112,10 +112,6 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .pnm { font-size:.7em; margin-left:2px; font-weight:900; }
 .impbox { display:flex; gap:8px; align-items:center; background:#FFF6E8; border:2.5px solid var(--ink); border-radius:14px; padding:8px 10px; margin:6px 0 10px; }
 .impbox > div { flex:1; font-size:14px; line-height:1.4; } .impbox small { display:block; font-size:11.5px; color:#555; font-weight:700; }
-.offbox { background:#fff; border:2.5px dashed var(--ink); border-radius:14px; padding:8px 10px; margin:0 0 10px; }
-.offgrid button { font-size:13px !important; }
-.offgrid button.off { background:#ddd !important; color:#888 !important; text-decoration:line-through; box-shadow:none; }
-.offgrid button.off::after { content:"外す"; display:block; font-size:10px; color:#E60012; text-decoration:none; }
 .impbox button { border:2px solid var(--ink); border-radius:999px; background:#fff; font-family:inherit; font-weight:900; font-size:12px; padding:6px 10px; white-space:nowrap; }
 .gt.sx.m { background:#1565C0; color:#fff; } .gt.sx.w { background:#D81B60; color:#fff; }
 .lnums button.off { background:#555; color:#fff; text-decoration:line-through; }
@@ -251,8 +247,6 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
     <div><label for="nw" class="w">女性の人数</label><div class="num"><button data-t="nw" data-d="-1">−</button><input id="nw" type="number" inputmode="numeric" value="5" min="0" max="40"><button data-t="nw" data-d="1">＋</button></div></div>
   </div>
   <div id="impBox" class="impbox hidden"><div><b>📥 <span id="impTitle"></span></b><small id="impSub"></small></div><button id="impClear">名前を消す</button></div>
-  <div id="offBox" class="offbox hidden"><div class="note" style="margin:0 0 6px">🙅 <b>今回は入れない人</b>：名前を押すと対戦表から外れます（もう一度押すと戻ります）</div>
-    <div id="offGrid" class="lnums offgrid"></div><div id="offCnt" class="note" style="font-weight:900;margin:6px 0 0"></div></div>
   <div id="grpBox" class="hidden">
     <label id="grpLabel">④ 番号を押して振り分ける</label>
     <div class="note hidden" id="tagNote" style="margin-top:0;font-weight:700">試合は「初級＋中級」か「中級＋上級」で組みます。<b>初級と上級は同じ試合に入れません。</b>全員中級のままなら、ふつうに全員で組みます。</div>
@@ -490,8 +484,6 @@ const GN = {f: "楽しむ", g: "ガチ練"}, GL = {f: "楽しむ方", g: "ガチ
 let gsel = {};
 // 分けないとき：番号ごとのレベル（1初級・2中級・3上級。はじめは中級）。初級と上級は同じ試合に入れない
 let lsel = {};
-// アプリから読みこんだ全員（今回は入れない人も含む）と、外した人。pidx は 番号 → 全員の中の何番目か
-let impAll = [], impOff = new Set(), pidx = {};
 // アプリの練習会から読みこんだ名前（番号→名前）。なければ番号だけ
 let pnames = {}, pTitle = "";
 const pn = p => pnames[p] || "";
@@ -609,36 +601,7 @@ function drawImp(){
   $("impTitle").textContent = (pTitle || "練習会") + " の参加者 " + n + "人";
   $("impSub").textContent = "アプリのレベル（初級・中級・上級）が入っています。番号を押すと変えられます。";
 }
-$("impClear") && ($("impClear").onclick = () => { if (!confirm("読みこんだ名前を消して、番号だけにしますか？")) return; pnames = {}; pTitle = ""; gGender = null; gKey = ""; impAll = []; impOff = new Set(); pidx = {}; drawImp(); drawOff(); layout(); setFair(); });
-// 外した人をのぞいて、残りの人に1番から番号を配り直す。番号ごとのレベル・男女・グループはその人のまま引き継ぐ
-function applyImp(){
-  const keep = {};
-  Object.keys(pnames).forEach(p => { const o = pidx[p]; if (o == null) return; keep[o] = {lv: lsel[p], g: gGender ? gGender[p] : null, grp: gsel[p]}; });
-  const nl = {}, ng = {}, ns = {}, nn = {}, np = {};
-  impAll.map((x, o) => o).filter(o => !impOff.has(o)).forEach((o, i) => {
-    const p = String(i + 1), x = impAll[o], k = keep[o] || {};
-    nn[p] = x.name; np[p] = o;
-    const lv = k.lv != null ? k.lv : x.lv; if (lv === 1 || lv === 3) nl[p] = lv;
-    ng[p] = k.g || (x.g === "w" ? "w" : "m");
-    if (k.grp) ns[p] = k.grp;
-  });
-  pnames = nn; pidx = np; lsel = nl; gsel = ns; gGender = ng; gKey = "";
-  $("n").value = Math.max(4, Math.min(40, Object.keys(nn).length));
-  layout(); setFair(); drawImp(); drawOff();
-}
-function drawOff(){
-  $("offBox").classList.toggle("hidden", !impAll.length);
-  if (!impAll.length) return;
-  $("offGrid").innerHTML = impAll.map((x, o) => `<button data-o="${o}" class="${impOff.has(o) ? "off" : ""}">${esc(x.name)}</button>`).join("");
-  const n = impAll.length - impOff.size;
-  $("offCnt").textContent = impOff.size ? `${impAll.length}人のうち ${impOff.size}人を外して、${n}人で組みます` : `${impAll.length}人 全員で組みます`;
-}
-$("offGrid").addEventListener("click", e => {
-  const b = e.target.closest("button[data-o]"); if (!b) return; const o = +b.dataset.o;
-  if (impOff.has(o)) impOff.delete(o);
-  else { if (impAll.length - impOff.size <= 4) { toast("⚠ 4人以上は残してください"); return; } impOff.add(o); }
-  applyImp();
-});
+$("impClear") && ($("impClear").onclick = () => { if (!confirm("読みこんだ名前を消して、番号だけにしますか？")) return; pnames = {}; pTitle = ""; gGender = null; gKey = ""; drawImp(); layout(); setFair(); });
 function people(){
   const base = basePeople();
   if (!grouped) return base;
@@ -944,7 +907,7 @@ $("copy").onclick = async () => {
   setTimeout(()=> $("copy").textContent = "📋 コピーする", 2500);
 };
 function save(){
-  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, lsel, gGender, pnames, pTitle, impAll, impOff: [...impOff], pidx, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
+  try { localStorage.setItem("yp_taisen", JSON.stringify({...last, away: [...last.away], ui: {mode, grouped, gmodes, gsel, lsel, gGender, pnames, pTitle, fc: $("fc").value, gc: $("gc").value, n: $("n").value, nm: $("nm").value, nw: $("nw").value, c: $("c").value, r: $("r").value}})); } catch(e){}
 }
 layout(); setFair();
 // ---- アプリの練習会から、参加者の名前とレベルを読みこむ（URL の #imp=...） ----
@@ -963,18 +926,19 @@ if (imported && imported.p && imported.p.length){
   try { localStorage.removeItem("yp_taisen"); } catch(e){}
   const gb = document.querySelector('.gmode[data-g="off"]'); if (gb) gb.click();
   const mb = document.querySelector('#boxMode .mode[data-m="any"]'); if (mb) mb.click();
-  pnames = {}; lsel = {}; gGender = null; pTitle = imported.t || ""; pidx = {};
-  impAll = imported.p.map(([name, lv, g]) => ({name, lv, g})); impOff = new Set();
-  applyImp(); // 男女はアプリで登録したもの（未設定は男性）
+  pnames = {}; lsel = {}; gGender = null; pTitle = imported.t || "";
+  const sx = {};
+  imported.p.forEach(([name, lv, g], i) => { const p = String(i + 1); pnames[p] = name; if (lv === 1 || lv === 3) lsel[p] = lv; sx[p] = g === "w" ? "w" : "m"; });
+  $("n").value = Math.max(4, Math.min(40, imported.p.length));
+  gGender = sx; gKey = ""; layout(); setFair(); // 男女はアプリで登録したもの（未設定は男性）
   setTimeout(() => toast("📥 " + (pTitle ? pTitle + " の" : "") + "参加者 " + imported.p.length + "人を読みこみました"), 300);
 }
-drawImp(); drawOff();
+drawImp();
 try {
   const sv = JSON.parse(localStorage.getItem("yp_taisen") || "null");
   if (sv && sv.plan && sv.plan.length){
     const u = sv.ui || {}; ["n","nm","nw","c","r","fc","gc"].forEach(id => { if (u[id] != null && u[id] !== "") $(id).value = u[id]; });
     if (u.gsel) gsel = u.gsel; if (u.lsel) lsel = u.lsel; if (u.gGender) gGender = u.gGender; if (u.pnames) pnames = u.pnames; if (u.pTitle) pTitle = u.pTitle;
-    if (u.impAll) { impAll = u.impAll; impOff = new Set(u.impOff || []); pidx = u.pidx || {}; drawImp(); drawOff(); }
     const gb = document.querySelector(`.gmode[data-g="${u.grouped ? "on" : "off"}"]`); if (gb) gb.click();
     const btn = document.querySelector(`#boxMode .mode[data-m="${u.mode || "any"}"]`); if (btn) btn.click();
     if (u.gmodes) for (const k of ["f","g"]){ const b2 = document.querySelector(`.gm[data-k="${k}"] .mode[data-m="${u.gmodes[k] || "any"}"]`); if (b2) b2.click(); }
@@ -986,7 +950,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-15-51", VERSION_LABEL = "12/15版 No.51";
+const VERSION = "2026-12-15-52", VERSION_LABEL = "12/15版 No.52";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
