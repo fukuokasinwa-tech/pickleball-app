@@ -2083,8 +2083,9 @@ def render_family_compact(data: dict, ev: dict, fam: list[dict], full: bool) -> 
             go = row.button("✅ 参加" if s == "attending" else "参加", key=f"fgo_{ev['id']}_{f['id']}",
                             type="primary" if s == "attending" else "secondary",
                             disabled=full and s != "attending")
-            watch = row.button("👀 見学" if s == "watch" else "見学", key=f"fwatch_{ev['id']}_{f['id']}",
-                               type="primary" if s == "watch" else "secondary")
+            watch = False if (is_gachi_event(ev) and s != "watch") else row.button(  # ガチ練は見学なし
+                "👀 見学" if s == "watch" else "見学", key=f"fwatch_{ev['id']}_{f['id']}",
+                type="primary" if s == "watch" else "secondary")
             if go:
                 res = set_status(ev["id"], f["id"], "absent" if s == "attending" else "attending")
                 st.session_state["flash_warn" if res == "full" else "flash"] = (
@@ -2109,16 +2110,20 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
         else:
             go = st.button("満員です" if full else "🏓 参加する", key=f"go_{ev['id']}_{pid}",
                            type="primary", width="content", disabled=full)
-        watch = st.button("👀 見学予定" if s == "watch" else "👀 見学（無料）", key=f"watch_{ev['id']}_{pid}",
-                          width="content", help="試合や練習を見に行くだけ。見学は無料です（定員にも入りません）")
+        # ガチ練（ガチ枠だけの練習会）は見学なし。すでに見学で登録してある人だけ、取り消せるようにボタンを残す
+        no_watch = is_gachi_event(ev) and s != "watch"
+        watch = False if no_watch else st.button(
+            "👀 見学予定" if s == "watch" else "👀 見学（無料）", key=f"watch_{ev['id']}_{pid}",
+            width="content", help="試合や練習を見に行くだけ。見学は無料です（定員にも入りません）")
     if s == "attending":
         md('<div class="ev-hint">もう一度押すと不参加になります</div>')
     elif s == "watch":
         md('<div class="ev-hint">見学で登録中です。もう一度押すと取り消せます</div>')
     t = esc(ev.get("time") or "")
     when = f"{t}の間" if t else "練習の時間内"
-    # 見学の案内：吹き出し風のかわいいカード
-    md(f'''<div style="padding-bottom:12px"><div class="ev-watch-note">
+    # 見学の案内：吹き出し風のかわいいカード（ガチ練は見学なしなので出さない）
+    if not is_gachi_event(ev):
+        md(f'''<div style="padding-bottom:12px"><div class="ev-watch-note">
   <div class="wn-badge">👀 見学は<b>無料</b></div>
   <div class="wn-one">🕒 <b>{when}</b>なら<b>出入り自由</b>！</div>
 </div></div>''')
@@ -2156,7 +2161,10 @@ EVENT_KINDS = {
 
 
 def kind_of(ev: dict) -> tuple[str, str, str, str]:
-    return EVENT_KINDS.get(ev.get("kind") or "", EVENT_KINDS[""])
+    k = EVENT_KINDS.get(ev.get("kind") or "", EVENT_KINDS[""])
+    if is_gachi_event(ev):  # ガチ練は見学なしなので、説明から「見学…OK」を消す
+        k = (k[0], k[1], re.sub(r"[。、]?\s*見学[^。]*$", "", k[2]), k[3])
+    return k
 
 
 def is_done(ev: dict) -> bool:
