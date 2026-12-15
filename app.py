@@ -764,7 +764,6 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .pk-pill.watch.me { background: #048A3B; }
 .pk-pill .mi { background: #fff; color: #048A3B; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
 .cal-chip.part { background: #FFE14D; color: #111; border-color: #111; }
-.cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; } .cal-chip.k-joint { background: #E1ECFF; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
   font-size: .88rem; font-weight: 700; line-height: 1.6; margin: -4px 8px 16px 0; }
 .pk-join-tip b { font-weight: 900; }
@@ -905,7 +904,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   font-size: .62rem; font-weight: 800; line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all;
 }
-.cal-ev.k-enjoy { background: #BFEFC9; } .cal-ev.k-gachi { background: #FFC9C9; } .cal-ev.k-mix { background: #FFE0B5; } .cal-ev.k-joint { background: #C7DAFF; }
+/* カレンダーの予定は、種類（合同練習・ガチ練など）に関係なく、いつもの練習会と同じオレンジ */
 .cal-ev.past { background: #ddd; color: #777; }
 .cal-multi { display: inline-block; margin-top: 2px; background: #FFE14D; color: #111; border: 1px solid #111; border-radius: 4px; padding: 0 4px;
   font-size: .58rem; font-weight: 900; line-height: 1.4; }
