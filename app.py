@@ -764,6 +764,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .pk-pill.watch.me { background: #048A3B; }
 .pk-pill .mi { background: #fff; color: #048A3B; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
 .cal-chip.part { background: #FFE14D; color: #111; border-color: #111; }
+.cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; } .cal-chip.k-joint { background: #E1ECFF; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
   font-size: .88rem; font-weight: 700; line-height: 1.6; margin: -4px 8px 16px 0; }
 .pk-join-tip b { font-weight: 900; }
@@ -904,8 +905,15 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
   font-size: .62rem; font-weight: 800; line-height: 1.25;
   display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-all;
 }
-/* カレンダーの予定は、種類（合同練習・ガチ練など）に関係なく、いつもの練習会と同じオレンジ */
-.cal-ev.past { background: #ddd; color: #777; }
+.cal-ev.k-enjoy { background: #BFEFC9; } .cal-ev.k-gachi { background: #FFC9C9; } .cal-ev.k-mix { background: #FFE0B5; } .cal-ev.k-joint { background: #C7DAFF; }
+/* ガチ練（ガチ枠だけの練習会）は、練習会のカードと同じ黒と金 */
+.cal-ev.gachi { background: #111; color: #E8C978; box-shadow: inset 0 0 0 1.5px #C8A24A; }
+.cal-ev.past { background: #ddd; color: #777; box-shadow: none; }
+.cal-row.gachi { background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 60%, #241708 100%); border-color: #C8A24A; color: #fff; }
+.cal-row.gachi .cal-row-date { background: #C8A24A; border-color: #C8A24A; color: #111; }
+.cal-row.gachi b { color: #E8C978; }
+.cal-row.gachi .cal-row-sub { color: #ddd; }
+.cal-row.gachi .cal-chip { background: transparent; color: #E8C978; border-color: #C8A24A; }
 .cal-multi { display: inline-block; margin-top: 2px; background: #FFE14D; color: #111; border: 1px solid #111; border-radius: 4px; padding: 0 4px;
   font-size: .58rem; font-weight: 900; line-height: 1.4; }
 .cal-list { margin: 0 8px 10px 0; }
@@ -2234,7 +2242,7 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
             evs = ('<div class="cal-multi">2部制</div>' if len(day_evs) == 2 else
                    f'<div class="cal-multi">{len(day_evs)}部制</div>' if len(day_evs) > 2 else "")
             evs += "".join(
-                f'<div class="cal-ev{" past" if iso < t else ""} k-{kind_of(e)[3] or "none"}">'
+                f'<div class="cal-ev{" past" if iso < t else ""} k-{kind_of(e)[3] or "none"}{" gachi" if is_gachi_event(e) else ""}">'
                 f'{esc(start_time(e["time"]))} {esc(e["title"])}</div>'
                 for e in day_evs)
             cells.append(f'<div class="{" ".join(cls)}"><div class="cal-num {wd}">{d.day}</div>{evs}</div>')
@@ -2262,7 +2270,7 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
                       key=lambda x: split_time(x.get("time", ""))[0])
         if len(same) > 1:
             kchip = f'<span class="cal-chip part">第{same.index(e) + 1}部</span>' + kchip
-        md(f"""<div class="cal-list"><div class="cal-row">
+        md(f"""<div class="cal-list"><div class="cal-row{' gachi' if is_gachi_event(e) else ''}">
   <div class="cal-row-date">{d.month}/{d.day}<span>（{"月火水木金土日"[d.weekday()]}）</span></div>
   <div class="cal-row-body"><b>{esc(e["title"])}</b>{chip}{kchip}<br>
   <span class="cal-row-sub">🕘 <span class="ev-time">{esc(e["time"])}</span>{place}　<span class="nw">👥 {n}/{cap}人</span></span></div>
