@@ -761,6 +761,11 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="_gachi"] .ev-kind b { color: #E8C978 !important; }
 [class*="_gachi"] .ev-kind span { color: #ddd !important; }
 [class*="_gachi"] .ev-chip.yes { background: #C8A24A; color: #111; }
+/* ガチ練の参加者の名前：白い文字で見えにくかったので、うすい金色＋黒い文字に */
+[class*="_gachi"] .pk-pill { background: #FFF3D6; color: #111; border-color: #C8A24A; box-shadow: 2px 3px 0 #C8A24A; }
+[class*="_gachi"] .pk-pill.me { background: var(--brand); color: #111; }
+[class*="_gachi"] .pk-pill.first { background: var(--red); color: #fff; }
+[class*="_gachi"] .pk-pill.watch { background: #06C755; color: #fff; }
 [class*="_gachi"] .ev-gachi-note { background: rgba(255,255,255,.06); border-color: #C8A24A; color: #E8C978; }
 .ev-gachi { display: inline-block; background: #C8A24A; color: #111; font-size: .8rem; font-weight: 900; border-radius: 6px;
   padding: 2px 8px; margin-left: 6px; vertical-align: 3px; }
