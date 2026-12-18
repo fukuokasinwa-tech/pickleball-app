@@ -935,6 +935,13 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 /* ガチ練（ガチ枠だけの練習会）は、練習会のカードと同じ黒と金 */
 .cal-ev.gachi { background: #111; color: #E8C978; box-shadow: inset 0 0 0 1.5px #C8A24A; }
 .cal-ev.past { background: #ddd; color: #777; box-shadow: none; }
+/* カレンダーから練習会のカードへ飛ぶリンク */
+a.pk-jump, a.pk-jump:hover, a.pk-jump:visited { color: inherit !important; text-decoration: none !important; display: block; }
+a.pk-jump.cal-row { display: flex; }
+a.pk-jump .cal-ev:active, a.pk-jump .cal-row:active { transform: scale(.97); filter: brightness(.92); }
+.cal-go { margin-left: auto; flex: none; align-self: center; text-align: center; font-size: .68rem; font-weight: 900; line-height: 1.15;
+  background: var(--brand); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 4px 7px; }
+.cal-row.gachi .cal-go { background: #C8A24A; border-color: #C8A24A; color: #111; }
 .cal-row.gachi { background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 60%, #241708 100%); border-color: #C8A24A; color: #fff; }
 .cal-row.gachi .cal-row-date { background: #C8A24A; border-color: #C8A24A; color: #111; }
 .cal-row.gachi b { color: #E8C978; }
@@ -1537,7 +1544,7 @@ NAV_JUMP_JS = """
   // 上に固定したボタンを押したら、その場所の「見出し」がボタンのすぐ下に来るように移動する。
   // 写真などがあとから読みこまれて位置がずれても、少し待って何回か合わせ直す。
   document.addEventListener('click', (e) => {
-    const a = e.target.closest('a.pk-nav-i');
+    const a = e.target.closest('a.pk-nav-i, a.pk-jump');
     if (!a) return;
     const id = (a.getAttribute('href') || '').replace('#', '');
     if (!id || id === 'sec-howto') return;      // 使い方は今まで通り（その場で開く）
@@ -2178,7 +2185,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     notes = ""  # 「赤いお名前＝初参加」の説明書きは出さない（名前の色と「初」で分かるため）
 
     with st.container(key=f"evcard_{ev['id']}" + ("_gachi" if is_gachi_event(ev) else "")):
-        md(f"""<div class="ev-top">
+        md(f"""<div class="ev-top"{"" if past else f' id="ev-{esc(ev["id"])}"'}>
   {f'<div class="ev-date ev-slot"><div class="m">第</div><div class="d">{slot}</div><div class="w">部</div></div>' if slot else
      f'<div class="ev-date"><div class="m">{d.month}月</div><div class="d">{d.day}</div><div class="w">{WEEKDAYS[d.weekday()]}</div></div>'}
   <div class="ev-info"><div class="ev-title">{esc(ev['title'])}{tag}</div>{"".join(f"<div>{x}</div>" for x in info if x)}</div>
@@ -2372,8 +2379,9 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
             evs = ('<div class="cal-multi">2部制</div>' if len(day_evs) == 2 else
                    f'<div class="cal-multi">{len(day_evs)}部制</div>' if len(day_evs) > 2 else "")
             evs += "".join(
+                (f'<a class="pk-jump" href="#ev-{esc(e["id"])}">' if not is_done(e) else "") +  # 押すとその練習会の参加のところへ
                 f'<div class="cal-ev{" past" if iso < t else ""} k-{kind_of(e)[3] or "none"}{" gachi" if is_gachi_event(e) else ""}">'
-                f'{esc(start_time(e["time"]))} {esc(e["title"])}</div>'
+                f'{esc(start_time(e["time"]))} {esc(e["title"])}</div>' + ("</a>" if not is_done(e) else "")
                 for e in day_evs)
             cells.append(f'<div class="{" ".join(cls)}"><div class="cal-num {wd}">{d.day}</div>{evs}</div>')
     md(f'<div class="cal-grid">{head}{"".join(cells)}</div>')
@@ -2400,11 +2408,12 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
                       key=lambda x: split_time(x.get("time", ""))[0])
         if len(same) > 1:
             kchip = f'<span class="cal-chip part">第{same.index(e) + 1}部</span>' + kchip
-        md(f"""<div class="cal-list"><div class="cal-row{' gachi' if is_gachi_event(e) else ''}">
+        md(f"""<div class="cal-list"><a class="pk-jump cal-row{' gachi' if is_gachi_event(e) else ''}" href="#ev-{esc(e['id'])}">
   <div class="cal-row-date">{d.month}/{d.day}<span>（{"月火水木金土日"[d.weekday()]}）</span></div>
   <div class="cal-row-body"><b>{esc(e["title"])}</b>{chip}{kchip}<br>
   <span class="cal-row-sub">🕘 <span class="ev-time">{esc(e["time"])}</span>{place}　<span class="nw">👥 {n}/{cap}人</span></span></div>
-</div></div>""")
+  <div class="cal-go">参加<br>›</div>
+</a></div>""")
 
 
 def render_events(data: dict, me: dict | None) -> None:
