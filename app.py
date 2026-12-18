@@ -938,6 +938,17 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 /* カレンダーから練習会のカードへ飛ぶリンク */
 a.pk-jump, a.pk-jump:hover, a.pk-jump:visited { color: inherit !important; text-decoration: none !important; display: block; }
 a.pk-jump.cal-row { display: flex; }
+/* 2部制など：第1部・第2部を横に並べる */
+.cal-multi-row .cal-row-body { flex: 1; }
+.cal-parts { display: grid; grid-template-columns: repeat(auto-fit, minmax(122px, 1fr)); gap: 6px; margin-top: 4px; }
+a.pk-jump.cal-part { border: 2px solid var(--ink); border-radius: 10px; padding: 3px 6px; background: #FFF8EC; line-height: 1.35; }
+a.pk-jump.cal-part .ev-time { font-size: .8rem; font-weight: 900; white-space: nowrap; }
+a.pk-jump.cal-part .cal-chip { margin: 0 4px 0 0; font-size: .66rem; padding: 0 5px; }
+a.pk-jump.cal-part .cal-row-sub { font-size: .74rem; white-space: nowrap; }
+.cal-part-t { font-weight: 900; font-size: .85rem; }
+a.pk-jump.cal-part:active { transform: scale(.97); filter: brightness(.92); }
+a.pk-jump.cal-part.gachi { background: #111; border-color: #C8A24A; color: #fff !important; }
+a.pk-jump.cal-part.gachi .cal-row-sub { color: #ddd; }
 a.pk-jump .cal-ev:active, a.pk-jump .cal-row:active { transform: scale(.97); filter: brightness(.92); }
 
 .cal-row.gachi { background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 60%, #241708 100%); border-color: #C8A24A; color: #fff; }
@@ -2388,29 +2399,54 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
     # カレンダーの下の一覧は、これからの練習会だけ（終わった練習会の感想は「VOICE」に別で出す）
     if not [e for e in month_events if not is_done(e)]:
         md('<div class="ev-empty">この月のこれからの練習会はありません。</div>')
+    def seats(e: dict) -> tuple[int, int, str]:
+        n, cap = len(event_rows(data, e["id"], "attending")), e["capacity"]
+        chip = ('<span class="cal-chip full">満員</span>' if cap and n >= cap else
+                f'<span class="cal-chip">残り{cap - n}席</span>' if cap else "")
+        return n, cap, chip
+
+    upcoming_days: dict[str, list[dict]] = {}
     for e in month_events:
-        if is_done(e):
-            continue
-        d = date.fromisoformat(e["date"])
-        n = len(event_rows(data, e["id"], "attending"))
-        cap = e["capacity"]
-        if cap and n >= cap:
-            chip = '<span class="cal-chip full">満員</span>'
-        else:
-            chip = f'<span class="cal-chip">残り{cap - n}席</span>' if cap else ""
-        place = f'　📍{esc(e["place"])}' if e.get("place") else ""
-        ki, kn, _, kc = kind_of(e)
-        kchip = f'<span class="cal-chip k-{kc}">{ki} {kn}</span>' if kn else ""
-        # 同じ日に2つ以上あるときは「第1部・第2部」を付ける（時間の早い順）
-        same = sorted((x for x in month_events if x["date"] == e["date"] and not is_done(x)),
-                      key=lambda x: split_time(x.get("time", ""))[0])
-        if len(same) > 1:
-            kchip = f'<span class="cal-chip part">第{same.index(e) + 1}部</span>' + kchip
-        md(f"""<div class="cal-list"><a class="pk-jump cal-row{' gachi' if is_gachi_event(e) else ''}" href="#ev-{esc(e['id'])}">
-  <div class="cal-row-date">{d.month}/{d.day}<span>（{"月火水木金土日"[d.weekday()]}）</span></div>
+        if not is_done(e):
+            upcoming_days.setdefault(e["date"], []).append(e)
+    for day, evs in upcoming_days.items():
+        d = date.fromisoformat(day)
+        dbox = f'<div class="cal-row-date">{d.month}/{d.day}<span>（{"月火水木金土日"[d.weekday()]}）</span></div>'
+        if len(evs) == 1:
+            e = evs[0]
+            n, cap, chip = seats(e)
+            place = f'　📍{esc(e["place"])}' if e.get("place") else ""
+            ki, kn, _, kc = kind_of(e)
+            kchip = f'<span class="cal-chip k-{kc}">{ki} {kn}</span>' if kn else ""
+            md(f"""<div class="cal-list"><a class="pk-jump cal-row{' gachi' if is_gachi_event(e) else ''}" href="#ev-{esc(e['id'])}">
+  {dbox}
   <div class="cal-row-body"><b>{esc(e["title"])}</b>{chip}{kchip}<br>
   <span class="cal-row-sub">🕘 <span class="ev-time">{esc(e["time"])}</span>{place}　<span class="nw">👥 {n}/{cap}人</span></span></div>
 </a></div>""")
+            continue
+        # 同じ日に2つ以上（2部制など）：日付・名前・場所は1回だけ、第1部・第2部…を横に並べる（時間の早い順）
+        evs = sorted(evs, key=lambda x: split_time(x.get("time", ""))[0])
+        one_title = len({e["title"] for e in evs}) == 1
+        places = {e.get("place", "") for e in evs}
+        head = (f'<b>{esc(evs[0]["title"])}</b>' if one_title else "") + (
+            f'<div class="cal-row-sub">📍{esc(evs[0]["place"])}</div>' if len(places) == 1 and evs[0].get("place") else "")
+        kinds = {kind_of(e)[1] for e in evs}
+        if len(kinds) == 1 and (k := kind_of(evs[0]))[1]:
+            head += f'<span class="cal-chip k-{k[3]}">{k[0]} {k[1]}</span>'
+        parts = []
+        for i, e in enumerate(evs, 1):
+            n, cap, chip = seats(e)
+            parts.append(
+                f'<a class="pk-jump cal-part{" gachi" if is_gachi_event(e) else ""}" href="#ev-{esc(e["id"])}">'
+                + ("" if one_title else f'<div class="cal-part-t">{esc(e["title"])}</div>')
+                + f'<div><span class="cal-chip part">第{i}部</span><span class="ev-time">{esc(e["time"])}</span></div>'
+                + ("" if len(places) == 1 or not e.get("place") else f'<div class="cal-row-sub">📍{esc(e["place"])}</div>')
+                + f'<div class="cal-row-sub">👥 {n}/{cap}人 {chip}</div></a>')
+        all_gachi = all(is_gachi_event(e) for e in evs)
+        md(f"""<div class="cal-list"><div class="cal-row cal-multi-row{' gachi' if all_gachi else ''}">
+  {dbox}
+  <div class="cal-row-body">{head}<div class="cal-parts">{"".join(parts)}</div></div>
+</div></div>""")
 
 
 def render_events(data: dict, me: dict | None) -> None:
