@@ -939,9 +939,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 a.pk-jump, a.pk-jump:hover, a.pk-jump:visited { color: inherit !important; text-decoration: none !important; display: block; }
 a.pk-jump.cal-row { display: flex; }
 a.pk-jump .cal-ev:active, a.pk-jump .cal-row:active { transform: scale(.97); filter: brightness(.92); }
-.cal-go { margin-left: auto; flex: none; align-self: center; text-align: center; font-size: .68rem; font-weight: 900; line-height: 1.15;
-  background: var(--brand); color: var(--ink); border: 2px solid var(--ink); border-radius: 10px; padding: 4px 7px; }
-.cal-row.gachi .cal-go { background: #C8A24A; border-color: #C8A24A; color: #111; }
+
 .cal-row.gachi { background: linear-gradient(150deg, #1c1c1c 0%, #0b0b0b 60%, #241708 100%); border-color: #C8A24A; color: #fff; }
 .cal-row.gachi .cal-row-date { background: #C8A24A; border-color: #C8A24A; color: #111; }
 .cal-row.gachi b { color: #E8C978; }
@@ -2412,7 +2410,6 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
   <div class="cal-row-date">{d.month}/{d.day}<span>（{"月火水木金土日"[d.weekday()]}）</span></div>
   <div class="cal-row-body"><b>{esc(e["title"])}</b>{chip}{kchip}<br>
   <span class="cal-row-sub">🕘 <span class="ev-time">{esc(e["time"])}</span>{place}　<span class="nw">👥 {n}/{cap}人</span></span></div>
-  <div class="cal-go">参加<br>›</div>
 </a></div>""")
 
 
