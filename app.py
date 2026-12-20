@@ -4314,7 +4314,7 @@ def render_page(data: dict) -> None:
     render_gallery(data)
     render_rules()
     render_line()
-    render_kyouka_line(data, me)  # オープンチャットのすぐ下（ステップアップDAYに参加した人と管理者だけ）
+    # ステップアップメンバーのグループLINEの案内は出さない（render_kyouka_line は残してあるので、戻すときはここで呼ぶ）
     render_contact(data, me)
     md(f'<div class="pk-insta-row pk-insta-bottom">{instagram_link("Instagram でもっと見る")}</div>')  # いちばん下
     render_admin(full, me)
