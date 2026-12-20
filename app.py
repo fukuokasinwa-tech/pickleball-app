@@ -320,9 +320,9 @@ def _seed(sh: gspread.Spreadsheet) -> None:
     d2 = date.fromordinal(d1.toordinal() + 1)
     past = date.fromordinal(d1.toordinal() - 7)
     events = [
-        {"id": new_id(), "date": past.isoformat(), "title": "エンジョイDAY", "tag": "", "time": "09:00〜11:00",
+        {"id": new_id(), "date": past.isoformat(), "title": "ゆるピックDAY", "tag": "", "time": "09:00〜11:00",
          "place": "北野体育館", "capacity": 20, "fee": "1,000円/人（2回目から500円/人）", "description": ""},
-        {"id": new_id(), "date": d1.isoformat(), "title": "エンジョイDAY", "tag": "", "time": "09:00〜11:00",
+        {"id": new_id(), "date": d1.isoformat(), "title": "ゆるピックDAY", "tag": "", "time": "09:00〜11:00",
          "place": "北野体育館", "capacity": 20, "fee": "1,000円/人（2回目から500円/人）",
          "description": "体験会あり！はじめての方・親子も大歓迎🏓"},
         {"id": new_id(), "date": d2.isoformat(), "title": "ガチDAY", "tag": "経験者メイン", "time": "09:00〜11:00",
@@ -2303,7 +2303,7 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
 # 練習会の種類（案1〜3）。(アイコン, 名前, ひとこと説明, 色のクラス)
 EVENT_KINDS = {
     "": ("", "", "", ""),
-    "enjoy": ("🌱", "エンジョイDAY", "はじめての方・初心者向け。基本から楽しく", "enjoy"),
+    "enjoy": ("🌱", "ゆるピックDAY", "はじめての方・初心者向け。ゆるく、わいわい楽しく", "enjoy"),
     "gachi": ("💪", "ステップアップDAY", "最初の1時間は練習、そのあと2時間は試合。見学（無料）だけでもOK", "gachi"),
     "split_time": ("⏱", "エンジョイ＋試合練習", "前半はみんなでエンジョイ、後半は希望者で試合練習", "mix"),
     "split_court": ("🎾", "コート分け", "初心者コートと試合コートに分かれて練習", "mix"),
@@ -2814,6 +2814,8 @@ def kind_from_title(title: str) -> str:
     for k, v in sorted(EVENT_KINDS.items(), key=lambda kv: -len(kv[1][1])):
         if v[1] and v[1] in (title or ""):
             return k
+    if "エンジョイDAY" in (title or "") or "ゆるピック" in (title or ""):  # 前の名前「エンジョイDAY」もゆるピックDAYとして扱う
+        return "enjoy"
     return ""
 
 
@@ -2822,12 +2824,12 @@ def event_form(key: str, ev: dict | None, base: dict, hist: dict | None = None) 
     hist = hist or {}
     with st.form(key):
         d = st.date_input("日付", value=date.fromisoformat(ev["date"]) if ev else now().date())
-        # 練習会の種類は選ばせず、タイトルから決める（「エンジョイDAY」「ステップアップDAY」などの言葉が入っていればその種類）
+        # 練習会の種類は選ばせず、タイトルから決める（「ゆるピックDAY」「ステップアップDAY」などの言葉が入っていればその種類）
         presets = [k[1] for k in EVENT_KINDS.values() if k[1]]
-        title = pick_or_type("タイトル（選ぶ・入力もOK）", base.get("title", "エンジョイDAY"),
+        title = pick_or_type("タイトル（選ぶ・入力もOK）", base.get("title", "ゆるピックDAY"),
                              hist.get("title", []) + [t for t in presets if t not in hist.get("title", [])], blank=False,
-                             help="▼ から選べます（今までのタイトル＋「エンジョイDAY」「ステップアップDAY」など）。直接入力もできます。"
-                                  "タイトルに「エンジョイDAY」「ステップアップDAY」などの言葉が入っていると、カードにその説明が出ます。")
+                             help="▼ から選べます（今までのタイトル＋「ゆるピックDAY」「ステップアップDAY」など）。直接入力もできます。"
+                                  "タイトルに「ゆるピックDAY」「ステップアップDAY」などの言葉が入っていると、カードにその説明が出ます。")
         tag = pick_or_type("タグ（任意・例: 経験者メイン）", base.get("tag", ""), hist.get("tag", []))
         start0, end0 = split_time(base.get("time", ""))
         # 30分おき以外の時刻が登録済みでも、そのまま選べるように加える
