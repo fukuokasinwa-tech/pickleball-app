@@ -2150,13 +2150,17 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     if is_gachi_event(ev):
         tag += '<span class="ev-gachi">💪 ガチ枠限定</span>'
     k_icon, k_name, k_desc, k_cls = kind_of(ev)
-    kind_html = (f'<div class="ev-kind {k_cls}"><b>{k_icon} {k_name}</b><span>{k_desc}</span></div>' if k_name else "")
+    # 種類の名前がタイトルに入っているときは、名前は出さずに説明だけ（タイトルと重なるため）
+    k_head = "" if k_name and k_name in ev.get("title", "") else f"<b>{k_icon} {k_name}</b>"
+    kind_html = (f'<div class="ev-kind {k_cls}">{k_head}<span>{k_desc}</span></div>' if k_name else "")
+    # ひとことが種類の説明と同じなら、ひとことは出さない（同じ文が2回出るため）
+    same_desc = bool(k_desc) and ev.get("description", "").strip() == k_desc.strip()
     watchers = [members[a["member_id"]] for a in event_rows(data, ev["id"], "watch") if a["member_id"] in members]
     # 時間と場所は別の行に。定員は下の「○ / ○人 参加」でわかるので出さない（スクロールを短く）
     info = [f'🕘 <span class="ev-time">{esc(ev["time"])}</span>' if ev.get("time") else "",
             f'📍 {esc(ev["place"])}' if ev.get("place") else "",
             f'💰 参加費 {esc(ev["fee"])}' if ev.get("fee") else "",
-            f'<div class="ev-desc">💬 {esc(ev["description"])}</div>' if ev.get("description") else ""]
+            f'<div class="ev-desc">💬 {esc(ev["description"])}</div>' if ev.get("description") and not same_desc else ""]
 
     my = status_of(data, ev["id"], me["id"]) if me else None
     if past:
@@ -2842,10 +2846,9 @@ def event_form(key: str, ev: dict | None, base: dict, hist: dict | None = None) 
         cap = c3.number_input("定員", min_value=1, max_value=300, value=int(base.get("capacity") or 20))
         with c4:
             fee = pick_or_type("参加費", base.get("fee", ""), hist.get("fee", []))
-        desc_presets = ["初めての方・ひとり参加・親子参加・運動不足の方、わいわい楽しみたい方にぴったりの練習会です😊🏓",
-                        "もっと上手くなりたい方・試合をしたい方にぴったりの練習会です💪🔥"]  # ゆるピックDAY 向けのひとこと（▼ からいつでも選べる）
-        desc = pick_or_type("ひとこと（絵文字OK）", base.get("description", ""),
-                            hist.get("description", []) + [x for x in desc_presets if x not in hist.get("description", [])])
+        kind_descs = {v[2] for v in EVENT_KINDS.values() if v[2]}  # 種類の説明はカードに自動で出るので、▼には出さない
+        desc = pick_or_type("ひとこと（絵文字OK）", base.get("description", "") if base.get("description", "") not in kind_descs else "",
+                            [x for x in hist.get("description", []) if x not in kind_descs])
         gachi = st.checkbox("💪 ガチ枠の人だけに表示する（ガチ練・ガチ試合）", value=is_gachi_event(ev or {}),
                             help="管理者メニューの「👥 メンバー」で「ガチ枠」に入れた人と、管理者にだけ表示されます。"
                                  "ほかの人の予定やカレンダーには出ません。")
