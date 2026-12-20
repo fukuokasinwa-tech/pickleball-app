@@ -2399,58 +2399,7 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
             cells.append(f'<div class="{" ".join(cls)}"><div class="cal-num {wd}">{d.day}</div>{evs}</div>')
     md(f'<div class="cal-grid">{head}{"".join(cells)}</div>')
 
-    # カレンダーの下に、その月の練習会を一覧で
-    # カレンダーの下の一覧は、これからの練習会だけ（終わった練習会の感想は「VOICE」に別で出す）
-    if not [e for e in month_events if not is_done(e)]:
-        md('<div class="ev-empty">この月のこれからの練習会はありません。</div>')
-    def seats(e: dict) -> tuple[int, int, str]:
-        n, cap = len(event_rows(data, e["id"], "attending")), e["capacity"]
-        chip = ('<span class="cal-chip full">満員</span>' if cap and n >= cap else
-                f'<span class="cal-chip">残り{cap - n}席</span>' if cap else "")
-        return n, cap, chip
-
-    upcoming_days: dict[str, list[dict]] = {}
-    for e in month_events:
-        if not is_done(e):
-            upcoming_days.setdefault(e["date"], []).append(e)
-    for day, evs in upcoming_days.items():
-        d = date.fromisoformat(day)
-        dbox = f'<div class="cal-row-date">{d.month}/{d.day}<span>（{"月火水木金土日"[d.weekday()]}）</span></div>'
-        if len(evs) == 1:
-            e = evs[0]
-            n, cap, chip = seats(e)
-            place = f'　📍{esc(e["place"])}' if e.get("place") else ""
-            ki, kn, _, kc = kind_of(e)
-            kchip = f'<span class="cal-chip k-{kc}">{ki} {kn}</span>' if kn else ""
-            md(f"""<div class="cal-list"><a class="pk-jump cal-row{' gachi' if is_gachi_event(e) else ''}" href="#ev-{esc(e['id'])}">
-  {dbox}
-  <div class="cal-row-body"><b>{esc(e["title"])}</b>{chip}{kchip}<br>
-  <span class="cal-row-sub">🕘 <span class="ev-time">{esc(e["time"])}</span>{place}　<span class="nw">👥 {n}/{cap}人</span></span></div>
-</a></div>""")
-            continue
-        # 同じ日に2つ以上（2部制など）：日付・名前・場所は1回だけ、第1部・第2部…を横に並べる（時間の早い順）
-        evs = sorted(evs, key=lambda x: split_time(x.get("time", ""))[0])
-        one_title = len({e["title"] for e in evs}) == 1
-        places = {e.get("place", "") for e in evs}
-        head = (f'<b>{esc(evs[0]["title"])}</b>' if one_title else "") + (
-            f'<div class="cal-row-sub">📍{esc(evs[0]["place"])}</div>' if len(places) == 1 and evs[0].get("place") else "")
-        kinds = {kind_of(e)[1] for e in evs}
-        if len(kinds) == 1 and (k := kind_of(evs[0]))[1]:
-            head += f'<span class="cal-chip k-{k[3]}">{k[0]} {k[1]}</span>'
-        parts = []
-        for i, e in enumerate(evs, 1):
-            n, cap, chip = seats(e)
-            parts.append(
-                f'<a class="pk-jump cal-part{" gachi" if is_gachi_event(e) else ""}" href="#ev-{esc(e["id"])}">'
-                + ("" if one_title else f'<div class="cal-part-t">{esc(e["title"])}</div>')
-                + f'<div><span class="cal-chip part">第{i}部</span><span class="ev-time">{esc(e["time"])}</span></div>'
-                + ("" if len(places) == 1 or not e.get("place") else f'<div class="cal-row-sub">📍{esc(e["place"])}</div>')
-                + f'<div class="cal-row-sub">👥 {n}/{cap}人 {chip}</div></a>')
-        all_gachi = all(is_gachi_event(e) for e in evs)
-        md(f"""<div class="cal-list"><div class="cal-row cal-multi-row{' gachi' if all_gachi else ''}">
-  {dbox}
-  <div class="cal-row-body">{head}<div class="cal-parts">{"".join(parts)}</div></div>
-</div></div>""")
+    # カレンダーの下の練習会の一覧は出さない（くわしい内容は下の「SCHEDULE」のカードで見られる）
 
 
 def render_events(data: dict, me: dict | None) -> None:
