@@ -2845,7 +2845,7 @@ def event_form(key: str, ev: dict | None, base: dict, hist: dict | None = None) 
         c3, c4 = st.columns(2)
         cap = c3.number_input("定員", min_value=1, max_value=300, value=int(base.get("capacity") or 20))
         with c4:
-            fee_presets = ["750円/人（3時間の練習）"]  # ▼ にいつも出す参加費
+            fee_presets = ["初参加/1000円、2回目以降750円/人（3時間の練習）"]  # ▼ にいつも出す参加費
             fee = pick_or_type("参加費", base.get("fee", ""), hist.get("fee", []) + [x for x in fee_presets if x not in hist.get("fee", [])])
         kind_descs = {v[2] for v in EVENT_KINDS.values() if v[2]}  # 種類の説明はカードに自動で出るので、▼には出さない
         desc = pick_or_type("ひとこと（絵文字OK）", base.get("description", "") if base.get("description", "") not in kind_descs else "",
