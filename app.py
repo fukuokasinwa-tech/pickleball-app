@@ -2785,27 +2785,62 @@ def split_time(text: str) -> tuple[str, str]:
     return f"{int(m[1]):02d}:{m[2]}", f"{int(m[3]):02d}:{m[4]}"
 
 
-def event_form(key: str, ev: dict | None, base: dict) -> None:
+def event_history(data: dict) -> dict[str, list[str]]:
+    """今までの練習会で入れたことがある文字（タイトル・タグ・場所・参加費・ひとこと）。新しく作った順、同じものは1つ。"""
+    order = {i: n for n, i in enumerate(data.get("events_created", []))}
+    evs = sorted(data["events"], key=lambda e: (order.get(e["id"], -1), e["date"]), reverse=True)
+    out = {}
+    for f in ("title", "tag", "place", "fee", "description"):
+        seen = []
+        for e in evs:
+            v = str(e.get(f, "") or "").strip()
+            if v and v not in seen:
+                seen.append(v)
+        out[f] = seen[:30]
+    return out
+
+
+def pick_or_type(label: str, value: str, options: list[str], blank: bool = True, help: str | None = None) -> str:
+    """今までのものから選ぶ。リストにないものは、その場で入力（入力した文字がそのまま使われる）。"""
+    value = str(value or "").strip()
+    opts = ([""] if blank else []) + [value] * bool(value) + [o for o in options if o != value]
+    return st.selectbox(label, opts, index=opts.index(value) if value in opts else 0, accept_new_options=True,
+                        format_func=lambda o: o if o else "（なし）",
+                        help=help or "▼ から今までのものを選べます。ここに直接入力もできます（入力して Enter）。") or ""
+
+
+def kind_from_title(title: str) -> str:
+    """タイトルに入っている言葉から、練習会の種類を決める（長い名前を先に見る）。なければ指定なし。"""
+    for k, v in sorted(EVENT_KINDS.items(), key=lambda kv: -len(kv[1][1])):
+        if v[1] and v[1] in (title or ""):
+            return k
+    return ""
+
+
+def event_form(key: str, ev: dict | None, base: dict, hist: dict | None = None) -> None:
     """練習会の入力フォーム。ev があればその練習会を更新、なければ新規作成。"""
+    hist = hist or {}
     with st.form(key):
         d = st.date_input("日付", value=date.fromisoformat(ev["date"]) if ev else now().date())
-        title = st.text_input("タイトル", value=base.get("title", "エンジョイDAY"))
-        kinds = list(EVENT_KINDS)
-        kind = st.selectbox("練習会の種類", kinds, index=kinds.index(base.get("kind", "") if base.get("kind", "") in kinds else ""),
-                            format_func=lambda k: f"{EVENT_KINDS[k][0]} {EVENT_KINDS[k][1]}（{EVENT_KINDS[k][2]}）" if k else "（指定しない）",
-                            help="カードに種類と説明が出ます。時間分けの具体的な時間は「ひとこと」に書いてください（例：19:30〜試合練習）")
-        tag = st.text_input("タグ（任意・例: 経験者メイン）", value=base.get("tag", ""))
+        # 練習会の種類は選ばせず、タイトルから決める（「エンジョイDAY」「ステップアップDAY」などの言葉が入っていればその種類）
+        presets = [k[1] for k in EVENT_KINDS.values() if k[1]]
+        title = pick_or_type("タイトル（選ぶ・入力もOK）", base.get("title", "エンジョイDAY"),
+                             hist.get("title", []) + [t for t in presets if t not in hist.get("title", [])], blank=False,
+                             help="▼ から選べます（今までのタイトル＋「エンジョイDAY」「ステップアップDAY」など）。直接入力もできます。"
+                                  "タイトルに「エンジョイDAY」「ステップアップDAY」などの言葉が入っていると、カードにその説明が出ます。")
+        tag = pick_or_type("タグ（任意・例: 経験者メイン）", base.get("tag", ""), hist.get("tag", []))
         start0, end0 = split_time(base.get("time", ""))
         # 30分おき以外の時刻が登録済みでも、そのまま選べるように加える
         slots = sorted(set(TIME_SLOTS) | {start0, end0})
         c1, c2 = st.columns(2)
         start = c1.selectbox("開始", slots, index=slots.index(start0))
         end = c2.selectbox("終了", slots, index=slots.index(end0))
-        place = st.text_input("場所", value=base.get("place", ""))
+        place = pick_or_type("場所", base.get("place", ""), hist.get("place", []))
         c3, c4 = st.columns(2)
         cap = c3.number_input("定員", min_value=1, max_value=300, value=int(base.get("capacity") or 20))
-        fee = c4.text_input("参加費", value=base.get("fee", ""))
-        desc = st.text_input("ひとこと（絵文字OK）", value=base.get("description", ""))
+        with c4:
+            fee = pick_or_type("参加費", base.get("fee", ""), hist.get("fee", []))
+        desc = pick_or_type("ひとこと（絵文字OK）", base.get("description", ""), hist.get("description", []))
         gachi = st.checkbox("💪 ガチ枠の人だけに表示する（ガチ練・ガチ試合）", value=is_gachi_event(ev or {}),
                             help="管理者メニューの「👥 メンバー」で「ガチ枠」に入れた人と、管理者にだけ表示されます。"
                                  "ほかの人の予定やカレンダーには出ません。")
@@ -2819,6 +2854,7 @@ def event_form(key: str, ev: dict | None, base: dict) -> None:
         if end <= start:
             st.warning("終了時刻は開始時刻より後にしてください。")
             return
+        kind = kind_from_title(title)
         values = {"date": d.isoformat(), "title": title.strip() or "練習会", "tag": tag.strip(), "time": f"{start}〜{end}",
                   "place": place, "capacity": int(cap), "fee": fee, "description": desc, "kind": kind,
                   "gachi": "1" if gachi else ""}
@@ -2954,7 +2990,7 @@ def admin_events(data: dict) -> None:
     md("**＋ 新しい練習会を作る**")
     st.caption("いつもの「練習会・体験会」の内容を初期値にしています（ガチ練の内容は使いません）。")
     latest = base_event(data)
-    event_form("adm_ev_form_new", None, latest)
+    event_form("adm_ev_form_new", None, latest, event_history(data))
 
 
 def base_event(data: dict) -> dict:
@@ -2974,7 +3010,7 @@ def admin_event_row(data: dict, e: dict) -> None:
     admin_row(
         "adm_ev", e["id"],
         f"**{d.month}/{d.day}（{WEEKDAYS[d.weekday()][0]}）** {'💪 ' if is_gachi_event(e) else ''}{e['title']}　参加{n}人{past}",
-        lambda e=e: event_form(f"adm_ev_form_{e['id']}", e, e),
+        lambda e=e: event_form(f"adm_ev_form_{e['id']}", e, e, event_history(data)),
         f"この練習会と、出欠データ（{n}人分）を削除します。元に戻せません。",
         lambda eid=e["id"]: delete_event(eid),
         f"{d.month}/{d.day} {e['title']} を削除しました。")
