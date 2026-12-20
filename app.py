@@ -921,7 +921,16 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .cal-wd { text-align: center; font-weight: 900; font-size: .8rem; padding: 2px 0 4px; color: var(--sub); }
 .cal-wd.sun, .cal-num.sun { color: #E60012; }
 .cal-wd.sat, .cal-num.sat { color: #1565C0; }
-.cal-day { min-height: 58px; border-radius: 8px; padding: 3px 3px 4px; background: #F7F7F3; overflow: hidden; }
+.cal-day { min-height: 58px; border-radius: 8px; padding: 3px 2px 4px; background: #F7F7F3; overflow: hidden; }
+/* マスの中の練習会：時間（上）と短い名前（下）を大きめに */
+.cal-ev:has(.cal-t) { display: block; -webkit-line-clamp: unset; padding: 2px 3px; line-height: 1.2; }
+.cal-ev .cal-t { display: block; font-size: .7rem; font-weight: 900; letter-spacing: -.02em; }
+.cal-ev .cal-n { display: block; font-size: .68rem; font-weight: 900; white-space: nowrap; overflow: hidden; text-overflow: clip; letter-spacing: -.04em; }
+.cal-ev .cal-n.long { font-size: .56rem; letter-spacing: -.08em; }
+.cal-legend { display: flex; flex-wrap: wrap; gap: 6px; margin: 4px 8px 18px 0; font-size: .72rem; font-weight: 800; }
+.cal-legend span { border: 1.5px solid var(--ink); border-radius: 6px; padding: 1px 6px; }
+.cal-legend .k-enjoy { background: #BFEFC9; } .cal-legend .k-gachi { background: #FFC9C9; }
+.cal-legend .k-joint { background: #C7DAFF; } .cal-legend .k-none { background: var(--brand); }
 .cal-day.out { opacity: .35; }
 .cal-day.has { background: #FFF1DE; }
 .cal-day.today { outline: 2.5px solid var(--ink); outline-offset: -2px; }
@@ -2335,6 +2344,25 @@ def is_done(ev: dict) -> bool:
     return now().strftime("%H:%M") >= f"{int(m[1]):02d}:{m[2]}"
 
 
+def cal_label(e: dict) -> str:
+    """カレンダーのマスに出す短い名前。"""
+    if is_gachi_event(e):
+        return "ガチ練"
+    k = e.get("kind") or ""
+    if k == "enjoy":
+        return "ゆる"
+    if k == "gachi":
+        return "ステップ"
+    if k.startswith("joint"):
+        return "合同"
+    if k == "split_time":
+        return "前後半"
+    if k == "split_court":
+        return "コート分"
+    t = re.sub(r"^(ピックルボール|YAME ?PICK)[・ ]*", "", e.get("title", ""), flags=re.I)
+    return "練習会" if "練習" in t or "体験" in t or not t else t[:4]
+
+
 def start_time(text: str) -> str:
     """「09:00〜11:00」→「9:00」。読み取れなければ空。"""
     m = re.match(r"\s*(\d{1,2}):(\d{2})", text or "")
@@ -2389,15 +2417,18 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
                 cls.append("has")
             wd = {6: "sun", 5: "sat"}.get(d.weekday(), "")
             day_evs = sorted(by_day.get(iso, []), key=lambda e: split_time(e.get("time", ""))[0])
-            evs = ('<div class="cal-multi">2部制</div>' if len(day_evs) == 2 else
-                   f'<div class="cal-multi">{len(day_evs)}部制</div>' if len(day_evs) > 2 else "")
-            evs += "".join(
+            # マスがせまいので、長いタイトルは出さず「時間」と「短い名前（ゆる・ステップ・合同など）」の2行で見せる
+            evs = "".join(
                 (f'<a class="pk-jump" href="#ev-{esc(e["id"])}">' if not is_done(e) else "") +  # 押すとその練習会の参加のところへ
                 f'<div class="cal-ev{" past" if iso < t else ""} k-{kind_of(e)[3] or "none"}{" gachi" if is_gachi_event(e) else ""}">'
-                f'{esc(start_time(e["time"]))} {esc(e["title"])}</div>' + ("</a>" if not is_done(e) else "")
+                f'<span class="cal-t">{esc(start_time(e["time"]).lstrip("0"))}</span><span class="cal-n{" long" if len(cal_label(e)) > 3 else ""}">{esc(cal_label(e))}</span></div>'
+                + ("</a>" if not is_done(e) else "")
                 for e in day_evs)
             cells.append(f'<div class="{" ".join(cls)}"><div class="cal-num {wd}">{d.day}</div>{evs}</div>')
     md(f'<div class="cal-grid">{head}{"".join(cells)}</div>')
+    # 色の見かた
+    md('<div class="cal-legend"><span class="k-enjoy">ゆる＝ゆるピックDAY</span><span class="k-gachi">ステップ＝ステップアップDAY</span>'
+       '<span class="k-joint">合同＝合同練習・試合</span><span class="k-none">練習会</span></div>')
 
     # カレンダーの下の練習会の一覧は出さない（くわしい内容は下の「SCHEDULE」のカードで見られる）
 
