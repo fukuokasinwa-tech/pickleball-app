@@ -2198,11 +2198,10 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
         mine = me and (m["id"] == me["id"] or m["family_of"] == me["id"])
         return f'<span class="pk-pill watch{" me" if mine else ""}"><span class="mi">👀 見学</span>{esc(m["name"])}</span>'
     watch_html = ""
-    # 見学の方は、参加者の下に別の行で「👀 見学 名前」と並べる
-    watch_roster = (f'<div class="pk-roster pk-watch-roster">{"".join(wpill(m) for m in watchers)}</div>' if watchers else "")
-    if not roster:
-        roster = "" if watchers else '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>'
-    roster_html = (f'<div class="pk-roster">{roster}</div>' if roster else "") + watch_roster
+    # 見学の方も、参加者のすぐ後ろに同じ流れで並べる（行を分けない。色と「👀 見学」の印で分ける）
+    pills = roster + "".join(wpill(m) for m in watchers)
+    roster_html = (f'<div class="pk-roster">{pills}</div>' if pills
+                   else '<div class="ev-empty">まだ参加者はいません。一番乗りをどうぞ！🏓</div>')
     if watchers:
         first_txt += f'<span class="ev-first ev-wcnt">👀 見学 {len(watchers)}人</span>'
     notes = ""  # 「赤いお名前＝初参加」の説明書きは出さない（名前の色と「初」で分かるため）
