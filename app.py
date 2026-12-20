@@ -2154,7 +2154,7 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
     k_head = "" if k_name and k_name in ev.get("title", "") else f"<b>{k_icon} {k_name}</b>"
     kind_html = (f'<div class="ev-kind {k_cls}">{k_head}<span>{k_desc}</span></div>' if k_name else "")
     # ひとことが種類の説明と同じなら、ひとことは出さない（同じ文が2回出るため）
-    same_desc = bool(k_desc) and ev.get("description", "").strip() == k_desc.strip()
+    same_desc = bool(k_desc) and bool(ev.get("description", "").strip()) and ev.get("description", "").strip() in k_desc
     watchers = [members[a["member_id"]] for a in event_rows(data, ev["id"], "watch") if a["member_id"] in members]
     # 時間と場所は別の行に。定員は下の「○ / ○人 参加」でわかるので出さない（スクロールを短く）
     info = [f'🕘 <span class="ev-time">{esc(ev["time"])}</span>' if ev.get("time") else "",
@@ -2308,7 +2308,7 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
 EVENT_KINDS = {
     "": ("", "", "", ""),
     "enjoy": ("🌱", "ゆるピックDAY", "初めての方・ひとり参加・親子参加・運動不足の方、わいわい楽しみたい方にぴったりの練習会です😊🏓", "enjoy"),
-    "gachi": ("💪", "ステップアップDAY", "もっと上手くなりたい方・試合をしたい方にぴったりの練習会です💪🔥", "gachi"),
+    "gachi": ("💪", "ステップアップDAY", "もっと上手くなりたい方・試合をしたい方にぴったりの練習会です💪🔥 未経験の方の参加も👌", "gachi"),
     "split_time": ("⏱", "エンジョイ＋試合練習", "前半はみんなでエンジョイ、後半は希望者で試合練習", "mix"),
     "split_court": ("🎾", "コート分け", "初心者コートと試合コートに分かれて練習", "mix"),
     "joint_practice": ("🤝", "合同練習", "ほかのクラブ・チームといっしょに練習", "joint"),
