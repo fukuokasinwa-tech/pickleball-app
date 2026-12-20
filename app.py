@@ -2304,7 +2304,7 @@ def render_buttons(data: dict, ev: dict, person: dict | None, show_name: bool, f
 EVENT_KINDS = {
     "": ("", "", "", ""),
     "enjoy": ("🌱", "ゆるピックDAY", "初めての方・ひとり参加・運動不足の方、わいわい楽しみたい方にぴったりの練習会です😊🏓", "enjoy"),
-    "gachi": ("💪", "ステップアップDAY", "最初の1時間は練習、そのあと2時間は試合。見学（無料）だけでもOK", "gachi"),
+    "gachi": ("💪", "ステップアップDAY", "もっと上手くなりたい方・試合をしたい方にぴったりの練習会です💪🔥 最初の1時間は練習、そのあと1時間は試合をします😊", "gachi"),
     "split_time": ("⏱", "エンジョイ＋試合練習", "前半はみんなでエンジョイ、後半は希望者で試合練習", "mix"),
     "split_court": ("🎾", "コート分け", "初心者コートと試合コートに分かれて練習", "mix"),
     "joint_practice": ("🤝", "合同練習", "ほかのクラブ・チームといっしょに練習", "joint"),
@@ -2842,7 +2842,8 @@ def event_form(key: str, ev: dict | None, base: dict, hist: dict | None = None) 
         cap = c3.number_input("定員", min_value=1, max_value=300, value=int(base.get("capacity") or 20))
         with c4:
             fee = pick_or_type("参加費", base.get("fee", ""), hist.get("fee", []))
-        desc_presets = ["初めての方・ひとり参加・運動不足の方、わいわい楽しみたい方にぴったりの練習会です😊🏓"]  # ゆるピックDAY 向けのひとこと（▼ からいつでも選べる）
+        desc_presets = ["初めての方・ひとり参加・運動不足の方、わいわい楽しみたい方にぴったりの練習会です😊🏓",
+                        "もっと上手くなりたい方・試合をしたい方にぴったりの練習会です💪🔥 最初の1時間は練習、そのあと1時間は試合をします😊"]  # ゆるピックDAY 向けのひとこと（▼ からいつでも選べる）
         desc = pick_or_type("ひとこと（絵文字OK）", base.get("description", ""),
                             hist.get("description", []) + [x for x in desc_presets if x not in hist.get("description", [])])
         gachi = st.checkbox("💪 ガチ枠の人だけに表示する（ガチ練・ガチ試合）", value=is_gachi_event(ev or {}),
