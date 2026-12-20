@@ -762,7 +762,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="_gachi"] .ev-kind span { color: #ddd !important; }
 [class*="_gachi"] .ev-chip.yes { background: #C8A24A; color: #111; }
 /* ガチ練の参加者の名前：白い文字で見えにくかったので、うすい金色＋黒い文字に */
-[class*="_gachi"] .pk-pill { background: #FFF3D6; color: #111; border-color: #C8A24A; box-shadow: 2px 3px 0 #C8A24A; }
+[class*="_gachi"] .pk-pill { background: #FFF3D6; color: #111; border-color: #C8A24A; box-shadow: 1px 2px 0 #C8A24A; }
 [class*="_gachi"] .pk-pill.me { background: var(--brand); color: #111; }
 [class*="_gachi"] .pk-pill.first { background: var(--red); color: #fff; }
 [class*="_gachi"] .pk-pill.watch { background: #06C755; color: #fff; }
@@ -775,7 +775,7 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-watch .pk-roster { margin: 10px 0 0; }
 .pk-pill.watch { background: #06C755; color: #fff; }  /* 見学の方は自分ノートと同じ緑でぬりつぶし（参加者と色で見分ける） */
 .pk-pill.watch.me { background: #048A3B; }
-.pk-pill .mi { background: #fff; color: #048A3B; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
+.pk-pill .mi { background: #fff; color: #048A3B; font-size: .66rem; border-radius: 4px; padding: 0 4px; }
 .cal-chip.part { background: #FFE14D; color: #111; border-color: #111; }
 .cal-chip.k-enjoy { background: #E3F8E8; } .cal-chip.k-gachi { background: #FFE1E1; } .cal-chip.k-mix { background: #FFF1DE; } .cal-chip.k-joint { background: #E1ECFF; }
 .pk-join-tip { background: #FFF1DE; border: 2px dashed var(--brand); border-radius: 14px; padding: 8px 12px;
@@ -842,9 +842,10 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-chip.no { background: #fff; color: var(--sub); }
 .ev-chip.full { background: var(--red); color: #fff; }
 .ev-first { color: var(--sub); font-weight: 800; }
-.pk-roster { display: flex; flex-wrap: wrap; gap: 10px; margin: 16px 0 12px; }
-.pk-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--pill); border: 2.5px solid var(--ink);
-  border-radius: 999px; padding: 7px 15px; font-weight: 900; font-size: 1.05rem; }
+/* 参加者の名前：小さめにして、たくさん並んでもスクロールが短くなるように */
+.pk-roster { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
+.pk-pill { display: inline-flex; align-items: center; gap: 4px; background: var(--pill); border: 2px solid var(--ink);
+  border-radius: 999px; padding: 2px 10px; font-weight: 900; font-size: .85rem; line-height: 1.5; }
 .pk-pill.me { background: var(--brand); }
 .pk-pill.first { background: var(--red); color: #fff; }
 .pk-pill .lv { font-size: .72rem; border-radius: 5px; padding: 1px 5px; margin-left: 4px; font-weight: 900; }
@@ -882,8 +883,8 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 [class*="st-key-lvbm_"] button { background: #1E6FD9; color: #fff; }
 [class*="st-key-lvbw_"] button { background: #FF9CC6; color: var(--ink); }
 .ev-lvbox .lv { font-size: .75rem; border-radius: 5px; padding: 1px 6px; }
-.pk-pill .hatsu { background: var(--ink); color: #fff; font-size: .78rem; border-radius: 5px; padding: 1px 6px; }
-.pk-pill .src { font-size: .82rem; font-weight: 800; }
+.pk-pill .hatsu { background: var(--ink); color: #fff; font-size: .66rem; border-radius: 4px; padding: 0 4px; }
+.pk-pill .src { font-size: .7rem; font-weight: 800; }
 .ev-note { color: var(--sub); font-weight: 700; line-height: 1.7; margin: 8px 0; }
 .ev-empty { color: #888; font-weight: 700; margin: 14px 0; }
 .ev-who { font-weight: 900; margin: 8px 18px 0; }
