@@ -2848,8 +2848,9 @@ def event_form(key: str, ev: dict | None, base: dict, hist: dict | None = None) 
             fee_presets = ["初参加/1000円、2回目以降750円/人（3時間の練習）"]  # ▼ にいつも出す参加費
             fee = pick_or_type("参加費", base.get("fee", ""), hist.get("fee", []) + [x for x in fee_presets if x not in hist.get("fee", [])])
         kind_descs = {v[2] for v in EVENT_KINDS.values() if v[2]}  # 種類の説明はカードに自動で出るので、▼には出さない
-        desc = pick_or_type("ひとこと（絵文字OK）", base.get("description", "") if base.get("description", "") not in kind_descs else "",
-                            [x for x in hist.get("description", []) if x not in kind_descs])
+        in_kind = lambda x: bool(x) and any(x in kd for kd in kind_descs)  # 種類の説明（前の文も含む）と同じもの
+        desc = pick_or_type("ひとこと（絵文字OK）", "" if in_kind(base.get("description", "")) else base.get("description", ""),
+                            [x for x in hist.get("description", []) if not in_kind(x)])
         gachi = st.checkbox("💪 ガチ枠の人だけに表示する（ガチ練・ガチ試合）", value=is_gachi_event(ev or {}),
                             help="管理者メニューの「👥 メンバー」で「ガチ枠」に入れた人と、管理者にだけ表示されます。"
                                  "ほかの人の予定やカレンダーには出ません。")
