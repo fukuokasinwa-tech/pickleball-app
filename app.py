@@ -493,6 +493,17 @@ def source_label(m: dict) -> str:
     return f"{src}（{ref}さんの家族）" if src == "家族" else f"{src}（紹介：{ref}）"
 
 
+def rel_of(m: dict) -> str:
+    """家族として追加した人か、知り合いとして追加した人か（自分のスマホから出欠を入れる人）。"""
+    return "知り合い" if m.get("source") == "友人・知人の紹介" else "家族"
+
+
+def fam_label(data: dict, m: dict) -> str:
+    """「（のりさんの家族）」「（のりさんの知り合い）」。自分でログインする人は空。"""
+    p = find(data["members"], m["family_of"]) if m.get("family_of") else None
+    return f"（{p['name']}さんの{rel_of(m)}）" if p else ""
+
+
 def update_profile(member_id: str, name: str, referrer: str) -> str:
     """お名前と「紹介してくれた人」を直す。ログインは登録IDと好きな数字で結びついているので、名前を変えてもそのまま使える。
     うまくいったら ""、だめなときは理由の文を返す。"""
@@ -520,7 +531,7 @@ def add_member(name: str, family_of: str = "", source: str = "", referrer: str =
     m = {"id": mid, "name": name.strip(), "pin_hash": "", "family_of": family_of,
          "source": source, "referrer": referrer, "created_at": now().isoformat(timespec="seconds"), "gender": gender}
     _append("members", m)
-    notify_new_member(m, f"{referrer} さんの家族として追加" if family_of else "管理者が代理で登録")
+    notify_new_member(m, f"{referrer} さんの{rel_of(m)}として追加" if family_of else "管理者が代理で登録")
     return mid
 
 
@@ -1652,27 +1663,29 @@ def render_hero(data: dict, me: dict | None) -> None:
                     sign_out()
                     st.rerun()
             fam = family_of(data, me["id"])
-            with st.popover("👨‍👩‍👧 家族を追加"):
-                st.caption("お子さんやご家族の分も、このスマホから出欠を登録できます。")
+            with st.popover("👨‍👩‍👧 家族・知り合いを追加"):
+                st.caption("ご家族や、スマホを持っていない知り合いの方の分も、このスマホから出欠を登録できます。")
                 for f in fam:
                     c1, c2 = st.columns([3, 1])
-                    c1.write(f"👤 {f['name']}")
+                    c1.write(f"👤 {f['name']}（{rel_of(f)}）")
                     if c2.button("削除", key=f"famdel_{f['id']}"):
                         _delete("attendance", {f["id"]}, col="member_id")
                         _delete("members", {f["id"]})
                         st.rerun()
-                name = st.text_input("家族のお名前", key="fam_name", max_chars=20, placeholder="例: のり娘")
+                rel = st.radio("どなたですか？", ["家族", "知り合い"], horizontal=True, key="fam_rel")
+                name = st.text_input("お名前", key="fam_name", max_chars=20,
+                                     placeholder="例: のり娘" if rel == "家族" else "例: やまだ")
                 fg = st.radio("男性・女性", ["男性", "女性"], index=None, horizontal=True, key="fam_gender")
                 if st.button("追加する", key="fam_add", type="primary"):
                     if not name.strip():
                         st.warning("お名前を入力してください。")
                     elif not fg:
                         st.warning("男性・女性を選んでください。")
-                    elif add_member(name, family_of=me["id"], source="家族", referrer=me["name"],
-                                    gender=GENDER_CODE[fg]) is None:
+                    elif add_member(name, family_of=me["id"], source="家族" if rel == "家族" else "友人・知人の紹介",
+                                    referrer=me["name"], gender=GENDER_CODE[fg]) is None:
                         st.warning("その名前はすでに使われています。")
                     else:
-                        st.session_state["flash"] = f"{name.strip()} さんを追加しました！"
+                        st.session_state["flash"] = f"{name.strip()} さんを{rel}として追加しました！"
                         st.rerun()
             # 登録メンバーの人数（家族として追加した人も含む）
             md(f'<div class="pk-count-chip">👥 YAME PICK登録メンバー <b>{len(data["members"])}</b>人</div>')
@@ -1727,7 +1740,7 @@ def render_login() -> None:
                              "同じ名前の別の方は、「田中（八女）」のように少し変えた名前で登録してください。"
                              "数字を忘れたときは管理者に「数字のリセット」をお願いしてください。")
                 else:
-                    st.error("この名前はご家族として登録されています。登録した方のスマホから出欠を入れてください。")
+                    st.error("この名前はご家族・お知り合いとして登録されています。登録した方のスマホから出欠を入れてください。")
 
 
 def setting(data: dict, key: str) -> str:
@@ -4031,8 +4044,7 @@ def admin_gachi(data: dict) -> None:
         st.caption("ここで選んだ人にだけ、「💪 ガチ枠の人だけに表示する」にした練習会（ガチ練・ガチ試合）が表示されます。"
                    "選んでいない人には表示されません（管理者にはいつも表示されます）。")
         members = sorted(data["members"], key=lambda m: m["created_at"])
-        label = {m["id"]: m["name"] + (f"（{find(data['members'], m['family_of'])['name']}さんの家族）"
-                                       if m["family_of"] and find(data["members"], m["family_of"]) else "") for m in members}
+        label = {m["id"]: m["name"] + fam_label(data, m) for m in members}
         with st.form("adm_gachi_form", border=False):
             sel = st.multiselect("ガチ枠に入れる人（名前を選ぶ・入力して探せます）", [m["id"] for m in members],
                                  default=[m["id"] for m in members if m["id"] in ids], format_func=lambda i: label.get(i, i),
@@ -4053,8 +4065,7 @@ def admin_levels(data: dict) -> None:
         st.caption("ここで決めたレベルは管理者にだけ表示されます（一般の方には見えません）。"
                    "練習会の参加者の名前に「初・中・上」の印がつき、「⚡ この参加者で対戦表をつくる」で対戦表にもそのまま入ります。"
                    "はじめて参加の人（新しく登録した人・まだ参加したことがない人）は、自動で初級になります。")
-        label = {m["id"]: m["name"] + (f"（{find(data['members'], m['family_of'])['name']}さんの家族）"
-                                       if m["family_of"] and find(data["members"], m["family_of"]) else "") for m in members}
+        label = {m["id"]: m["name"] + fam_label(data, m) for m in members}
         with st.form("adm_levels_form", border=False):
             sel = {}
             for v, icon in ((3, "🟠"), (1, "🟢")):
@@ -4081,8 +4092,7 @@ def admin_levels(data: dict) -> None:
 def admin_genders(data: dict) -> None:
     """男性・女性（管理者だけ）。まだ決めていない人だけを並べ、「男性」「女性」を押すとすぐ保存されて一覧から消える。"""
     members = sorted(data["members"], key=lambda m: m["created_at"])
-    label = {m["id"]: m["name"] + (f"（{find(data['members'], m['family_of'])['name']}さんの家族）"
-                                   if m["family_of"] and find(data["members"], m["family_of"]) else "") for m in members}
+    label = {m["id"]: m["name"] + fam_label(data, m) for m in members}
     unset = [m for m in members if m.get("gender") not in ("m", "w")]
     done = [m for m in members if m.get("gender") in ("m", "w")]
     nm = sum(m.get("gender") == "m" for m in done)
@@ -4125,7 +4135,7 @@ def admin_members(data: dict) -> None:
     members = sorted(data["members"], key=lambda m: m["created_at"])
     for m in members:
         c1, c2, c4, c3 = st.columns([3, 1.6, 1.8, 0.7], vertical_alignment="center")
-        fam = f"（{find(data['members'], m['family_of'])['name']}さんの家族）" if m["family_of"] and find(data["members"], m["family_of"]) else ""
+        fam = fam_label(data, m)
         pin_note = "" if m["family_of"] else ("　🔢数字あり" if m["pin_hash"] else "　（数字未設定）")
         crown = "👑 " if m["id"] in admins else ""
         c1.write(f"{crown}{m['name']}{fam}　参加{play_count(data, m['id'])}回{pin_note}")
