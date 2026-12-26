@@ -115,6 +115,11 @@ textarea { width:100%; border:2px solid var(--ink); border-radius:12px; padding:
 .impbox button { border:2px solid var(--ink); border-radius:999px; background:#fff; font-family:inherit; font-weight:900; font-size:12px; padding:6px 10px; white-space:nowrap; }
 .gt.sx.m { background:#1565C0; color:#fff; } .gt.sx.w { background:#D81B60; color:#fff; }
 .lnums button.off { background:#555; color:#fff; text-decoration:line-through; }
+/* 名前があるときは3列にして、番号の下に名前を大きめに出す（だれのボタンか分かるように） */
+.lnums.named { grid-template-columns:repeat(3, 1fr); }
+.lnums.named button { padding:8px 2px; font-size:18px; }
+.lnums button .lnm { display:block; font-size:14px; line-height:1.25; margin-top:2px; color:var(--ink); word-break:break-all; }
+.lnums button.off .lnm { color:#fff; }
 select { width:100%; border:2px solid var(--ink); border-radius:12px; padding:10px; font-size:16px; font-family:inherit; font-weight:700; background:#fff; color:var(--ink); }
 .round h3 { display:flex; justify-content:space-between; align-items:center; }
 .donebtn { background:var(--brand); color:var(--ink); border:2px solid #fff; border-radius:999px; padding:4px 12px; font-size:14px; font-weight:900; font-family:inherit; }
@@ -286,7 +291,7 @@ footer { text-align:center; font-size:12px; color:#777; margin-top:20px; }
 <div id="leave" class="hidden">
   <div class="lbox">
     <div class="lhead">🚪 抜ける人・🙋 戻る人</div>
-    <div class="note" style="margin-top:4px">疲れた人・帰る人の番号を押してください（もう一度押すと戻ります）。残りの試合をその人ぬきで組み直します。<br>これまでの試合数や休みの回数はそのまま引き継ぎます。</div>
+    <div class="note" style="margin-top:4px">疲れた人・帰る人のボタン（番号・名前）を押してください（もう一度押すと戻ります）。残りの試合をその人ぬきで組み直します。<br>これまでの試合数や休みの回数はそのまま引き継ぎます。</div>
     <div id="lnums" class="lnums"></div>
     <div id="lfromBox"><label for="lfrom">どの試合から組み直す？</label>
     <select id="lfrom"></select></div>
@@ -840,7 +845,9 @@ let pending = null, callOpen = false;
 function openLeave(){
   pending = new Set(last.away);
   const G = last.group || {};
-  $("lnums").innerHTML = last.players.map(p => `<button data-p="${esc(p)}" class="${last.gender[p] || ""}${pending.has(p) ? " off" : ""}">${esc(p)}${G[p] ? `<small class="gt ${G[p]}">${GN[G[p]]}</small>` : ""}</button>`).join("");
+  const NM = last.names || {}, named = last.players.some(p => NM[p]);
+  $("lnums").classList.toggle("named", named);
+  $("lnums").innerHTML = last.players.map(p => `<button data-p="${esc(p)}" class="${last.gender[p] || ""}${pending.has(p) ? " off" : ""}">${esc(p)}${NM[p] ? `<span class="lnm">${esc(NM[p])}</span>` : ""}${G[p] ? `<small class="gt ${G[p]}">${GN[G[p]]}</small>` : ""}</button>`).join("");
   $("lnums").querySelectorAll("button").forEach(b => b.onclick = () => {
     const p = b.dataset.p; pending.has(p) ? pending.delete(p) : pending.add(p); b.classList.toggle("off", pending.has(p));
   });
@@ -966,7 +973,7 @@ try {
 } catch(e){}
 // ---- 版（バージョン）の表示と更新 ----
 // 直したら VERSION と VERSION_LABEL を変える（sw.js の CACHE 名も一緒に変える）
-const VERSION = "2026-12-15-55", VERSION_LABEL = "12/15版 No.55";
+const VERSION = "2026-12-26-57", VERSION_LABEL = "12/26版 No.57";
 $("verLabel").textContent = "📦 " + VERSION_LABEL.replace("12/7版 ", "");
 function toast(t){ const el = $("toast"); el.textContent = t; el.style.background = t.startsWith("📴") ? "#555" : ""; el.classList.remove("hidden"); clearTimeout(window._tt); window._tt = setTimeout(() => el.classList.add("hidden"), 1800); }
 try { const seen = localStorage.getItem("yp_ver"); if (seen && seen !== VERSION) toast("✨ 新しい版（" + VERSION_LABEL + "）になりました"); localStorage.setItem("yp_ver", VERSION); } catch(e){}
