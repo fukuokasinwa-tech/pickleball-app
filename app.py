@@ -66,7 +66,8 @@ NEWS_CATEGORIES = {"お知らせ": ("📣", "info"), "大会情報": ("🏆", "e
 SHEETS = {
     "members": ["id", "name", "pin_hash", "family_of", "source", "referrer", "created_at", "gender"],
     # gachi = "1" なら「ガチ枠」の人だけに見せる練習会（ガチ練・ガチ試合）
-    "events": ["id", "date", "title", "tag", "time", "place", "capacity", "fee", "description", "kind", "gachi"],
+    "events": ["id", "date", "title", "tag", "time", "place", "capacity", "fee", "description", "kind", "gachi",
+               "cancel"],  # cancel = お休みにした理由（空欄なら開催。理由なしでお休みは「-」）
     "attendance": ["id", "event_id", "member_id", "status", "updated_at"],
     "news": ["id", "date", "category", "title", "body"],
     # 写真・動画（Instagram などのリンク）。start/end は掲載期間（空欄なら制限なし）
@@ -852,6 +853,15 @@ button.pk-save:active { transform: translate(2px, 3px); box-shadow: 1px 1px 0 va
 .ev-chip.yes { background: var(--ink); color: var(--brand); }
 .ev-chip.no { background: #fff; color: var(--sub); }
 .ev-chip.full { background: var(--red); color: #fff; }
+.ev-chip.off { background: var(--red); color: #fff; }
+/* お休みにした練習会：上の内容は薄くして、赤い「今回はお休みです」の帯を出す */
+[class*="_yasumi"] .ev-top, [class*="_yasumi"] .ev-kind { opacity: .45; }
+.ev-cancel { margin: 12px 14px 4px; padding: 14px 12px; border: 3px solid var(--red); border-radius: 14px;
+             background: #FFECEC; text-align: center; color: var(--red); }
+.ev-cancel b { display: block; font-size: 1.35rem; font-weight: 900; }
+.ev-cancel span { display: block; margin-top: 4px; color: var(--ink); font-weight: 700; }
+.ev-cancel small { display: block; margin-top: 6px; color: var(--sub); font-size: .8rem; }
+.cal-grid .cal-ev.off { background: #fff; color: var(--red); box-shadow: inset 0 0 0 2px var(--red); }
 .ev-first { color: var(--sub); font-weight: 800; }
 /* 参加者の名前：小さめにして、たくさん並んでもスクロールが短くなるように */
 .pk-roster { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0 8px; }
@@ -2186,8 +2196,11 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
             f'<div class="ev-desc">💬 {esc(ev["description"])}</div>' if ev.get("description") and not same_desc else ""]
 
     my = status_of(data, ev["id"], me["id"]) if me else None
+    off = cancel_of(ev)  # お休みなら理由（None なら開催）
     if past:
         chip = '<span class="ev-chip no">終了</span>'
+    elif off is not None:
+        chip = '<span class="ev-chip off">🚫 お休み</span>'
     elif me and my == "attending":
         chip = '<span class="ev-chip yes">✓ 参加予定</span>'
     elif me and my == "absent":
@@ -2219,18 +2232,27 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
         first_txt += f'<span class="ev-first ev-wcnt">👀 見学 {len(watchers)}人</span>'
     notes = ""  # 「赤いお名前＝初参加」の説明書きは出さない（名前の色と「初」で分かるため）
 
-    with st.container(key=f"evcard_{ev['id']}" + ("_gachi" if is_gachi_event(ev) else "")):
+    cancel_html = ""
+    if off is not None and not past:
+        cancel_html = ('<div class="ev-cancel"><b>🚫 今回はお休みです</b>'
+                       + (f'<span>{esc(off)}</span>' if off else "")
+                       + '<small>急なお知らせでごめんなさい🙇 次回の練習会でお待ちしています🏓</small></div>')
+    with st.container(key=f"evcard_{ev['id']}" + ("_gachi" if is_gachi_event(ev) else "")
+                      + ("_yasumi" if off is not None and not past else "")):
         md(f"""<div class="ev-top"{"" if past else f' id="ev-{esc(ev["id"])}"'}>
   {f'<div class="ev-date ev-slot"><div class="m">第</div><div class="d">{slot}</div><div class="w">部</div></div>' if slot else
      f'<div class="ev-date"><div class="m">{d.month}月</div><div class="d">{d.day}</div><div class="w">{WEEKDAYS[d.weekday()]}</div></div>'}
   <div class="ev-info"><div class="ev-title">{esc(ev['title'])}{tag}</div>{"".join(f"<div>{x}</div>" for x in info if x)}</div>
-</div>{kind_html}
+</div>{kind_html}{cancel_html}
 <div class="ev-body">
   <div class="ev-count"><span><span class="n">{len(going)}</span><span class="of"> / {cap}人 参加</span></span>{chip}{first_txt}</div>
   {roster_html}
   {notes}{watch_html}
 </div>""")
-        if not past:
+        if not past and off is not None:  # お休み：参加ボタンは出さない。管理者だけ「開催に戻す」
+            if admin:
+                render_cancel_admin(ev, off)
+        elif not past:
             # 自分はいつもの大きなボタン。家族・知り合いは、たたんだ枠の中に1人1行で小さく並べる（スクロールを短く）
             g_ids = gachi_ids(data) if is_gachi_event(ev) else None
             if g_ids is None or me is None or me["id"] in g_ids or is_admin_view(data, me):
@@ -2244,7 +2266,33 @@ def render_event(data: dict, ev: dict, me: dict | None, past: bool = False, slot
                                    width="stretch")
             if me and (fam := [f for f in family_of(data, me["id"]) if g_ids is None or f["id"] in g_ids]):
                 render_family_compact(data, ev, fam, full)
+            if admin:
+                render_cancel_admin(ev, None)
         md('<div class="ev-spacer"></div>')
+
+
+CANCEL_REASONS = ["主催者の急用のため", "体調不良のため", "体育館が使えなくなったため", "天候不良のため"]
+
+
+def render_cancel_admin(ev: dict, off: str | None) -> None:
+    """管理者だけ：練習会を「お休み」にする・開催に戻す。参加を押した人の名前はそのまま残る（連絡するときに使える）。"""
+    if off is not None:
+        if st.button("↩️ 開催に戻す（お休みを取り消す）", key=f"uncancel_{ev['id']}", width="stretch"):
+            _update("events", ev["id"], {"cancel": ""})
+            st.session_state["flash"] = "開催に戻しました。参加ボタンがまた押せるようになりました。"
+            st.rerun()
+        return
+    with st.expander("🚫 この練習会をお休みにする（管理者だけ）", key=f"cancelx_{ev['id']}"):
+        st.caption("お休みにすると、カードに「今回はお休みです」と出て、参加ボタンが押せなくなります。"
+                   "カレンダーにも「お休み」と出ます。参加を押した人の名前は残るので、連絡のときに使えます。"
+                   "アプリは開いた人にしか見えないので、グループLINEでもお知らせしてください。")
+        reason = st.selectbox("理由（選ぶ・入力もOK・空欄でもOK）", CANCEL_REASONS, index=None,
+                              accept_new_options=True, key=f"cancel_reason_{ev['id']}",
+                              placeholder="例：主催者の急用のため")
+        if st.button("🚫 お休みにする", key=f"cancel_{ev['id']}", type="primary", width="stretch"):
+            _update("events", ev["id"], {"cancel": (reason or "").strip() or "-"})
+            st.session_state["flash"] = "お休みにしました。グループLINEでもお知らせしてください。"
+            st.rerun()
 
 
 def render_family_compact(data: dict, ev: dict, fam: list[dict], full: bool) -> None:
@@ -2357,8 +2405,16 @@ def is_done(ev: dict) -> bool:
     return now().strftime("%H:%M") >= f"{int(m[1]):02d}:{m[2]}"
 
 
+def cancel_of(ev: dict) -> str | None:
+    """お休みにした練習会なら理由（理由なしは ""）、開催なら None。"""
+    c = (ev.get("cancel") or "").strip()
+    return None if not c else ("" if c == "-" else c)
+
+
 def cal_label(e: dict) -> str:
     """カレンダーのマスに出す短い名前。"""
+    if cancel_of(e) is not None:
+        return "お休み"
     if is_gachi_event(e):
         return "ガチ練"
     k = e.get("kind") or ""
@@ -2433,7 +2489,7 @@ def render_calendar(data: dict, me: dict | None = None) -> None:
             # マスがせまいので、長いタイトルは出さず「時間」と「短い名前（ゆる・ステップ・合同など）」の2行で見せる
             evs = "".join(
                 (f'<a class="pk-jump" href="#ev-{esc(e["id"])}">' if not is_done(e) else "") +  # 押すとその練習会の参加のところへ
-                f'<div class="cal-ev{" past" if iso < t else ""} k-{kind_of(e)[3] or "none"}{" gachi" if is_gachi_event(e) else ""}">'
+                f'<div class="cal-ev{" past" if iso < t else ""}{" off" if cancel_of(e) is not None else ""} k-{kind_of(e)[3] or "none"}{" gachi" if is_gachi_event(e) else ""}">'
                 f'<span class="cal-t">{esc(start_time(e["time"]).lstrip("0"))}</span><span class="cal-n{" long" if len(cal_label(e)) > 3 else ""}">{esc(cal_label(e))}</span></div>'
                 + ("</a>" if not is_done(e) else "")
                 for e in day_evs)
