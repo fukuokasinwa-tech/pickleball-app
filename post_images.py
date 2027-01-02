@@ -177,9 +177,9 @@ def draw_event_rows(im: Image.Image, y: int, events: list[dict]) -> int:
         # タイトルとタグが横に並びきらないときは、まずタイトルの文字を少し小さくし、
         # それでも入らなければタグのほうを短くする（タイトルが「YAMEPICK…」のように切れないように）
         tag_f = font(22)
-        for size in (36, 32, 28):
+        for size in (36, 32, 28, 25, 22):  # 長いタイトル（合同練習会など）も、できるだけ全部見せる
             title_f = font(size)
-            if not tag or text_w(d, full, title_f) + 12 + text_w(d, tag, tag_f) + 24 <= right - tx:
+            if text_w(d, full, title_f) + (12 + text_w(d, tag, tag_f) + 24 if tag else 0) <= right - tx:
                 break
         title = fit(d, full, title_f, right - tx)
         d.text((tx, yy + 12 + (36 - title_f.size) // 2), title, font=title_f, fill=INK)
