@@ -172,13 +172,22 @@ def draw_event_rows(im: Image.Image, y: int, events: list[dict]) -> int:
         d.text((bx + 78, yy + 82), f"（{WEEK[dt.weekday()]}）", font=font(22), fill=INK, anchor="mm")
         tx = bx + 180
         right = W - PAD - 24
-        title_f = font(36)
         tag = clean(e.get("tag", ""))
-        title_w = right - tx - (text_w(d, tag, font(24)) + 56 if tag else 0)
-        title = fit(d, clean(e["title"]) or "練習会", title_f, title_w)
-        d.text((tx, yy + 12), title, font=title_f, fill=INK)
+        full = clean(e["title"]) or "練習会"
+        # タイトルとタグが横に並びきらないときは、まずタイトルの文字を少し小さくし、
+        # それでも入らなければタグのほうを短くする（タイトルが「YAMEPICK…」のように切れないように）
+        tag_f = font(22)
+        for size in (36, 32, 28):
+            title_f = font(size)
+            if not tag or text_w(d, full, title_f) + 12 + text_w(d, tag, tag_f) + 24 <= right - tx:
+                break
+        title = fit(d, full, title_f, right - tx)
+        d.text((tx, yy + 12 + (36 - title_f.size) // 2), title, font=title_f, fill=INK)
         if tag:
-            pill(d, tx + text_w(d, title, title_f) + 12, yy + 16, tag, font(22), RED, WHITE, pad_x=12, h=36)
+            room = right - (tx + text_w(d, title, title_f) + 12) - 24
+            if room > 80:
+                pill(d, tx + text_w(d, title, title_f) + 12, yy + 16, fit(d, tag, tag_f, room), tag_f, RED, WHITE,
+                     pad_x=12, h=36)
         line2 = "  ".join(x for x in (clean(e["time"]), f"場所 {clean(e['place'])}" if e.get("place") else "") if x)
         d.text((tx, yy + 60), fit(d, line2, font(25, False), right - tx), font=font(25, False), fill=SUB)
         if e.get("fee"):
